@@ -7,8 +7,11 @@ import { Button } from "../../../components/ui/button";
 import { Textarea } from "../../../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Switch } from "../../../components/ui/switch";
+import { BAND_TYPES } from "../../../data/musician-constants";
 import { Checkbox } from "../../../components/ui/checkbox";
 import TimeSelect from "../../../components/TimeSelect";
+
+const ARTIST_CATEGORIES = ["Solo", ...BAND_TYPES];
 
 // Liste complète des styles musicaux
 const MUSIC_STYLES = [
@@ -212,11 +215,13 @@ export default function PlanningTab({
             {/* Catégories d&apos;artistes recherchés */}
             <div className="space-y-2">
               <Label>Catégories d&apos;artistes recherchés</Label>
-              <div className="flex flex-wrap gap-3 p-3 bg-black/20 rounded-lg border border-white/10">
-                {['Solo', 'Duo', 'Trio', 'Groupe (4+)', 'Tous'].map((category) => (
+              <p className="text-xs text-muted-foreground">Aucune case cochée = toutes les catégories acceptées</p>
+              <div className="flex flex-wrap gap-3 p-3 bg-black/20 rounded-lg border border-white/10" data-testid="planning-artist-categories">
+                {ARTIST_CATEGORIES.map((category) => (
                   <div key={category} className="flex items-center space-x-2">
                     <Checkbox
                       id={`category-${category}`}
+                      data-testid={`planning-category-${category.replace(/\s+/g, "-").toLowerCase()}`}
                       checked={planningForm.artist_categories?.includes(category)}
                       onCheckedChange={(checked) => {
                         const current = planningForm.artist_categories || [];

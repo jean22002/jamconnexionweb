@@ -1223,7 +1223,8 @@ export default function MusicianDashboard() {
       searchCandidatures(); // Refresh list
       fetchMyApplications(); // Refresh my applications
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Erreur lors de la candidature");
+      const d = error.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur lors de la candidature");
     }
   };
 

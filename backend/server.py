@@ -392,6 +392,14 @@ async def startup_db_client():
     except Exception as e:
         logger.error(f"❌ Auto concert titles rename failed: {e}")
 
+    # Build 242 — anciennes catégories d'artistes → types de projet
+    try:
+        from routes.planning import backfill_artist_categories
+        n = await backfill_artist_categories()
+        logger.info(f"✅ Artist categories migrated: {n} slots")
+    except Exception as e:
+        logger.error(f"❌ Artist categories migration failed: {e}")
+
     # Launch the health monitor daemon (pings critical endpoints every 5 min)
     try:
         import asyncio

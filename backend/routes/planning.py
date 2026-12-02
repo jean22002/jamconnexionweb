@@ -47,6 +47,32 @@ async def get_current_user(authorization: str = Header(None)):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
+def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str], band_id: Optional[str] = None):
+    """Build 242 — refuse si le type de projet ne fait pas partie des catégories recherchées ([] = tout)."""
+    from utils.artist_categories import normalize_artist_categories
+    cats = normalize_artist_categories(slot.get("artist_categories"))
+    if not cats:
+        return
+    band = None
+    for b in musician.get("bands") or []:
+        if (band_id and (b.get("id") == band_id or b.get("band_id") == band_id)) or (band_name and b.get("name") == band_name):
+            band = b
+            break
+    category = band.get("band_type") if band else "Solo"
+    if band and not category:
+        return  # groupe sans type renseigné : on ne bloque pas
+    if category not in cats:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Ce créneau ne recherche pas ce type de projet",
+                "code": "ARTIST_CATEGORY_MISMATCH",
+                "project_category": category,
+                "accepted_categories": cats,
+            },
+        )
+
+
 def application_notif_data(app_id: str, slot: dict, plateau_id: Optional[str] = None) -> dict:
     """Build 238 — data ciblée pour ouvrir la candidature / le créneau côté mobile."""
     data = {
@@ -116,6 +142,8 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     
     # Build slot document (exclude venue_id from data to avoid overriding)
     data_dict = data.model_dump(exclude={"venue_id"})
+    from utils.artist_categories import normalize_artist_categories
+    data_dict["artist_categories"] = normalize_artist_categories(data_dict.get("artist_categories"))
     slot_doc = {
         "id": slot_id,
         "venue_id": venue["id"],
@@ -383,6 +411,25 @@ async def get_planning_slot(slot_id: str):
     )
 
 
+async def backfill_artist_categories() -> int:
+    """Build 242 — Migration idempotente : anciennes catégories → types de projet."""
+    from utils.artist_categories import LEGACY_MAP, normalize_artist_categories
+    n = 0
+    async for sl in db.planning_slots.find({"artist_categories": {"$in": list(LEGACY_MAP)}}, {"_id": 0, "id": 1, "artist_categories": 1}):
+        await db.planning_slots.update_one(
+            {"id": sl["id"]}, {"$set": {"artist_categories": normalize_artist_categories(sl["artist_categories"])}}
+        )
+        n += 1
+    return n
+
+
+@router.get("/meta/artist-categories")
+async def get_artist_categories():
+    """Build 242 — liste de référence partagée Web / mobile."""
+    from utils.artist_categories import ARTIST_CATEGORIES
+    return {"categories": ARTIST_CATEGORIES}
+
+
 async def backfill_accepts_plateaus() -> int:
     """Build 233 — Migration idempotente : accepts_plateaus=true sur les créneaux ayant déjà une candidature plateau."""
     slot_ids = await db.applications.distinct(
@@ -412,11 +459,13 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
         raise HTTPException(status_code=404, detail="Planning slot not found")
     
     # Update the slot with new data
+    from utils.artist_categories import normalize_artist_categories
     update_data = {
         **data.model_dump(),
         "venue_id": venue["id"],
         "venue_name": venue["name"]
     }
+    update_data["artist_categories"] = normalize_artist_categories(update_data.get("artist_categories"))
     
     await db.planning_slots.update_one(
         {"id": slot_id, "venue_id": venue["id"]},
@@ -482,6 +531,9 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         raise HTTPException(status_code=404, detail="Planning slot not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _PLANNING_PATCH_WHITELIST}
+    if "artist_categories" in updates:
+        from utils.artist_categories import normalize_artist_categories
+        updates["artist_categories"] = normalize_artist_categories(updates["artist_categories"])
     if not updates:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
@@ -540,6 +592,8 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
     if existing:
         raise HTTPException(status_code=400, detail="Vous avez déjà postulé à ce créneau")
     
+    _check_artist_category(slot, musician, None, band_id if band_id and band_id != "solo" else None)
+
     # Determine band name based on band_id or use solo profile
     band_name = musician.get("pseudo", current_user["name"])  # Default to solo
     band_info = None
@@ -669,6 +723,8 @@ async def create_application(data: ConcertApplication, request: Request, current
         raise HTTPException(status_code=404, detail="Planning slot not found or closed")
     if data.plateau_id and not slot.get("accepts_plateaus"):
         raise HTTPException(status_code=400, detail="Ce créneau n'est pas ouvert aux plateaux")
+    if not data.plateau_id:
+        _check_artist_category(slot, musician, band_name, data.band_id)
 
     # Build 152.12 — Check if already applied → HTTP 409 avec detail structuré
     # Pour les plateaux : on dédoublonne par (slot, plateau_id) au lieu de (slot, musician_id)

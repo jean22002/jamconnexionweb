@@ -431,7 +431,8 @@ export default function VenueDetail() {
       setApplicationForm({ band_name: "", band_photo: "", description: "", music_style: "", links: { facebook: "", instagram: "", youtube: "" }, contact_email: "", contact_phone: "" });
       fetchMyApplications(); // Refresh applications to update calendar
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Erreur");
+      const d = error.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur");
     }
   };
 

@@ -706,3 +706,10 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - `billing_cycle` monthly|yearly sur /payments/checkout (venue 180/210 j, 90/120 au-delà de 200) et /musicians/me/subscribe-pro (60/90 j) ; annuel via price_data 99,99 € / 49,90 €.
 - ⏳ BLOQUANT : STRIPE_SECRET_KEY live expirée — l'utilisateur doit la remplacer via la carte secrets (a collé une clé dans le chat : non utilisée, recommander de la renouveler). STRIPE_WEBHOOK_SECRET non vérifié.
 - (241b) STRIPE_SECRET_KEY : slot live mis à jour le 2026-10-23 15:24 par l'utilisateur (non vérifiable depuis la preview) ; slot test = clé publique pk_live (invalide pour l'API) → paiements KO en preview. Vérifier en prod après Deploy.
+
+## 2026-12 — Build 242 : Catégories d'artistes = types de projet
+- `utils/artist_categories.py` (ARTIST_CATEGORIES, LEGACY_MAP, normalize) ; `GET /api/meta/artist-categories`.
+- Normalisation sur POST/PUT/PATCH planning + migration startup `backfill_artist_categories`.
+- Refus 400 ARTIST_CATEGORY_MISMATCH à la candidature (solo → "Solo", groupe → band_type ; plateau exclu ; [] = tout).
+- Web : formulaire créneau avec 11 catégories ; toasts d'erreur gèrent detail objet (VenueDetail, MusicianDashboard).
+- Test : `backend/tests/test_artist_categories_b242.sh`. Doc mobile : `/app/memory/MOBILE_SYNC_REPLY_BUILD_242.md`.

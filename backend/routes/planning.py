@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, Header, Request
 from typing import List, Optional
 from pydantic import BaseModel, Field
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import jwt
 import os
 import logging
@@ -201,12 +201,54 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     return PlanningSlotResponse(**slot_doc, applications_count=0, accepted_bands_count=0)
 
 
+def _apply_venue_location(s: dict, v: dict) -> None:
+    """Build 243 — pays / région / département (code + nom) fiables."""
+    from utils.france_departments import department_info
+    s["venue_name"] = s.get("venue_name") or v.get("name")
+    s["venue_city"] = s.get("venue_city") or v.get("city")
+    code, nom, region = department_info(s.get("venue_department") or v.get("department"))
+    if not code:
+        code, nom, region = department_info(v.get("postal_code", "")[:3] if str(v.get("postal_code", "")).startswith(("97", "98")) else str(v.get("postal_code", ""))[:2])
+    s["venue_department"] = code or s.get("venue_department") or v.get("department")
+    s["venue_department_name"] = nom
+    s["venue_region"] = s.get("venue_region") or v.get("region") or region
+    s["venue_country"] = v.get("country") or "France"
+
+
+def _match_slot_filters(s: dict, country, region, department, style, is_guso, artist_category) -> bool:
+    from utils.artist_categories import normalize_artist_categories
+    if country and (s.get("venue_country") or "France").lower() != country.lower():
+        return False
+    if region and (s.get("venue_region") or "").lower() != region.lower():
+        return False
+    if department:
+        from utils.france_departments import department_code
+        if s.get("venue_department") != (department_code(department) or department):
+            return False
+    if style and style.lower() not in [m.lower() for m in (s.get("music_styles") or [])]:
+        return False
+    if is_guso is not None and bool(s.get("is_guso")) != is_guso:
+        return False
+    if artist_category:
+        cats = normalize_artist_categories(s.get("artist_categories"))
+        if cats and artist_category not in cats:
+            return False
+    return True
+
+
 @router.get("/planning", response_model=List[PlanningSlotResponse])
 async def list_planning_slots(
     venue_id: Optional[str] = None,
     is_open: bool = True,
     include_past: bool = False,
     accepts_plateaus: Optional[bool] = None,
+    country: Optional[str] = None,
+    region: Optional[str] = None,
+    department: Optional[str] = None,
+    style: Optional[str] = None,
+    is_guso: Optional[bool] = None,
+    artist_category: Optional[str] = None,
+    limit: int = 100,
 ):
     """List planning slots (only future slots by default)"""
     from datetime import datetime, timezone
@@ -222,7 +264,8 @@ async def list_planning_slots(
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         query["date"] = {"$gte": today}
     
-    slots = await db.planning_slots.find(query, {"_id": 0}).sort("date", 1).to_list(100)
+    has_filters = any(x is not None for x in (country, region, department, style, is_guso, artist_category))
+    slots = await db.planning_slots.find(query, {"_id": 0}).sort("date", 1).to_list(2000 if has_filters else limit)
 
     # 🛡️ Build 95 — normalisation défensive YYYY-MM-DD
     normalize_event_dates(slots, fields=['date'])
@@ -233,17 +276,17 @@ async def list_planning_slots(
     if venue_ids:
         async for v in db.venues.find(
             {"id": {"$in": venue_ids}},
-            {"_id": 0, "id": 1, "name": 1, "city": 1, "region": 1, "department": 1},
+            {"_id": 0, "id": 1, "name": 1, "city": 1, "region": 1, "department": 1, "country": 1, "postal_code": 1},
         ):
             venues_map[v["id"]] = v
     
+    for s in slots:
+        _apply_venue_location(s, venues_map.get(s.get("venue_id")) or {})
+    if has_filters:
+        slots = [s for s in slots if _match_slot_filters(s, country, region, department, style, is_guso, artist_category)][:limit]
+
     result = []
     for s in slots:
-        v = venues_map.get(s.get("venue_id")) or {}
-        s["venue_name"] = s.get("venue_name") or v.get("name")
-        s["venue_city"] = s.get("venue_city") or v.get("city")
-        s["venue_region"] = s.get("venue_region") or v.get("region")
-        s["venue_department"] = s.get("venue_department") or v.get("department")
         apps_count = await db.applications.count_documents({"planning_slot_id": s["id"]})
         accepted_count = await db.applications.count_documents({
             "planning_slot_id": s["id"],
@@ -386,6 +429,43 @@ async def get_venue_planning(venue_id: str, include_past: bool = False):
     return result
 
 
+async def _is_musician_pro(user: dict) -> bool:
+    if user.get("role") != "musician":
+        return False
+    m = await db.musicians.find_one({"user_id": user["id"]}, {"_id": 0, "subscription_tier": 1, "subscription_status": 1, "subscription_started": 1})
+    if not m or m.get("subscription_tier") != "pro":
+        return False
+    if m.get("subscription_status") in ("active", "trialing"):
+        return True
+    try:
+        started = datetime.fromisoformat(m.get("subscription_started"))
+        return datetime.now(timezone.utc) < started + timedelta(days=60)
+    except Exception:
+        return False
+
+
+@router.get("/planning/find-stage", response_model=List[PlanningSlotResponse])
+async def find_stage(
+    country: Optional[str] = None,
+    region: Optional[str] = None,
+    department: Optional[str] = None,
+    style: Optional[str] = None,
+    is_guso: Optional[bool] = None,
+    artist_category: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+):
+    """Build 243 — « 🔎 Trouver une scène » : créneaux ouverts à venir, réservé aux musiciens PRO."""
+    if not await _is_musician_pro(current_user):
+        raise HTTPException(status_code=403, detail={
+            "code": "PRO_REQUIRED",
+            "message": "« Trouver une scène » est réservé aux musiciens PRO",
+        })
+    return await list_planning_slots(
+        is_open=True, country=country, region=region, department=department, style=style,
+        is_guso=is_guso, artist_category=artist_category, limit=300,
+    )
+
+
 @router.get("/planning/{slot_id}", response_model=PlanningSlotResponse)
 async def get_planning_slot(slot_id: str):
     """Build 233 — Détail d'un créneau."""
@@ -394,12 +474,10 @@ async def get_planning_slot(slot_id: str):
         raise HTTPException(status_code=404, detail="Planning slot not found")
     normalize_event_dates([slot], fields=['date'])
     v = await db.venues.find_one(
-        {"id": slot.get("venue_id")}, {"_id": 0, "name": 1, "city": 1, "region": 1, "department": 1}
+        {"id": slot.get("venue_id")},
+        {"_id": 0, "name": 1, "city": 1, "region": 1, "department": 1, "country": 1, "postal_code": 1},
     ) or {}
-    slot["venue_name"] = slot.get("venue_name") or v.get("name")
-    slot["venue_city"] = slot.get("venue_city") or v.get("city")
-    slot["venue_region"] = slot.get("venue_region") or v.get("region")
-    slot["venue_department"] = slot.get("venue_department") or v.get("department")
+    _apply_venue_location(slot, v)
     return PlanningSlotResponse(
         **slot,
         applications_count=await db.applications.count_documents({"planning_slot_id": slot_id}),

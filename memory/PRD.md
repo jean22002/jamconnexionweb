@@ -713,3 +713,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Refus 400 ARTIST_CATEGORY_MISMATCH à la candidature (solo → "Solo", groupe → band_type ; plateau exclu ; [] = tout).
 - Web : formulaire créneau avec 11 catégories ; toasts d'erreur gèrent detail objet (VenueDetail, MusicianDashboard).
 - Test : `backend/tests/test_artist_categories_b242.sh`. Doc mobile : `/app/memory/MOBILE_SYNC_REPLY_BUILD_242.md`.
+
+## 2026-12 — Build 243 : « 🔎 Trouver une scène »
+- GET /planning : venue_country (défaut France), venue_region, venue_department = CODE (normalisé via `utils/france_departments.py`, fallback code postal), venue_department_name ; filtres serveur country/region/department(code ou nom)/style/is_guso/artist_category ([] = toutes).
+- `GET /api/planning/find-stage` réservé PRO (tier pro + status active/trialing ou essai 60 j) → 403 {code: PRO_REQUIRED}.
+- Web : onglet musicien « 🔎 Trouver une scène » (`FindStageTab.jsx`), verrou PRO → /tarifs, carte → /venue/{id}.

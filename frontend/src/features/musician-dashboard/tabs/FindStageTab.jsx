@@ -1,0 +1,148 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Calendar, Lock, MapPin, Music, Search, X } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { Label } from "../../../components/ui/label";
+import { Switch } from "../../../components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../../data/france-locations";
+import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
+const ALL = "__all__";
+const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false };
+
+const formatDate = (d) => {
+  try {
+    return new Date(`${d}T00:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+  } catch {
+    return d;
+  }
+};
+
+function FilterSelect({ label, value, onChange, options, testId, placeholder }) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger className="bg-black/20 border-white/10" data-testid={testId}><SelectValue placeholder={placeholder} /></SelectTrigger>
+        <SelectContent className="bg-background border-white/10 max-h-[300px]">
+          <SelectItem value={ALL}>{placeholder}</SelectItem>
+          {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function StageCard({ slot, onOpen }) {
+  return (
+    <div className="card-venue p-5 flex flex-col gap-3" data-testid={`find-stage-card-${slot.id}`}>
+      <div>
+        <h3 className="font-heading font-semibold text-lg">{slot.venue_name}</h3>
+        <p className="text-sm text-muted-foreground flex items-center gap-1">
+          <MapPin className="w-3 h-3" />
+          {slot.venue_city}{slot.venue_department && ` (${slot.venue_department})`}
+        </p>
+        {slot.venue_region && <p className="text-xs text-muted-foreground">{slot.venue_region} · {slot.venue_country}</p>}
+      </div>
+      <p className="text-sm flex items-center gap-2">
+        <Calendar className="w-4 h-4 text-primary" />
+        <span className="capitalize">{formatDate(slot.date)}</span>
+        {slot.time && <span className="text-muted-foreground">· {slot.time}</span>}
+      </p>
+      {slot.title && <p className="text-sm font-medium">{slot.title}</p>}
+      <div className="flex flex-wrap gap-1">
+        {slot.is_guso && <span className="px-2 py-0.5 rounded-full text-xs bg-purple-500/20 text-purple-300">💼 GUSO</span>}
+        {slot.accepts_plateaus && <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-400">🎸 Plateaux</span>}
+        {(slot.music_styles || []).slice(0, 3).map((s) => <span key={s} className="px-2 py-0.5 bg-primary/20 text-primary text-xs rounded-full">{s}</span>)}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        🎤 {(slot.artist_categories || []).length ? slot.artist_categories.join(", ") : "Toutes catégories"}
+      </p>
+      {slot.payment && <p className="text-xs text-muted-foreground">💰 {slot.payment}</p>}
+      <Button className="rounded-full mt-auto" onClick={() => onOpen(slot)} data-testid={`find-stage-open-${slot.id}`}>
+        Voir et postuler
+      </Button>
+    </div>
+  );
+}
+
+function ProLock() {
+  const navigate = useNavigate();
+  return (
+    <div className="glassmorphism rounded-2xl p-10 text-center" data-testid="find-stage-locked">
+      <Lock className="w-12 h-12 mx-auto mb-4 text-primary" />
+      <h2 className="font-heading font-semibold text-xl mb-2">🔎 Trouver une scène</h2>
+      <p className="text-muted-foreground mb-6">Accédez à tous les appels à candidatures des établissements avec les filtres avancés grâce à l'offre PRO.</p>
+      <Button className="rounded-full" onClick={() => navigate("/tarifs")} data-testid="find-stage-go-pricing">Voir les tarifs PRO</Button>
+    </div>
+  );
+}
+
+export default function FindStageTab() {
+  const navigate = useNavigate();
+  const [filters, setFilters] = useState(EMPTY);
+  const [categories, setCategories] = useState([]);
+  const [slots, setSlots] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    axios.get(`${API}/meta/artist-categories`).then((r) => setCategories(r.data?.categories || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const params = {};
+    Object.entries(filters).forEach(([k, v]) => {
+      if (k === "is_guso") { if (v) params.is_guso = true; } else if (v !== ALL) params[k] = v;
+    });
+    setLoading(true);
+    axios.get(`${API}/planning/find-stage`, { headers: authHeader(), params })
+      .then((r) => { setSlots(r.data || []); setLocked(false); })
+      .catch((e) => { if (e.response?.status === 403) setLocked(true); setSlots([]); })
+      .finally(() => setLoading(false));
+  }, [filters]);
+
+  if (locked) return <ProLock />;
+
+  const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v, ...(k === "region" ? { department: ALL } : {}) }));
+  const depts = DEPARTEMENTS_FRANCE.filter((d) => filters.region === ALL || d.region === filters.region);
+
+  return (
+    <div className="space-y-6" data-testid="find-stage-tab">
+      <div className="glassmorphism rounded-2xl p-6">
+        <h2 className="font-heading font-semibold text-xl mb-1 flex items-center gap-2"><Search className="w-5 h-5" /> Trouver une scène</h2>
+        <p className="text-sm text-muted-foreground mb-4">Tous les appels à candidatures ouverts des établissements.</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <FilterSelect label="Pays" value={filters.country} onChange={set("country")} options={[{ value: "France", label: "France" }]} testId="find-stage-country" placeholder="Tous les pays" />
+          <FilterSelect label="Région" value={filters.region} onChange={set("region")} options={REGIONS_FRANCE.map((r) => ({ value: r, label: r }))} testId="find-stage-region" placeholder="Toutes les régions" />
+          <FilterSelect label="Département" value={filters.department} onChange={set("department")} options={depts.map((d) => ({ value: d.code, label: `${d.code} - ${d.nom}` }))} testId="find-stage-department" placeholder="Tous les départements" />
+          <FilterSelect label="Style musical" value={filters.style} onChange={set("style")} options={MUSIC_STYLES_LIST.map((s) => ({ value: s, label: s }))} testId="find-stage-style" placeholder="Tous les styles" />
+          <FilterSelect label="Type d'artiste" value={filters.artist_category} onChange={set("artist_category")} options={categories.map((c) => ({ value: c, label: c }))} testId="find-stage-category" placeholder="Tous les types" />
+          <div className="flex items-end gap-3">
+            <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
+              <Switch checked={filters.is_guso} onCheckedChange={set("is_guso")} data-testid="find-stage-guso" />
+              <Label className="text-sm">GUSO uniquement</Label>
+            </div>
+            <Button variant="outline" className="rounded-full gap-2" onClick={() => setFilters(EMPTY)} data-testid="find-stage-reset"><X className="w-4 h-4" /> Réinitialiser</Button>
+          </div>
+        </div>
+      </div>
+      {loading ? (
+        <div className="text-center py-12"><Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" /><p className="text-muted-foreground">Recherche des scènes...</p></div>
+      ) : slots.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground" data-testid="find-stage-empty"><Music className="w-12 h-12 mx-auto mb-4 opacity-50" /><p>Aucun appel à candidatures ne correspond</p></div>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground" data-testid="find-stage-count">{slots.length} scène{slots.length > 1 ? "s" : ""} trouvée{slots.length > 1 ? "s" : ""}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {slots.map((s) => <StageCard key={s.id} slot={s} onOpen={(sl) => navigate(`/venue/${sl.venue_id}`)} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

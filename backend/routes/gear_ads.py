@@ -63,7 +63,7 @@ def _clean(data: dict) -> dict:
     if d["department"]:
         code, _, region = department_info(d["department"])
         d["department"] = code or department_code(d["department"]) or d["department"]
-        d["region"] = d["region"] or region
+        d["region"] = region or d["region"]
     d["country"] = d["country"] or "France"
     return d
 

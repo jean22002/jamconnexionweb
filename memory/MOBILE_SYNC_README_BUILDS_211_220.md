@@ -443,3 +443,7 @@ Merci ! 🎸
 - Notif `stage_alert_match` : link web `/musician?tab=find-stage&apply=<slot_id>` (ouvre directement le choix du projet). data inchangée.
 - Web : bouton « Postuler » sur chaque carte « Trouver une scène » (POST /planning/{id}/apply?band_id=solo|<band_id>), badge « ✓ Candidature envoyée ».
 - Fix : le web envoyait band_id dans le body (ignoré → toujours solo) ; désormais en query param.
+
+## Build 246 — Annonces matos
+- routes/gear_ads.py, collection `gear_ads`. Région déduite du département (prioritaire). Expiration auto (status expired) à la lecture.
+- Web : onglet « 🎛️ Annonces matos » (GearAdsTab/GearAdForm/GearAdCard, data/gear-ads.js). Contacter web = POST /api/messages ; mobile = POST /api/chat/conversations.

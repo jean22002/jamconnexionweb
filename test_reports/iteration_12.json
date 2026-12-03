@@ -1,0 +1,35 @@
+{
+  "summary": "Build 246 Annonces matos (gear ads). Backend: 20 pytest tests (CRUD, filters, validation, permissions, sold/renew, expiry via direct DB update) -> 19/20 passed. Frontend (Playwright, desktop): musician tab, create ad with 'Autre'+Précisez, fixed price, Hérault, all 5 filters, Mes annonces with status + edit/sold/renew/delete, second musician (TEST_ registered then deleted) sees Contacter only, contact dialog -> POST /api/messages 200 -> toast 'Message envoyé'. All UI flows passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/gear-ads/{id}", "issue": "Changing department leaves the old region. Example: 34 changed to 75 still returns region 'Occitanie'. Cause: _clean merges the stored ad (including region) into the payload, and `d['region'] = d['region'] or region` keeps the stored value. The UI edit form also sends back the old region from `initial`. Fix: when a department is given, always set region from department_info (or reset region whenever department changes)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Edit ad -> change department", "issue": "Inherits the backend stale-region bug, so the card shows the wrong region and region filters miss the ad", "affected_selectors": ["gear-form-department"]}
+    ],
+    "design_issues": [
+      {"screen": "Musician dashboard tabs", "issues": ["The 'Annonces matos' tab is last in a horizontally scrolled tab bar. It works, but users can easily miss it."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_gear_ads.py", "/app/test_reports/pytest/gear_ads.xml"],
+  "action_items": [
+    "Fix region derivation on PUT /api/gear-ads/{id} when the department changes (test_update_department_updates_region)"
+  ],
+  "critical_code_review_comments": [
+    "DELETE /api/account/delete (musician) does not remove the user's gear_ads. Ads from deleted accounts stay listed for up to 6 months, and 'Contacter' then points to a recipient that no longer exists (404).",
+    "POST /{id}/sold is accepted for type=search ads. The UI hides the button, but the backend does not check.",
+    "POST /{id}/renew on an already active ad pushes expires_at out again with no limit. Decide whether that is intended.",
+    "Payload is a raw dict with no Pydantic model. Validation is manual in _clean, which works but goes against the project convention.",
+    "_expire_old runs an update_many on every GET (list, my, detail). Consider an index on {status, expires_at} or a periodic job."
+  ],
+  "updated_files": ["/app/backend/tests/test_gear_ads.py"],
+  "success_rate": {"backend": "95% (19/20)", "frontend": "100%"},
+  "seed_data_creation": "None kept. All TEST_ ads were deleted by id (gear_ads count back to 0). The 2 TEST_ second-musician accounts (test_gear_*@example.com) were deleted via /api/account/delete. The 1 test message sent to test@gmail.com was deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_gear_ads.py -p no:xdist -o addopts=''. The second musician is registered on the fly (register is rate limited to 5/hour) and deleted at teardown. The expiry test sets expires_at in the past for its own ad via pymongo. In the UI, the musician tab is musician-tab-gear-ads at /musician?tab=gear-ads, and you must click the tab after loading."
+}

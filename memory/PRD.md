@@ -721,3 +721,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ### 2026-12-03 — Build 244 Alerte « nouvelle scène »
 - Backend `routes/stage_alerts.py` (GET/PUT/DELETE /musicians/me/stage-alert, déclenchement création/ouverture créneau, dédup). Web : barre alerte dans FindStageTab. Testé curl + capture.
+- 2026-12-03 Build 245 : Postuler direct depuis carte/notification + fix band_id query param.

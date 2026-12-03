@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Bell, BellOff, Calendar, Lock, MapPin, Music, Search, X } from "lucide-react";
 import { Button } from "../../../components/ui/button";
@@ -38,7 +38,7 @@ function FilterSelect({ label, value, onChange, options, testId, placeholder }) 
   );
 }
 
-function StageCard({ slot, onOpen }) {
+function StageCard({ slot, onOpen, onApply, applied }) {
   return (
     <div className="card-venue p-5 flex flex-col gap-3" data-testid={`find-stage-card-${slot.id}`}>
       <div>
@@ -64,9 +64,14 @@ function StageCard({ slot, onOpen }) {
         🎤 {(slot.artist_categories || []).length ? slot.artist_categories.join(", ") : "Toutes catégories"}
       </p>
       {slot.payment && <p className="text-xs text-muted-foreground">💰 {slot.payment}</p>}
-      <Button className="rounded-full mt-auto" onClick={() => onOpen(slot)} data-testid={`find-stage-open-${slot.id}`}>
-        Voir et postuler
-      </Button>
+      <div className="flex gap-2 mt-auto">
+        {applied ? (
+          <span className="flex-1 text-center text-sm py-2 rounded-full bg-green-500/15 text-green-400" data-testid={`find-stage-applied-${slot.id}`}>✓ Candidature envoyée</span>
+        ) : (
+          <Button className="rounded-full flex-1" onClick={() => onApply(slot.id)} data-testid={`find-stage-apply-${slot.id}`}>Postuler</Button>
+        )}
+        <Button variant="outline" className="rounded-full" onClick={() => onOpen(slot)} data-testid={`find-stage-open-${slot.id}`}>Voir le lieu</Button>
+      </div>
     </div>
   );
 }
@@ -125,8 +130,9 @@ function ProLock() {
   );
 }
 
-export default function FindStageTab() {
+export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [filters, setFilters] = useState(EMPTY);
   const [categories, setCategories] = useState([]);
   const [slots, setSlots] = useState([]);
@@ -148,6 +154,14 @@ export default function FindStageTab() {
       .catch((e) => { if (e.response?.status === 403) setLocked(true); setSlots([]); })
       .finally(() => setLoading(false));
   }, [filters]);
+
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("apply");
+    if (!id || locked) return;
+    navigate(`${location.pathname}?tab=find-stage`, { replace: true });
+    if (appliedSlotIds.includes(id)) toast.info("Tu as déjà postulé à cette scène");
+    else onApply(id);
+  }, [locked, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (locked) return <ProLock />;
 
@@ -183,7 +197,7 @@ export default function FindStageTab() {
         <>
           <p className="text-sm text-muted-foreground" data-testid="find-stage-count">{slots.length} scène{slots.length > 1 ? "s" : ""} trouvée{slots.length > 1 ? "s" : ""}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {slots.map((s) => <StageCard key={s.id} slot={s} onOpen={(sl) => navigate(`/venue/${sl.venue_id}`)} />)}
+            {slots.map((s) => <StageCard key={s.id} slot={s} applied={appliedSlotIds.includes(s.id)} onApply={onApply} onOpen={(sl) => navigate(`/venue/${sl.venue_id}`)} />)}
           </div>
         </>
       )}

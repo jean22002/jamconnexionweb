@@ -102,7 +102,7 @@ async def _run_stage_alerts(slot_id: str) -> int:
         title = "🎸 Nouvelle scène pour toi"
         message = f"{venue_name} cherche des artistes le {slot.get('date')} ({slot.get('venue_city') or ''})"
         data = {"planning_slot_id": slot_id, "venue_id": slot.get("venue_id"), "date": slot.get("date")}
-        await create_notification(uid, "stage_alert_match", title, message, f"/venue/{slot.get('venue_id')}", data=data)
+        await create_notification(uid, "stage_alert_match", title, message, f"/musician?tab=find-stage&apply={slot_id}", data=data)
         try:
             await send_push(
                 recipients=[uid],

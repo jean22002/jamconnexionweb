@@ -843,7 +843,7 @@ export default function MusicianDashboard() {
   }, [activeTab, bandFilters, bandSearchMode, bandSearchRadius]); // FIXED: Don't add geoPosition as it causes loops
 
   useEffect(() => {
-    if (activeTab === "my-applications") {
+    if (activeTab === "my-applications" || activeTab === "find-stage") {
       fetchMyApplications();
     }
     if (activeTab === "planning") {
@@ -1215,8 +1215,8 @@ export default function MusicianDashboard() {
     try {
       await axios.post(
         `${API}/planning/${pendingSlotId}/apply`,
-        { band_id: bandId },
-        { headers: { Authorization: `Bearer ${token}` } }
+        {},
+        { headers: { Authorization: `Bearer ${token}` }, params: { band_id: bandId } }
       );
       toast.success("Candidature envoyée !");
       setShowBandSelectionModal(false);
@@ -3125,7 +3125,7 @@ export default function MusicianDashboard() {
           </TabsContent>
 
           <TabsContent value="find-stage" data-testid="musician-content-find-stage">
-            <FindStageTab />
+            <FindStageTab onApply={applyToSlot} appliedSlotIds={(myApplications || []).map((a) => a.planning_slot_id)} />
           </TabsContent>
         </Tabs>
       </main>

@@ -438,3 +438,8 @@ Merci ! 🎸
 - GET/PUT/DELETE /api/musicians/me/stage-alert (collection `stage_alerts`, 1 par user). PUT non-PRO → 403 PRO_REQUIRED. Filtres vides/null ignorés, department normalisé en code.
 - Déclenchement : POST /planning (is_open) ; PUT/PATCH passage fermé→ouvert. Notif `stage_alert_match` + push, data {planning_slot_id, venue_id, date}. Dédup via `stage_alert_sent` (user_id, planning_slot_id).
 - Web : barre d'alerte dans l'onglet « Trouver une scène ».
+
+## Build 245 — Postuler direct
+- Notif `stage_alert_match` : link web `/musician?tab=find-stage&apply=<slot_id>` (ouvre directement le choix du projet). data inchangée.
+- Web : bouton « Postuler » sur chaque carte « Trouver une scène » (POST /planning/{id}/apply?band_id=solo|<band_id>), badge « ✓ Candidature envoyée ».
+- Fix : le web envoyait band_id dans le body (ignoré → toujours solo) ; désormais en query param.

@@ -96,7 +96,7 @@ async def _check_one(client: httpx.AsyncClient, path: str, expected: int):
             "ok": False,
             "http_status": None,
             "latency_ms": latency_ms,
-            "error": str(exc)[:300],
+            "error": type(exc).__name__,
         }
 
 

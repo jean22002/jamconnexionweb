@@ -7,12 +7,15 @@ Backend does NOT talk to Firebase directly — Emergent relays.
 Env var: EMERGENT_PUSH_KEY (placeholder in dev, real key auto-injected at prod deploy).
 """
 import os
+import re
 import logging
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+
+from utils import get_current_user
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +39,14 @@ class RegisterPushBody(BaseModel):
 
 
 @router.post("/register-push", status_code=201)
-async def register_push(body: RegisterPushBody):
+async def register_push(body: RegisterPushBody, current_user: dict = Depends(get_current_user)):
     """
+    Build 247 — Bearer obligatoire ; user_id doit être celui du jeton (403 sinon).
     Called by the mobile app after login/app-open to register its native
     device token (FCM / APNs) with Emergent Push Service.
     """
+    if body.user_id != current_user["id"]:
+        raise HTTPException(status_code=403, detail="user_id ne correspond pas au compte connecté")
     try:
         resp = await _push_client.post(
             "/api/v1/push/users/register",
@@ -57,6 +63,14 @@ async def register_push(body: RegisterPushBody):
 
     resp.raise_for_status()
     return {"status": "registered"}
+
+
+_SAFE_LINK = re.compile(r"^(/(?!/)|jamconnexion:///|https://(www\.)?jamconnexion\.com(/|$))")
+
+
+def is_safe_link(url) -> bool:
+    """Build 247 — liens de notification : chemins internes, schéma app ou jamconnexion.com uniquement."""
+    return isinstance(url, str) and bool(_SAFE_LINK.match(url))
 
 
 async def send_push(
@@ -82,6 +96,11 @@ async def send_push(
     if "title" not in data or "message" not in data:
         raise ValueError("data must include title and message")
 
+    data = {**data}
+    for k in ("deeplink", "action_url", "link"):
+        if data.get(k) and not is_safe_link(data[k]):
+            logger.warning(f"[push] dropped unsafe {k}: {data[k]}")
+            data.pop(k)
     payload: dict = {"recipients": recipients, "data": data}
     if idempotency_key:
         payload["$idempotency_key"] = idempotency_key

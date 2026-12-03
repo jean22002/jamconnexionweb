@@ -1748,7 +1748,7 @@ async def set_temporary_location(
             else:
                 raise HTTPException(status_code=404, detail=f"Unable to geocode city: {city}")
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Geocoding error: {str(e)}")
+            raise HTTPException(status_code=500, detail="Erreur interne du serveur")
     
     else:
         raise HTTPException(status_code=400, detail="Invalid method. Use 'gps' or 'manual'")
@@ -1944,7 +1944,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
     
     except Exception as e:
         logger.error(f"Error creating subscription: {e}")
-        raise HTTPException(status_code=500, detail=f"Error creating subscription: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/musicians/me/subscription-status")
@@ -2028,7 +2028,7 @@ async def cancel_pro_subscription(request: Request, current_user: dict = Depends
     
     except Exception as e:
         logger.error(f"Error canceling subscription: {e}")
-        raise HTTPException(status_code=500, detail=f"Error canceling subscription: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 # ============================================================================
@@ -2867,7 +2867,7 @@ async def upload_invoice(
     
     except Exception as e:
         logger.error(f"Failed to upload invoice: {e}")
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/musicians/me/concerts/{concert_id}/invoice")

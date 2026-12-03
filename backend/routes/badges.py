@@ -241,7 +241,7 @@ async def initialize_badges(current_user: dict = Depends(get_current_user)):
         return {"message": f"{len(badges_to_insert)} badges initialized successfully", "initialized": True}
     except Exception as e:
         logger.error(f"Error initializing badges: {e}")
-        raise HTTPException(status_code=500, detail=f"Error initializing badges: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/all", response_model=List[BadgeResponse])
 async def get_all_badges(current_user: dict = Depends(get_current_user)):
@@ -284,7 +284,7 @@ async def get_all_badges(current_user: dict = Depends(get_current_user)):
         return response
     except Exception as e:
         logger.error(f"Error fetching badges: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching badges: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/my-badges", response_model=List[BadgeResponse])
 async def get_my_badges(current_user: dict = Depends(get_current_user)):
@@ -314,7 +314,7 @@ async def get_my_badges(current_user: dict = Depends(get_current_user)):
         return response
     except Exception as e:
         logger.error(f"Error fetching user badges: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching user badges: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/user/{user_id}", response_model=List[BadgeResponse])
 async def get_user_badges(user_id: str):
@@ -344,7 +344,7 @@ async def get_user_badges(user_id: str):
         return response
     except Exception as e:
         logger.error(f"Error fetching user badges: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching user badges: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/stats", response_model=UserStatsResponse)
 async def get_user_stats(current_user: dict = Depends(get_current_user)):
@@ -382,7 +382,7 @@ async def get_user_stats(current_user: dict = Depends(get_current_user)):
         )
     except Exception as e:
         logger.error(f"Error fetching user stats: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching user stats: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/leaderboard")
 async def get_leaderboard(
@@ -517,7 +517,7 @@ async def get_leaderboard(
         
     except Exception as e:
         logger.error(f"Error fetching leaderboard: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching leaderboard: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.post("/check")
 async def check_and_award_badges(current_user: dict = Depends(get_current_user)):
@@ -562,7 +562,7 @@ async def check_and_award_badges(current_user: dict = Depends(get_current_user))
         }
     except Exception as e:
         logger.error(f"Error checking badges: {e}")
-        raise HTTPException(status_code=500, detail=f"Error checking badges: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 # ===== Fonctions utilitaires =====
 

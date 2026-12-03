@@ -122,7 +122,7 @@ async def get_conversations(user: dict = Depends(get_current_user_local)):
         
     except Exception as e:
         logger.error(f"Error fetching conversations: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.post("/conversations")
@@ -245,7 +245,7 @@ async def create_conversation(
         raise
     except Exception as e:
         logger.error(f"Error creating conversation: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/conversations/{conversation_id}")
@@ -313,7 +313,7 @@ async def get_messages(
         raise
     except Exception as e:
         logger.error(f"Error fetching messages: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.post("/messages")
@@ -361,7 +361,7 @@ async def send_message(
         raise
     except Exception as e:
         logger.error(f"Error sending message: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.put("/conversations/{conversation_id}/read")
@@ -455,7 +455,7 @@ async def mark_conversation_read(
         raise
     except Exception as e:
         logger.error(f"Error marking conversation read: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.delete("/conversations/{conversation_id}")
@@ -495,7 +495,7 @@ async def delete_conversation(
         raise
     except Exception as e:
         logger.error(f"Error deleting conversation: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 # ============================================

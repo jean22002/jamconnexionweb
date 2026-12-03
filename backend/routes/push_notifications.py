@@ -94,7 +94,7 @@ async def subscribe_to_push(data: PushSubscription, current_user: dict = Depends
         return {"message": "Subscribed successfully", "id": subscription_id}
     except Exception as e:
         logger.error(f"Error subscribing to push: {e}")
-        raise HTTPException(status_code=500, detail=f"Error subscribing: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.post("/unsubscribe")
 async def unsubscribe_from_push(data: UnsubscribeRequest, current_user: dict = Depends(get_current_user)):
@@ -120,7 +120,7 @@ async def unsubscribe_from_push(data: UnsubscribeRequest, current_user: dict = D
         raise
     except Exception as e:
         logger.error(f"Error unsubscribing from push: {e}")
-        raise HTTPException(status_code=500, detail=f"Error unsubscribing: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/status")
 async def get_push_status(current_user: dict = Depends(get_current_user)):
@@ -145,7 +145,7 @@ async def get_push_status(current_user: dict = Depends(get_current_user)):
         }
     except Exception as e:
         logger.error(f"Error getting push status: {e}")
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 # Fonction helper pour envoyer une notification push à un utilisateur
 async def send_push_notification(user_id: str, notification_data: Dict[str, Any]):

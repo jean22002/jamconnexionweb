@@ -937,7 +937,7 @@ async def get_my_past_events(authorization: str = Header(None)):
         raise
     except Exception as e:
         logger.error(f"Error fetching past events: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/venues/me/profitability-stats")
 async def get_profitability_stats(authorization: str = Header(None)):
@@ -1000,7 +1000,7 @@ async def get_profitability_stats(authorization: str = Header(None)):
         raise
     except Exception as e:
         logger.error(f"Error fetching profitability stats: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 @router.get("/venues/{venue_id}/bands-played")
 async def get_bands_played(venue_id: str):

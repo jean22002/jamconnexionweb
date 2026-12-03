@@ -103,7 +103,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
     
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error: {str(e)}")
-        raise HTTPException(status_code=400, detail=f"Erreur lors de la création de la session de paiement: {str(e)}")
+        raise HTTPException(status_code=400, detail="Erreur lors de la création de la session de paiement")
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur")
@@ -147,7 +147,7 @@ async def get_payment_status(session_id: str, request: Request, current_user: di
     
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error: {str(e)}")
-        raise HTTPException(status_code=400, detail=f"Erreur lors de la récupération du statut: {str(e)}")
+        raise HTTPException(status_code=400, detail="Erreur lors de la récupération du statut du paiement")
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur")

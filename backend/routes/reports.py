@@ -289,7 +289,7 @@ async def create_report(
         raise
     except Exception as e:
         logger.error(f"Error creating report: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la création du signalement: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/my-reports", response_model=List[ReportResponse])
@@ -307,7 +307,7 @@ async def get_my_reports(current_user: dict = Depends(get_current_user)):
         
     except Exception as e:
         logger.error(f"Error fetching user reports: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 
@@ -367,7 +367,7 @@ async def get_all_reports_admin(
         raise
     except Exception as e:
         logger.error(f"Error fetching all reports: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/admin/stats")
@@ -444,7 +444,7 @@ async def get_reports_statistics(admin_user: dict = Depends(get_admin_user)):
         
     except Exception as e:
         logger.error(f"Error fetching reports statistics: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.patch("/admin/{report_id}/status")
@@ -519,7 +519,7 @@ async def update_report_status(
         raise
     except Exception as e:
         logger.error(f"Error updating report status: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.post("/admin/suspend-user/{user_id}")
@@ -588,7 +588,7 @@ async def suspend_user(
         raise
     except Exception as e:
         logger.error(f"Error suspending user: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.post("/admin/unsuspend-user/{user_id}")
@@ -626,7 +626,7 @@ async def unsuspend_user(
         raise
     except Exception as e:
         logger.error(f"Error unsuspending user: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 
@@ -786,4 +786,4 @@ async def get_user_history(
         raise
     except Exception as e:
         logger.error(f"Error fetching user history: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")

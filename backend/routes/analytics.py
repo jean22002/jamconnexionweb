@@ -259,7 +259,7 @@ async def get_analytics_overview(
         
     except Exception as e:
         logger.error(f"Error fetching analytics overview: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/timeseries")
@@ -354,7 +354,7 @@ async def get_timeseries_data(
         raise
     except Exception as e:
         logger.error(f"Error fetching timeseries data: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/engagement")
@@ -453,4 +453,4 @@ async def get_engagement_metrics(
         
     except Exception as e:
         logger.error(f"Error fetching engagement metrics: {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")

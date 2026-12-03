@@ -196,7 +196,7 @@ async def get_all_melomanes():
         return [MelomaneResponse(**_normalize_melomane(m)) for m in melomanes]
     except Exception as e:
         logger.error(f"Error fetching melomanes: {e}")
-        raise HTTPException(status_code=500, detail=f"Error fetching melomanes: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 # Get melomane by ID
 @router.get("/{melomane_id}", response_model=MelomaneResponse)

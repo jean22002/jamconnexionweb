@@ -447,3 +447,11 @@ Merci ! 🎸
 ## Build 246 — Annonces matos
 - routes/gear_ads.py, collection `gear_ads`. Région déduite du département (prioritaire). Expiration auto (status expired) à la lecture.
 - Web : onglet « 🎛️ Annonces matos » (GearAdsTab/GearAdForm/GearAdCard, data/gear-ads.js). Contacter web = POST /api/messages ; mobile = POST /api/chat/conversations.
+
+## Build 247 — Durcissement sécurité
+- POST /api/register-push : Bearer OBLIGATOIRE (401 sinon) et body.user_id == utilisateur du jeton (403 sinon).
+- POST /api/notifications/firebase/send : admin uniquement.
+- send_push : deeplink/action_url/link non sûrs supprimés (autorisés : "/chemin", "jamconnexion:///", "https://(www.)jamconnexion.com").
+- Erreurs 500 : detail générique « Erreur interne du serveur » ; erreurs Stripe génériques ; /health/detailed n'expose plus le texte d'exception.
+- Groupes : PUT/DELETE /musicians/bands/{id} déjà réservés à l'admin (403). Aucune route d'écriture /bands/{id}/events (lecture seule).
+- Cookie access_token conservé pour le web, ignoré par le mobile (Bearer prioritaire).

@@ -165,7 +165,7 @@ async def search_audit_logs(
         
     except Exception as e:
         logger.error(f"Error searching audit logs: {e}")
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/logs/user/{user_id}")
@@ -187,7 +187,7 @@ async def get_user_audit_logs(
         
     except Exception as e:
         logger.error(f"Error fetching user audit logs: {e}")
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/logs/recent")
@@ -208,7 +208,7 @@ async def get_recent_audit_logs(
         
     except Exception as e:
         logger.error(f"Error fetching recent audit logs: {e}")
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/stats")
@@ -258,7 +258,7 @@ async def get_audit_stats(
         
     except Exception as e:
         logger.error(f"Error fetching audit stats: {e}")
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 # === HELPER FUNCTION TO EXPORT ===

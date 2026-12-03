@@ -119,7 +119,7 @@ async def register_device(
         
     except Exception as e:
         logger.error(f"❌ Error registering device: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.delete("/unregister-device")
@@ -146,7 +146,7 @@ async def unregister_device(
         raise
     except Exception as e:
         logger.error(f"❌ Error unregistering device: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.get("/status")
@@ -168,7 +168,7 @@ async def get_firebase_status(user: dict = Depends(get_current_user_local)):
         
     except Exception as e:
         logger.error(f"❌ Error getting status: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 @router.post("/send")
@@ -186,6 +186,8 @@ async def send_notification_endpoint(
     
     Les apps mobiles N'APPELLENT PAS cet endpoint directement.
     """
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
     try:
         # Récupérer tous les appareils actifs de l'utilisateur cible
         devices = await db.firebase_devices.find(
@@ -225,7 +227,7 @@ async def send_notification_endpoint(
         
     except Exception as e:
         logger.error(f"❌ Error sending notification: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
 
 
 # ============================================

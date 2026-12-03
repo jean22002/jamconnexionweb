@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Calendar, Lock, MapPin, Music, Search, X } from "lucide-react";
+import { Bell, BellOff, Calendar, Lock, MapPin, Music, Search, X } from "lucide-react";
 import { Button } from "../../../components/ui/button";
+import { toast } from "sonner";
 import { Label } from "../../../components/ui/label";
 import { Switch } from "../../../components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
@@ -70,6 +71,48 @@ function StageCard({ slot, onOpen }) {
   );
 }
 
+function StageAlertBar({ filters }) {
+  const [alert, setAlert] = useState(null);
+  useEffect(() => {
+    axios.get(`${API}/musicians/me/stage-alert`, { headers: authHeader() }).then((r) => setAlert(r.data)).catch(() => {});
+  }, []);
+  const save = async () => {
+    const f = {};
+    Object.entries(filters).forEach(([k, v]) => {
+      if (k === "is_guso") { if (v) f.is_guso = true; } else if (v !== ALL) f[k] = v;
+    });
+    try {
+      const r = await axios.put(`${API}/musicians/me/stage-alert`, { filters: f }, { headers: authHeader() });
+      setAlert(r.data);
+      toast.success("Alerte enregistrée : tu seras prévenu des nouvelles scènes");
+    } catch {
+      toast.error("Impossible d'enregistrer l'alerte");
+    }
+  };
+  const remove = async () => {
+    await axios.delete(`${API}/musicians/me/stage-alert`, { headers: authHeader() }).catch(() => {});
+    setAlert({ active: false });
+    toast.success("Alerte supprimée");
+  };
+  const summary = alert?.active ? Object.values(alert.filters || {}).filter((v) => v !== true).join(" · ") || "Toutes les scènes" : null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20" data-testid="stage-alert-bar">
+      <Bell className="w-4 h-4 text-primary" />
+      <span className="text-sm flex-1" data-testid="stage-alert-status">
+        {alert?.active ? <>Alerte active : <strong>{summary}</strong>{alert.filters?.is_guso && " · GUSO"}</> : "Sois prévenu dès qu'une scène correspond à ces filtres"}
+      </span>
+      <Button size="sm" className="rounded-full gap-2" onClick={save} data-testid="stage-alert-save">
+        <Bell className="w-4 h-4" /> {alert?.active ? "Remplacer par ces filtres" : "Créer une alerte"}
+      </Button>
+      {alert?.active && (
+        <Button size="sm" variant="outline" className="rounded-full gap-2" onClick={remove} data-testid="stage-alert-delete">
+          <BellOff className="w-4 h-4" /> Supprimer
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function ProLock() {
   const navigate = useNavigate();
   return (
@@ -130,6 +173,7 @@ export default function FindStageTab() {
             <Button variant="outline" className="rounded-full gap-2" onClick={() => setFilters(EMPTY)} data-testid="find-stage-reset"><X className="w-4 h-4" /> Réinitialiser</Button>
           </div>
         </div>
+        <StageAlertBar filters={filters} />
       </div>
       {loading ? (
         <div className="text-center py-12"><Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" /><p className="text-muted-foreground">Recherche des scènes...</p></div>

@@ -718,3 +718,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - GET /planning : venue_country (défaut France), venue_region, venue_department = CODE (normalisé via `utils/france_departments.py`, fallback code postal), venue_department_name ; filtres serveur country/region/department(code ou nom)/style/is_guso/artist_category ([] = toutes).
 - `GET /api/planning/find-stage` réservé PRO (tier pro + status active/trialing ou essai 60 j) → 403 {code: PRO_REQUIRED}.
 - Web : onglet musicien « 🔎 Trouver une scène » (`FindStageTab.jsx`), verrou PRO → /tarifs, carte → /venue/{id}.
+
+### 2026-12-03 — Build 244 Alerte « nouvelle scène »
+- Backend `routes/stage_alerts.py` (GET/PUT/DELETE /musicians/me/stage-alert, déclenchement création/ouverture créneau, dédup). Web : barre alerte dans FindStageTab. Testé curl + capture.

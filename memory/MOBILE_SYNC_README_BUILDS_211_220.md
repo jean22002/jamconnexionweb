@@ -433,3 +433,8 @@ Comptes : Musicien A `test@gmail.com` / `test` — Venue `bar@gmail.com` / `test
 **Important** : toutes ces routes sont en ligne en **Preview Web**. Le propriétaire doit cliquer **« Deploy »** côté Web pour qu'elles soient disponibles en **Production** avant de tester l'app mobile sur la prod.
 
 Merci ! 🎸
+
+## Build 244 — Alerte « nouvelle scène » (PRO)
+- GET/PUT/DELETE /api/musicians/me/stage-alert (collection `stage_alerts`, 1 par user). PUT non-PRO → 403 PRO_REQUIRED. Filtres vides/null ignorés, department normalisé en code.
+- Déclenchement : POST /planning (is_open) ; PUT/PATCH passage fermé→ouvert. Notif `stage_alert_match` + push, data {planning_slot_id, venue_id, date}. Dédup via `stage_alert_sent` (user_id, planning_slot_id).
+- Web : barre d'alerte dans l'onglet « Trouver une scène ».

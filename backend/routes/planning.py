@@ -157,6 +157,9 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     
     # Remove MongoDB _id before returning
     slot_doc.pop("_id", None)
+    if slot_doc.get("is_open", True):
+        from routes.stage_alerts import trigger_stage_alerts
+        trigger_stage_alerts(slot_id)
     
     # 🔔 Notification temps réel : Nouvelle offre disponible pour musiciens PRO
     try:
@@ -552,6 +555,9 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
     
     # Get updated slot
     updated_slot = await db.planning_slots.find_one({"id": slot_id}, {"_id": 0})
+    if updated_slot.get("is_open", True) and not existing_slot.get("is_open", True):
+        from routes.stage_alerts import trigger_stage_alerts
+        trigger_stage_alerts(slot_id)
     
     # Count applications
     apps_count = await db.applications.count_documents({"planning_slot_id": slot_id})
@@ -616,6 +622,9 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
     await db.planning_slots.update_one({"id": slot_id, "venue_id": venue["id"]}, {"$set": updates})
+    if updates.get("is_open") is True and not existing_slot.get("is_open", True):
+        from routes.stage_alerts import trigger_stage_alerts
+        trigger_stage_alerts(slot_id)
 
     updated_slot = await db.planning_slots.find_one({"id": slot_id}, {"_id": 0})
     apps_count = await db.applications.count_documents({"planning_slot_id": slot_id})

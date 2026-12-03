@@ -172,6 +172,7 @@ import routes.analytics as analytics
 import routes.audit as audit  # NEW: Audit logging
 import routes.plateaus as plateaus  # Build 217 — Plateaux musicaux
 import routes.stage_alerts as stage_alerts  # Build 244 — Alerte nouvelle scène
+import routes.gear_ads as gear_ads  # Build 246 — Annonces matos
 import routes.online_status as online_status
 import routes.accounting as accounting
 import routes.firebase_push as firebase_push
@@ -235,6 +236,7 @@ api_router.include_router(cancellation.router)  # Build 152.13 — Cancellation 
 api_router.include_router(friends.router)
 api_router.include_router(plateaus.router)  # Build 217 — Plateaux musicaux
 api_router.include_router(stage_alerts.router)
+api_router.include_router(gear_ads.router)
 api_router.include_router(reports.router)
 api_router.include_router(analytics.router)
 api_router.include_router(audit.router)  # NEW: Audit logging

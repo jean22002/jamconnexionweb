@@ -62,6 +62,7 @@ import BandSelectionModal from "../components/candidatures/BandSelectionModal";
 import VenuesTab from "../components/venues/VenuesTab";
 import BandsTab from "../components/bands/BandsTab";
 import FindStageTab from "../features/musician-dashboard/tabs/FindStageTab";
+import GearAdsTab from "../features/musician-dashboard/tabs/GearAdsTab";
 import MyApplicationsTab from "../components/applications/MyApplicationsTab";
 import ParticipationsTab from "../components/participations/ParticipationsTab";
 import MusiciansTab from "../components/musicians/MusiciansTab";
@@ -2706,6 +2707,7 @@ export default function MusicianDashboard() {
             {/* Build 217 — Nouvel onglet "Plateaux" (organiser des soirées multi-artistes) */}
             <TabsTrigger value="plateaus" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[80px] sm:min-w-auto" data-testid="musician-tab-plateaus">🎸 Plateaux</TabsTrigger>
             <TabsTrigger value="find-stage" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[120px] sm:min-w-auto" data-testid="musician-tab-find-stage">🔎 Trouver une scène</TabsTrigger>
+            <TabsTrigger value="gear-ads" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[120px] sm:min-w-auto" data-testid="musician-tab-gear-ads">🎛️ Annonces matos</TabsTrigger>
           </TabsList>
 
           <TabsContent value="map">
@@ -3122,6 +3124,10 @@ export default function MusicianDashboard() {
           {/* Build 217 — Onglet Plateaux musicaux */}
           <TabsContent value="plateaus" data-testid="musician-content-plateaus">
             <PlateauxTab profile={profile} />
+          </TabsContent>
+
+          <TabsContent value="gear-ads" data-testid="musician-content-gear-ads">
+            <GearAdsTab />
           </TabsContent>
 
           <TabsContent value="find-stage" data-testid="musician-content-find-stage">

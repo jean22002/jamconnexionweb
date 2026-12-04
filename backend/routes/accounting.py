@@ -21,6 +21,18 @@ def set_db(database):
 from utils import get_current_user
 
 
+
+async def _owned_event_filter(current_user: dict, event_type: str, event_id: str) -> dict:
+    """Build 248 — l'événement doit appartenir à l'établissement appelant (404 sinon)."""
+    coll = {"jam": "jams", "concert": "concerts", "karaoke": "karaoke", "spectacle": "spectacle"}.get(event_type)
+    if not coll:
+        raise HTTPException(status_code=400, detail="Invalid event type")
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    flt = {"id": event_id, "venue_id": venue["id"] if venue else None}
+    if not venue or not await db[coll].find_one(flt, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Event not found")
+    return flt
+
 @router.post("/upload-invoice")
 async def upload_invoice(
     file: UploadFile = File(...),
@@ -46,6 +58,8 @@ async def upload_invoice(
     if file_size > 5 * 1024 * 1024:  # 5 Mo
         raise HTTPException(status_code=400, detail="File too large (max 5 Mo)")
 
+    owned = await _owned_event_filter(current_user, event_type, event_id)
+
     # Build 152.23 — Upload dans Emergent Object Storage (pod filesystem éphémère en prod)
     result = upload_document(
         file_data=temp_file,
@@ -69,7 +83,7 @@ async def upload_invoice(
         raise HTTPException(status_code=400, detail="Invalid event type")
     
     result = await db[collection_name].update_one(
-        {"id": event_id},
+        owned,
         {"$set": {"invoice_file": relative_path, "invoice_uploaded_at": datetime.now(timezone.utc).isoformat()}}
     )
     
@@ -213,8 +227,9 @@ async def update_payment_status(
     if not collection_name:
         raise HTTPException(status_code=400, detail="Invalid event type")
     
+    owned = await _owned_event_filter(current_user, event_type, event_id)
     result = await db[collection_name].update_one(
-        {"id": event_id},
+        owned,
         {"$set": {"payment_status": payment_status, "payment_updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     

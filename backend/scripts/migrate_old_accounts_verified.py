@@ -5,7 +5,7 @@ import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
 
 async def migrate_old_accounts():
-    mongo_url = 'mongodb+srv://jean_jamconnexion:marcel22021983@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
+    mongo_url = 'mongodb+srv://<USER>:<PASSWORD>@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
     client = AsyncIOMotorClient(mongo_url)
     db = client['test_database']
     

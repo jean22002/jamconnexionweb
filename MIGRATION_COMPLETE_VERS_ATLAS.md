@@ -79,7 +79,7 @@ ls -lh dump_complet/test_database/
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net" \
   --db=test_database \
   --drop \
   ./dump_complet/test_database
@@ -123,7 +123,7 @@ Vous verrez des messages comme :
 ### Depuis votre terminal :
 
 ```bash
-mongosh "mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" \
+mongosh "mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" \
   --eval "
     print('Users:', db.users.countDocuments());
     print('Jams:', db.jams.countDocuments());
@@ -149,7 +149,7 @@ Musicians: 76
 **CRUCIAL** : Vérifiez que `bar@gmail.com` existe sur Atlas :
 
 ```bash
-mongosh "mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" \
+mongosh "mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" \
   --eval "db.users.findOne({email: 'bar@gmail.com'}, {_id: 0, id: 1, email: 1, role: 1})"
 ```
 

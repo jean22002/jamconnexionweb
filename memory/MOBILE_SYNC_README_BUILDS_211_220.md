@@ -455,3 +455,12 @@ Merci ! 🎸
 - Erreurs 500 : detail générique « Erreur interne du serveur » ; erreurs Stripe génériques ; /health/detailed n'expose plus le texte d'exception.
 - Groupes : PUT/DELETE /musicians/bands/{id} déjà réservés à l'admin (403). Aucune route d'écriture /bands/{id}/events (lecture seule).
 - Cookie access_token conservé pour le web, ignoré par le mobile (Bearer prioritaire).
+
+## Build 248 — Corrections audit sécurité
+- Fichiers de secrets + sauvegardes/dumps supprimés de /app ; secrets masqués dans les .md/.py.
+- JWT : JWT_SECRET obligatoire (plus de 'default_secret'), durée de vie du jeton 30 jours (avant 365).
+- /api/accounting/upload-invoice et /accounting/events/{id}/payment-status : l'événement doit appartenir à l'établissement (404 sinon).
+- /api/health/run-now et /api/health/detailed : admin uniquement.
+- Recherches (city/search/instrument/style/messages) : regex échappée.
+- /api/files/.../invoices/<user_id>/... : propriétaire ou admin (Bearer, cookie ou ?token=), Cache-Control private.
+- Webhook Stripe non vérifié si secret absent : NON traité (choix utilisateur, plus tard).

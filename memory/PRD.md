@@ -240,7 +240,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
   - **Logique** : au 1er paiement (`billing_reason == "subscription_create"`), extension `+30 jours` du `trial_end` de la subscription via `stripe.Subscription.modify(..., trial_end=...)`. Bonus flaggé en DB (`user.bonus_applied: true`) pour anti-triche (bloque toute nouvelle application).
   - **Activation PRO** : `subscription_tier="pro"`, `plan_type` lu depuis `subscription.metadata.plan_type`, `subscription_status="active"`, `subscription_end_date` recalculé.
   - **Alias URL** : router alias `router_plural` avec prefix `/webhooks` (pluriel) monté en plus du historique `/webhook` (singulier). Les 2 URLs répondent : `POST /api/webhook/stripe` ET `POST /api/webhooks/stripe`.
-  - **Variables `.env` déjà en place** : `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` (whsec_ipa4aCdZBHq5ZbQNmvioWp3GYnxf9uJ1).
+  - **Variables `.env` déjà en place** : `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` (whsec_<REDACTED>).
   - **Testé** : les 2 endpoints répondent HTTP 400 sur signature invalide (attendu — la vérification de signature Stripe fonctionne). Lint Python clean.
   - **Action user** : dans Stripe Dashboard → Developers → Webhooks, ajouter `invoice.payment_succeeded` à la liste des événements écoutés (`checkout.session.completed` et `customer.subscription.deleted` déjà en place).
 - **🔗 Câblage Stripe Payment Links Annuels (Build 95.13 suite)** (2026-02-11) :
@@ -724,3 +724,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 2026-12-03 Build 245 : Postuler direct depuis carte/notification + fix band_id query param.
 - 2026-12-03 Build 246 : Annonces matos (backend + onglet web), testé iteration_12.
 - 2026-12-03 Build 247 : sécurité (register-push authentifié, firebase/send admin, liens push filtrés, erreurs génériques).
+- 2026-12-03 Build 248 : corrections audit sécurité (voir MOBILE_SYNC README). Rotation des clés demandée à l'utilisateur.

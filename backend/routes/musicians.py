@@ -1,3 +1,4 @@
+import re
 """
 Musicians router - Handles musician profiles, friends, and bands
 """
@@ -21,7 +22,7 @@ router = APIRouter()
 db = None
 logger = logging.getLogger(__name__)
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret')
+JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
 
 def set_db(database):
@@ -645,11 +646,11 @@ async def list_musicians(
     """Get musicians with pagination and filters"""
     query = {"pseudo": {"$exists": True, "$ne": ""}}  # Ne retourner que les musiciens avec un pseudo valide
     if instrument:
-        query["instruments"] = {"$regex": instrument, "$options": "i"}
+        query["instruments"] = {"$regex": re.escape(instrument), "$options": "i"}
     if style:
-        query["music_styles"] = {"$regex": style, "$options": "i"}
+        query["music_styles"] = {"$regex": re.escape(style), "$options": "i"}
     if city:
-        query["city"] = {"$regex": city, "$options": "i"}
+        query["city"] = {"$regex": re.escape(city), "$options": "i"}
     
     # Calculate pagination
     skip = (page - 1) * limit

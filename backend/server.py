@@ -298,6 +298,7 @@ async def get_promo_musicians_stats():
         "description": "2 mois PRO gratuits" if is_available else "Offre terminée",
         # Features mises en avant dans la PromoBanner (pilotable côté backend, partagé web/mobile)
         "features": [
+            {"icon": "🔎", "label": "Trouver une scène"},
             {"icon": "🏛️", "label": "Filtre GUSO"},
             {"icon": "🎤", "label": "Projet solo nommé"},
             {"icon": "💎", "label": "Badge PRO"}

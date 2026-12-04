@@ -12,7 +12,7 @@ Environment:
     HEALTH_ALERT_EMAIL  default: bugjamconnexion@gmail.com
     HEALTH_BACKEND_URL  default: http://localhost:8001 (internal pings)
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime, timezone
 import asyncio
 import os
@@ -20,6 +20,7 @@ import logging
 import httpx
 
 from utils.email import send_email
+from utils import get_current_user
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -229,8 +230,10 @@ async def health_monitor_loop():
 # ============= API =============
 
 @router.get("/health/detailed")
-async def health_detailed():
-    """Real-time status of every monitored endpoint."""
+async def health_detailed(current_user: dict = Depends(get_current_user)):
+    """Real-time status of every monitored endpoint (admin only)."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
     endpoints = list(_state.values())
     healthy = sum(1 for e in endpoints if e["status"] == "up")
     unhealthy = sum(1 for e in endpoints if e["status"] == "down")
@@ -246,7 +249,9 @@ async def health_detailed():
 
 
 @router.post("/health/run-now")
-async def health_run_now():
-    """Manually trigger a healthcheck run (debug)."""
+async def health_run_now(current_user: dict = Depends(get_current_user)):
+    """Manually trigger a healthcheck run (admin only)."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
     result = await run_health_check_once()
     return {"ok": True, **result}

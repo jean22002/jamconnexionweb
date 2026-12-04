@@ -9,6 +9,7 @@ import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const invoiceUrl = (f) => `${f.startsWith("/api") ? process.env.REACT_APP_BACKEND_URL : API}${f}?token=${encodeURIComponent(localStorage.getItem("token") || "")}`;
 
 export default function VenueAccounting() {
   const [events, setEvents] = useState([]);
@@ -286,7 +287,7 @@ export default function VenueAccounting() {
                         </td>
                         <td className="py-3 px-2">
                           {event.invoice_file ? (
-                            <a href={`${API}${event.invoice_file}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-blue-400 hover:text-blue-300">
+                            <a href={invoiceUrl(event.invoice_file)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-blue-400 hover:text-blue-300">
                               <Download className="h-4 w-4" />
                               <span className="text-sm">Télécharger</span>
                             </a>
@@ -313,7 +314,7 @@ export default function VenueAccounting() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => window.open(`${API}${event.invoice_file}`, '_blank')}
+                              onClick={() => window.open(invoiceUrl(event.invoice_file), '_blank')}
                               className="text-xs"
                             >
                               <FileText className="h-4 w-4" />

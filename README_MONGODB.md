@@ -28,7 +28,7 @@
 ### Configuration Actuelle
 
 ```env
-MONGO_URL_PRODUCTION="mongodb+srv://jean_jamconnexion:marcel22021983@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority"
+MONGO_URL_PRODUCTION="mongodb+srv://<USER>:<PASSWORD>@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority"
 DB_NAME="test_database"
 ENVIRONMENT='production'
 ```
@@ -171,7 +171,7 @@ const venues = response.data;
 
 ```javascript
 // ❌ INTERDIT - FAILLE DE SÉCURITÉ CRITIQUE
-const MONGO_URL = "mongodb+srv://jean_jamconnexion:marcel22021983@...";
+const MONGO_URL = "mongodb+srv://<USER>:<PASSWORD>@...";
 
 // ❌ INTERDIT - Même dans .env
 MONGO_URL=mongodb+srv://...

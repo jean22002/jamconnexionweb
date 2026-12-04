@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, HTTPException, Depends, Header, Request
 from datetime import datetime, timezone
 from typing import List
@@ -304,8 +305,8 @@ async def search_messages(
         "$and": [
             {
                 "$or": [
-                    {"content": {"$regex": query, "$options": "i"}},
-                    {"subject": {"$regex": query, "$options": "i"}}
+                    {"content": {"$regex": re.escape(query), "$options": "i"}},
+                    {"subject": {"$regex": re.escape(query), "$options": "i"}}
                 ]
             }
         ]

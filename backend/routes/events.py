@@ -59,7 +59,7 @@ def _normalize_event(doc):
         ]
     return doc
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret')
+JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
 
 def set_db(database):
@@ -2097,7 +2097,7 @@ async def get_invoice_file(
         # Validate token from query param
         import jwt
         from os import environ
-        payload = jwt.decode(token, environ.get("JWT_SECRET", "your-secret-key-replace-me"), algorithms=["HS256"])
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         
         if payload.get("role") != "venue":
             raise HTTPException(status_code=403, detail="Only venues can access invoices")

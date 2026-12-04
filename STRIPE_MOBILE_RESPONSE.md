@@ -51,7 +51,7 @@ Configuration Stripe + Endpoints + Recommandations
 
 ```env
 # Clé SECRÈTE (Backend only)
-STRIPE_SECRET_KEY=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
+STRIPE_SECRET_KEY=sk_live_<REDACTED>
 
 # Clé PUBLIQUE (Mobile app)
 # ⚠️ ATTENTION: La clé publique n'est pas dans le .env backend

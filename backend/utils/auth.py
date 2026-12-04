@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).parent.parent
 load_dotenv(ROOT_DIR / '.env')
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret')
+JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
 
 def hash_password(password: str) -> str:
@@ -20,7 +20,7 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
 def create_token(user_id: str, email: str, role: str) -> str:
-    exp = datetime.now(timezone.utc) + timedelta(days=365)
+    exp = datetime.now(timezone.utc) + timedelta(days=30)
     payload = {
         "user_id": user_id,
         "email": email,

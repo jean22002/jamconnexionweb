@@ -19,7 +19,7 @@ MONGO_URL: mongodb+srv://venue-debug.d6mbpsslqs2c73dnvspg@customer-app...
 
 **J'ai besoin de l'URL COMPLÈTE** qui ressemble à :
 ```
-mongodb+srv://USERNAME:PASSWORD@customer-app-XXXXX.mongodb.net/?retryWrites=true&w=majority
+mongodb+srv://<USER>:<PASSWORD>@customer-app-XXXXX.mongodb.net/?retryWrites=true&w=majority
 ```
 
 ### Étape 2 : Fournissez-moi l'URL
@@ -98,7 +98,7 @@ sudo apt-get install mongodb-database-tools
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://USERNAME:PASSWORD@customer-app-XXXXX.mongodb.net" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-app-XXXXX.mongodb.net" \
   --db=test_database \
   --drop \
   test_database/

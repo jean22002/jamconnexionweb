@@ -33,13 +33,13 @@ Dans votre tableau de bord Emergent :
 
 ```
 ENVIRONMENT=production
-MONGO_URL_PRODUCTION=mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority
+MONGO_URL_PRODUCTION=mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority
 DB_NAME=test_database
-JWT_SECRET=jamconnexion_secret_key_2024_super_secure
-STRIPE_API_KEY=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
+JWT_SECRET=<JWT_SECRET_REDACTED>
+STRIPE_API_KEY=sk_live_<REDACTED>
 STRIPE_PRICE_ID=price_1SpH8aBykagrgoTUBAdOU10z
-STRIPE_WEBHOOK_SECRET=whsec_ipa4aCdZBHq5ZbQNmvioWp3GYnxf9uJ1
-RESEND_API_KEY=re_WVZ2PVzC_LnTTJGYThpFfBYLcApEsmSAz
+STRIPE_WEBHOOK_SECRET=whsec_<REDACTED>
+RESEND_API_KEY=re_<REDACTED>
 SENDER_EMAIL=noreply@jamconnexion.com
 CORS_ORIGINS=*
 VAPID_PRIVATE_KEY_FILE=/tmp/vapid_private.pem

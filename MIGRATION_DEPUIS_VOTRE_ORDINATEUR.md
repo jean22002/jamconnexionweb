@@ -38,7 +38,7 @@ Vous devriez voir toutes les collections (.bson et .metadata.json)
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://venue-debug:d6m6bpslqs2c73dnvspg@customer-apps.wvcdup.mongodb.net/test_database?appName=production-db-fix&maxPoolSize=5&retryWrites=true&timeoutMS=10000&w=majority" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database?appName=production-db-fix&maxPoolSize=5&retryWrites=true&timeoutMS=10000&w=majority" \
   --drop \
   test_database/
 ```

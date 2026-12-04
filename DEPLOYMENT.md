@@ -165,7 +165,7 @@ Production URLs:
 # ==========================================
 # MongoDB Configuration
 # ==========================================
-MONGO_URL="mongodb+srv://jean_jamconnexion:VOTRE_PASSWORD@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority"
+MONGO_URL="mongodb+srv://<USER>:<PASSWORD>@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority"
 DB_NAME="test_database"
 ENVIRONMENT="production"
 

@@ -60,7 +60,7 @@ ls -lh dump_reel/test_database/
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" \
   --nsInclude="test_database.*" \
   --drop \
   ./dump_reel/test_database
@@ -159,7 +159,7 @@ Si vous rencontrez un problème :
 # Sur votre ordinateur :
 base64 -d BACKUP_REEL_BASE64.txt > backup_reel.tar.gz
 tar -xzf backup_reel.tar.gz
-mongorestore --uri="mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" --nsInclude="test_database.*" --drop ./dump_reel/test_database
+mongorestore --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" --nsInclude="test_database.*" --drop ./dump_reel/test_database
 ```
 
 Voilà, c'est tout ! 🚀

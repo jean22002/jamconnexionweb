@@ -55,7 +55,7 @@ Vous avez besoin de l'URL COMPLÈTE avec :
 
 Format attendu :
 ```
-mongodb+srv://USERNAME:PASSWORD@customer-app-xxxxx.mongodb.net/?retryWrites=true&w=majority
+mongodb+srv://<USER>:<PASSWORD>@customer-app-xxxxx.mongodb.net/?retryWrites=true&w=majority
 ```
 
 #### Étape 3 : Installer MongoDB Tools (si nécessaire)
@@ -76,7 +76,7 @@ sudo apt-get install mongodb-database-tools
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://USERNAME:PASSWORD@customer-app-xxxxx.mongodb.net" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-app-xxxxx.mongodb.net" \
   --db=test_database \
   /chemin/vers/mongodb_backup/test_database
 ```

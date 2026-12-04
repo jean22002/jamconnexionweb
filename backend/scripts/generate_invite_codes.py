@@ -15,7 +15,7 @@ def generate_invite_code() -> str:
     return ''.join(secrets.choice(characters) for _ in range(6))
 
 async def generate_codes_for_existing_bands():
-    mongo_url = 'mongodb+srv://jean_jamconnexion:marcel22021983@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
+    mongo_url = 'mongodb+srv://<USER>:<PASSWORD>@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
     client = AsyncIOMotorClient(mongo_url)
     db = client['test_database']
     

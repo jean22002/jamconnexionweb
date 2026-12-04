@@ -1,3 +1,4 @@
+import re
 """
 Venues router - Handles venue profiles and subscriptions
 """
@@ -48,7 +49,7 @@ db = client[os.environ['DB_NAME']]
 
 logger = logging.getLogger(__name__)
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret')
+JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
 
 async def get_current_user(authorization: str = Header(None)):
@@ -246,7 +247,7 @@ async def list_venues(
     """Get venues with pagination and filters"""
     query = {}
     if city:
-        query["city"] = {"$regex": city, "$options": "i"}
+        query["city"] = {"$regex": re.escape(city), "$options": "i"}
     if style:
         query["music_styles"] = {"$in": [style]}
     
@@ -737,9 +738,9 @@ async def list_guso_musicians_for_venue(
     # Server-side search on pseudo / city (regex case-insensitive)
     if search:
         query["$or"] = [
-            {"pseudo": {"$regex": search, "$options": "i"}},
-            {"city": {"$regex": search, "$options": "i"}},
-            {"instruments": {"$regex": search, "$options": "i"}},
+            {"pseudo": {"$regex": re.escape(search), "$options": "i"}},
+            {"city": {"$regex": re.escape(search), "$options": "i"}},
+            {"instruments": {"$regex": re.escape(search), "$options": "i"}},
         ]
 
     projection = {

@@ -77,7 +77,7 @@ tar -xzf backup_reel.tar.gz
 
 # Restaurer vers MongoDB Atlas
 mongorestore \
-  --uri="mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" \
   --nsInclude="test_database.*" \
   --drop \
   ./dump_reel/test_database
@@ -126,7 +126,7 @@ mongosh test_database --eval "db.users.countDocuments()"
 
 **Production (Atlas) - depuis votre ordinateur :**
 ```bash
-mongosh "mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database" \
+mongosh "mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database" \
   --eval "db.users.countDocuments()"
 ```
 

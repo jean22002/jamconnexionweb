@@ -57,7 +57,7 @@ Vous devriez voir toutes les collections (.bson files).
 
 ```bash
 mongorestore \
-  --uri="mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority" \
+  --uri="mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority" \
   --drop \
   test_database/
 ```
@@ -99,7 +99,7 @@ Vous devriez voir :
 ### Option B : Via Ligne de Commande
 
 ```bash
-mongosh "mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database"
+mongosh "mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database"
 
 # Dans le shell MongoDB :
 db.users.countDocuments()  // Devrait retourner 290
@@ -117,7 +117,7 @@ Une fois la migration terminée, vous devez mettre à jour les credentials dans 
 2. Allez dans **"Edit System Keys"**
 3. Modifiez :
    ```
-   MONGO_URL=mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/?retryWrites=true&w=majority
+   MONGO_URL=mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/?retryWrites=true&w=majority
    DB_NAME=test_database
    ```
 4. **Cliquez sur "Re-deploy changes"**
@@ -161,7 +161,7 @@ Password : Marshall220219831
 Database : test_database
 
 URL Complète :
-mongodb+srv://jean_jamconnexion:Marshall220219831@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority
+mongodb+srv://<USER>:<PASSWORD>@customer-apps.wvcdup.mongodb.net/test_database?retryWrites=true&w=majority
 ```
 
 ---

@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timezone
 
 async def migrate_profile():
-    mongo_url = 'mongodb+srv://jean_jamconnexion:marcel22021983@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
+    mongo_url = 'mongodb+srv://<USER>:<PASSWORD>@customer-apps.xtch2ol.mongodb.net/test_database?retryWrites=true&w=majority'
     client = AsyncIOMotorClient(mongo_url)
     db = client['test_database']
     

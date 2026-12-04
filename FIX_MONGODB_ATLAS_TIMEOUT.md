@@ -175,7 +175,7 @@ curl https://www.jamconnexion.com/api/stats/promo
 1. **Vérifier la Connection String** :
    ```bash
    # Dans backend/.env
-   MONGO_URL="mongodb+srv://USER:PASSWORD@cluster.mongodb.net/DB?retryWrites=true&w=majority"
+   MONGO_URL="mongodb+srv://<USER>:<PASSWORD>@cluster.mongodb.net/DB?retryWrites=true&w=majority"
    
    # Vérifiez :
    - USER et PASSWORD corrects
@@ -186,7 +186,7 @@ curl https://www.jamconnexion.com/api/stats/promo
 2. **Tester la Connexion Manuellement** :
    ```bash
    # Depuis un pod Kubernetes Emergent
-   mongosh "mongodb+srv://USER:PASSWORD@cluster.mongodb.net/test_database"
+   mongosh "mongodb+srv://<USER>:<PASSWORD>@cluster.mongodb.net/test_database"
    
    # Devrait se connecter sans timeout
    ```

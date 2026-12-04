@@ -111,7 +111,7 @@ Le backend Jam Connexion est une **API REST** construite avec **FastAPI** qui g√
 
 ```bash
 # MongoDB
-MONGO_URL_PRODUCTION=mongodb+srv://user:pass@cluster.mongodb.net/db?retryWrites=true&w=majority
+MONGO_URL_PRODUCTION=mongodb+srv://<USER>:<PASSWORD>@cluster.mongodb.net/db?retryWrites=true&w=majority
 DB_NAME=test_database
 ENVIRONMENT=production
 
@@ -130,8 +130,8 @@ EMERGENT_STORAGE_ENDPOINT=https://integrations.emergentagent.com
 RESEND_API_KEY=re_xxxxxxxxxxxx
 
 # Stripe
-STRIPE_SECRET_KEY=sk_test_xxxxxxxxxxxx
-STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxxxxxx
+STRIPE_SECRET_KEY=sk_test_<REDACTED>
+STRIPE_WEBHOOK_SECRET=whsec_<REDACTED>
 STRIPE_PRICE_ID_PRO=price_xxxxxxxxxxxx
 ```
 

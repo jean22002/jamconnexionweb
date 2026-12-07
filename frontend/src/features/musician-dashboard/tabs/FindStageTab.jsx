@@ -136,24 +136,31 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
   const [filters, setFilters] = useState(EMPTY);
   const [categories, setCategories] = useState([]);
   const [slots, setSlots] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     axios.get(`${API}/meta/artist-categories`).then((r) => setCategories(r.data?.categories || [])).catch(() => {});
   }, []);
 
-  useEffect(() => {
+  const search = () => {
     const params = {};
     Object.entries(filters).forEach(([k, v]) => {
       if (k === "is_guso") { if (v) params.is_guso = true; } else if (v !== ALL) params[k] = v;
     });
     setLoading(true);
+    setSearched(true);
     axios.get(`${API}/planning/find-stage`, { headers: authHeader(), params })
       .then((r) => { setSlots(r.data || []); setLocked(false); })
       .catch((e) => { if (e.response?.status === 403) setLocked(true); setSlots([]); })
       .finally(() => setLoading(false));
-  }, [filters]);
+  };
+
+  useEffect(() => {
+    axios.get(`${API}/planning/find-stage`, { headers: authHeader(), params: { country: "__none__" } })
+      .catch((e) => { if (e.response?.status === 403) setLocked(true); });
+  }, []);
 
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("apply");
@@ -179,17 +186,22 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           <FilterSelect label="Département" value={filters.department} onChange={set("department")} options={depts.map((d) => ({ value: d.code, label: `${d.code} - ${d.nom}` }))} testId="find-stage-department" placeholder="Tous les départements" />
           <FilterSelect label="Style musical" value={filters.style} onChange={set("style")} options={MUSIC_STYLES_LIST.map((s) => ({ value: s, label: s }))} testId="find-stage-style" placeholder="Tous les styles" />
           <FilterSelect label="Type d'artiste" value={filters.artist_category} onChange={set("artist_category")} options={categories.map((c) => ({ value: c, label: c }))} testId="find-stage-category" placeholder="Tous les types" />
-          <div className="flex items-end gap-3">
+          <div className="flex items-end">
             <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
               <Switch checked={filters.is_guso} onCheckedChange={set("is_guso")} data-testid="find-stage-guso" />
               <Label className="text-sm">GUSO uniquement</Label>
             </div>
+          </div>
+          <div className="md:col-span-3 flex flex-wrap gap-3">
+            <Button className="rounded-full gap-2" onClick={search} disabled={loading} data-testid="find-stage-search"><Search className="w-4 h-4" /> Rechercher</Button>
             <Button variant="outline" className="rounded-full gap-2" onClick={() => setFilters(EMPTY)} data-testid="find-stage-reset"><X className="w-4 h-4" /> Réinitialiser</Button>
           </div>
         </div>
         <StageAlertBar filters={filters} />
       </div>
-      {loading ? (
+      {!searched ? (
+        <div className="text-center py-12 text-muted-foreground" data-testid="find-stage-idle"><Search className="w-12 h-12 mx-auto mb-4 opacity-50" /><p>Choisis tes filtres puis appuie sur « Rechercher »</p></div>
+      ) : loading ? (
         <div className="text-center py-12"><Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" /><p className="text-muted-foreground">Recherche des scènes...</p></div>
       ) : slots.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground" data-testid="find-stage-empty"><Music className="w-12 h-12 mx-auto mb-4 opacity-50" /><p>Aucun appel à candidatures ne correspond</p></div>

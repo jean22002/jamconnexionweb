@@ -288,23 +288,29 @@ async def list_planning_slots(
     if has_filters:
         slots = [s for s in slots if _match_slot_filters(s, country, region, department, style, is_guso, artist_category)][:limit]
 
+    # Build 249 — compteurs en une seule agrégation
+    counts = {}
+    async for c in db.applications.aggregate([
+        {"$match": {"planning_slot_id": {"$in": [x["id"] for x in slots]}}},
+        {"$group": {
+            "_id": "$planning_slot_id",
+            "total": {"$sum": 1},
+            "accepted": {"$sum": {"$cond": [{"$eq": ["$status", "accepted"]}, 1, 0]}},
+            "plateau": {"$sum": {"$cond": [{"$or": [
+                {"$eq": ["$band_type", "plateau"]},
+                {"$not": [{"$in": [{"$ifNull": ["$plateau_id", None]}, [None]]}]},
+            ]}, 1, 0]}},
+        }},
+    ]):
+        counts[c["_id"]] = c
     result = []
     for s in slots:
-        apps_count = await db.applications.count_documents({"planning_slot_id": s["id"]})
-        accepted_count = await db.applications.count_documents({
-            "planning_slot_id": s["id"],
-            "status": "accepted"
-        })
-        # Build 220 — nb candidatures de type "plateau" pour filtre dashboard venue
-        plateau_count = await db.applications.count_documents({
-            "planning_slot_id": s["id"],
-            "$or": [{"band_type": "plateau"}, {"plateau_id": {"$ne": None}}],
-        })
+        c = counts.get(s["id"], {})
         result.append(PlanningSlotResponse(
-            **s, 
-            applications_count=apps_count,
-            accepted_bands_count=accepted_count,
-            plateau_count=plateau_count,
+            **s,
+            applications_count=c.get("total", 0),
+            accepted_bands_count=c.get("accepted", 0),
+            plateau_count=c.get("plateau", 0),
         ))
     
     return result

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Textarea } from "../../../components/ui/textarea";
@@ -62,11 +62,13 @@ export default function GearAdsTab() {
   const [contact, setContact] = useState(null);
   const myId = JSON.parse(localStorage.getItem("user") || "{}").id;
 
+  const [applied, setApplied] = useState(null);
   const load = useCallback(() => {
-    const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== ALL));
-    axios.get(`${API}/gear-ads${view === "my" ? "/my" : ""}`, { ...auth(), params: view === "my" ? {} : params })
+    if (view === "all" && !applied) { setAds([]); return; }
+    const params = view === "my" ? {} : Object.fromEntries(Object.entries(applied).filter(([, v]) => v !== ALL));
+    axios.get(`${API}/gear-ads${view === "my" ? "/my" : ""}`, { ...auth(), params })
       .then((r) => setAds(r.data || [])).catch((e) => toast.error(errMsg(e)));
-  }, [filters, view]);
+  }, [applied, view]);
   useEffect(load, [load]);
 
   const act = (fn, ok) => async (ad) => { try { await fn(ad); toast.success(ok); load(); } catch (e) { toast.error(errMsg(e)); } };
@@ -103,10 +105,16 @@ export default function GearAdsTab() {
             <F label="Sous-catégorie" value={filters.subcategory} onChange={set("subcategory")} options={subs} testId="gear-filter-subcategory" />
             <F label="Région" value={filters.region} onChange={set("region")} options={Object.fromEntries(REGIONS_FRANCE.map((r) => [r, r]))} testId="gear-filter-region" />
             <F label="Département" value={filters.department} onChange={set("department")} options={depts} testId="gear-filter-department" />
+            <div className="col-span-2 md:col-span-5 flex gap-2">
+              <Button className="rounded-full gap-2" onClick={() => setApplied({ ...filters })} data-testid="gear-search"><Search className="w-4 h-4" /> Rechercher</Button>
+              <Button variant="outline" className="rounded-full" onClick={() => setFilters(EMPTY)} data-testid="gear-reset">Réinitialiser</Button>
+            </div>
           </div>
         )}
       </div>
-      {ads.length === 0 ? (
+      {view === "all" && !applied ? (
+        <p className="text-center text-muted-foreground py-12" data-testid="gear-idle">Choisis tes filtres puis appuie sur « Rechercher »</p>
+      ) : ads.length === 0 ? (
         <p className="text-center text-muted-foreground py-12" data-testid="gear-empty">Aucune annonce pour le moment</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

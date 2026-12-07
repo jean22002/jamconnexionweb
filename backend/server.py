@@ -389,6 +389,13 @@ async def startup_db_client():
     except Exception as e:
         logger.error(f"❌ Missing application concerts backfill failed: {e}")
 
+    # Build 249 — index pour les compteurs de candidatures par créneau
+    try:
+        await db.applications.create_index("planning_slot_id")
+    except Exception as e:
+        logger.error(f"❌ applications index failed: {e}")
+
+
     # Build 240 — titres « Concert <artiste> » pour concerts auto non renommés
     try:
         from routes.planning import rename_auto_concert_titles

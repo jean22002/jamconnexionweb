@@ -478,3 +478,8 @@ Merci ! 🎸
 - Webhook stocke billing_cycle (monthly/yearly) depuis l'abonnement Stripe.
 - subscribe-pro : success/cancel → /musician (avant /musician-dashboard inexistant), origin de la requête au lieu de l'URL preview codée en dur.
 - Web : ProSubscriptionCard refait (9 avantages, mensuel/annuel, bouton « Commencer l'essai gratuit », repli Payment Link avec client_reference_id).
+
+## Build 252 — Gérer mon abonnement (musicien PRO)
+- POST /api/musicians/me/billing-portal (Bearer) → 200 {url} (session Stripe Customer Portal, retour /musician) ; 404 {code:NO_STRIPE_CUSTOMER} ; 503 {code:PORTAL_UNAVAILABLE}.
+- Repli web : https://billing.stripe.com/p/login/28E7sKfFj7peek49XjafS00?prefilled_email=<email>.
+- subscription-status : + billing_cycle ; in_trial true si status "trialing".

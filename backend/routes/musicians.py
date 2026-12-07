@@ -1980,7 +1980,8 @@ async def get_subscription_status(request: Request, current_user: dict = Depends
         "status": musician.get("subscription_status", "inactive"),
         "started": subscription_started,
         "expires": musician.get("subscription_expires"),
-        "in_trial": in_trial,
+        "in_trial": in_trial or musician.get("subscription_status") == "trialing",
+        "billing_cycle": musician.get("billing_cycle"),
         "trial_ends": trial_ends,
         "trial_days_remaining": days_remaining,
         "first_payment_date": trial_ends if in_trial else None,
@@ -1991,6 +1992,28 @@ async def get_subscription_status(request: Request, current_user: dict = Depends
             "priority": musician.get("subscription_tier") == "pro"
         }
     }
+
+
+@router.post("/musicians/me/billing-portal")
+async def musician_billing_portal(request: Request, current_user: dict = Depends(get_current_user)):
+    """Build 252 — URL de l'espace client Stripe (changer de formule, carte, annuler)."""
+    if current_user["role"] != "musician":
+        raise HTTPException(status_code=403, detail="Only musicians can access billing")
+    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}
+    customer = musician.get("stripe_customer_id") or user.get("stripe_customer_id")
+    if not customer:
+        raise HTTPException(status_code=404, detail={"code": "NO_STRIPE_CUSTOMER", "message": "Aucun abonnement Stripe trouvé pour ce compte"})
+    import stripe
+    from utils.stripe_config import get_stripe_key
+    stripe.api_key = get_stripe_key()
+    origin = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
+    try:
+        session = stripe.billing_portal.Session.create(customer=customer, return_url=f"{origin}/musician")
+    except Exception as e:
+        logger.error(f"Billing portal error: {e}")
+        raise HTTPException(status_code=503, detail={"code": "PORTAL_UNAVAILABLE", "message": "Espace abonnement momentanément indisponible"})
+    return {"url": session.url}
 
 
 @router.post("/musicians/me/cancel-subscription")

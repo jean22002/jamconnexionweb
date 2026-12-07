@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { Crown, Calendar, CreditCard, AlertCircle, Check, X, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Crown, Calendar, Settings, AlertCircle, Check, X, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from './ui/button';
 import {
   Dialog,
@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 
 const API = process.env.REACT_APP_BACKEND_URL;
+const PORTAL_LOGIN = 'https://billing.stripe.com/p/login/28E7sKfFj7peek49XjafS00';
 
 const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'musician' }) => {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -54,6 +55,19 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
     }
   };
 
+  const [opening, setOpening] = useState(false);
+  const openPortal = async () => {
+    setOpening(true);
+    try {
+      const r = await axios.post(`${API}/api/musicians/me/billing-portal`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      window.location.href = r.data.url;
+    } catch {
+      const email = JSON.parse(localStorage.getItem('user') || '{}').email || '';
+      window.open(`${PORTAL_LOGIN}?prefilled_email=${encodeURIComponent(email)}`, '_blank');
+      setOpening(false);
+    }
+  };
+
   const formatDate = (dateString) => {
     if (!dateString) return '';
     return new Date(dateString).toLocaleDateString('fr-FR', {
@@ -74,7 +88,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
     return null;
   }
 
-  const isActive = subscriptionData.status === 'active';
+  const isActive = ['active', 'trialing'].includes(subscriptionData.status);
   const isCanceled = subscriptionData.status === 'canceled';
   const inTrial = subscriptionData.in_trial;
 
@@ -100,7 +114,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
                   </span>
                 )}
               </h3>
-              <p className="text-sm text-muted-foreground">4,99€/mois • Annulable à tout moment</p>
+              <p className="text-sm text-muted-foreground" data-testid="pro-manager-plan">{subscriptionData.billing_cycle === 'yearly' ? '49,90€/an' : '4,99€/mois'} • Annulable à tout moment</p>
             </div>
           </div>
           
@@ -177,18 +191,29 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
         </div>
 
         {/* Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-white/10">
+          <Button
+            className="flex-1 rounded-full gap-2"
+            onClick={openPortal}
+            disabled={opening}
+            data-testid="pro-manager-portal"
+          >
+            {opening ? <Loader2 className="w-4 h-4 animate-spin" /> : <Settings className="w-4 h-4" />}
+            Gérer mon abonnement
+          </Button>
         {isActive && !isCanceled && (
-          <div className="flex gap-3 pt-4 border-t border-white/10">
             <Button
               variant="outline"
               className="flex-1 rounded-full border-red-500/30 text-red-400 hover:bg-red-500/10"
               onClick={() => setShowCancelDialog(true)}
+              data-testid="pro-manager-cancel"
             >
               <X className="w-4 h-4 mr-2" />
               Annuler l'abonnement
             </Button>
-          </div>
         )}
+        </div>
+        <p className="text-xs text-muted-foreground mt-2" data-testid="pro-manager-portal-help">Passer en mensuel ou annuel, changer de carte, voir tes factures ou résilier.</p>
           </>
         )}
       </div>

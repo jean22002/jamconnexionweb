@@ -1965,8 +1965,9 @@ async def get_subscription_status(request: Request, current_user: dict = Depends
     days_remaining = None
     
     if subscription_started and musician.get("subscription_tier") == "pro":
-        started_dt = datetime.fromisoformat(subscription_started)
-        trial_end_dt = started_dt + timedelta(days=60)  # 60 days trial (2 months)
+        # Build 250 — fin d'essai Stripe si connue, sinon 60 jours après le début
+        trial_end_dt = (datetime.fromisoformat(musician["subscription_trial_end"]) if musician.get("subscription_trial_end")
+                        else datetime.fromisoformat(subscription_started) + timedelta(days=60))
         now = datetime.now(timezone.utc)
         
         if now < trial_end_dt:

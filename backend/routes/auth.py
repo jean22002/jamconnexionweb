@@ -87,10 +87,7 @@ async def register(request: Request, data: UserRegister):
     
     # Créer automatiquement le profil correspondant au rôle
     if data.role == "musician":
-        # Auto-activate PRO for all new musicians
-        pro_start = datetime.now(timezone.utc)
-        pro_end = pro_start + timedelta(days=365)
-        
+        # Build 250 — nouveau musicien = gratuit ; le PRO démarre via « Commencer l'essai gratuit » (Stripe)
         musician_profile = {
             "id": str(uuid.uuid4()),
             "user_id": user_id,
@@ -98,12 +95,9 @@ async def register(request: Request, data: UserRegister):
             "instruments": [],
             "music_styles": [],
             "created_at": now,
-            "subscription_tier": "pro",
-            "subscription_status": "active",
-            "subscription_started": pro_start.isoformat(),
-            "subscription_expires": pro_end.isoformat(),
-            "is_pro": True,
-            "pro_subscription_status": "active"
+            "subscription_tier": "free",
+            "subscription_status": "inactive",
+            "is_pro": False,
         }
         await db.musicians.insert_one(musician_profile)
         # 🎵 Auto-création du Solo band (idempotent) pour ce nouveau musicien

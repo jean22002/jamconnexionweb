@@ -20,6 +20,29 @@ STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
 from utils.stripe_config import get_stripe_key
 stripe.api_key = get_stripe_key()
 
+
+async def _sync_musician_pro(user_id: str, subscription) -> None:
+    """Build 250 — reflète l'abonnement Stripe sur le profil musicien (PRO si trialing/active)."""
+    status = getattr(subscription, "status", None) or "active"
+    is_pro = status in ("trialing", "active")
+    upd = {
+        "subscription_tier": "pro" if is_pro else "free",
+        "subscription_status": status,
+        "is_pro": is_pro,
+    }
+    if subscription is not None:
+        upd["stripe_subscription_id"] = subscription.id
+        upd["stripe_customer_id"] = subscription.customer
+        if getattr(subscription, "trial_end", None):
+            upd["subscription_trial_end"] = datetime.fromtimestamp(subscription.trial_end, tz=timezone.utc).isoformat()
+        if getattr(subscription, "current_period_end", None):
+            upd["subscription_expires"] = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+    m = await db.musicians.find_one({"user_id": user_id}, {"_id": 0, "subscription_started": 1})
+    if is_pro and not (m or {}).get("subscription_started"):
+        upd["subscription_started"] = datetime.now(timezone.utc).isoformat()
+    await db.musicians.update_one({"user_id": user_id}, {"$set": upd})
+    logger.info(f"Musician PRO sync {user_id}: {status}")
+
 @router.post("/stripe")
 async def stripe_webhook(request: Request):
     """Handle Stripe webhook events with signature verification"""
@@ -74,6 +97,7 @@ async def stripe_webhook(request: Request):
             if user:
                 # Get subscription details from Stripe
                 subscription_id = session.get('subscription')
+                subscription = None
                 
                 update_data = {
                     "subscription_status": "active",
@@ -104,6 +128,9 @@ async def stripe_webhook(request: Request):
                 )
                 logger.info(f"Subscription activated for user {user['id']} (email: {user['email']}), matched: {result.matched_count}, modified: {result.modified_count}")
                 
+                if user.get("role") == "musician":
+                    await _sync_musician_pro(user["id"], subscription)
+
                 # Update venue subscription status if user is a venue
                 if user.get("role") == "venue":
                     await db.venues.update_one(
@@ -145,6 +172,14 @@ async def stripe_webhook(request: Request):
                     }}
                 )
                 logger.info(f"Subscription cancelled for user {user['id']}")
+                if user.get("role") == "musician":
+                    await _sync_musician_pro(user["id"], subscription)
+
+        elif event.type == 'customer.subscription.updated':
+            subscription = event.data.object
+            user = await db.users.find_one({"stripe_customer_id": subscription.customer}, {"_id": 0})
+            if user and user.get("role") == "musician":
+                await _sync_musician_pro(user["id"], subscription)
 
         elif event.type == 'invoice.payment_succeeded':
             # Build 95.13 — Bonus "1 mois offert au 1er paiement réussi" (anti-triche)

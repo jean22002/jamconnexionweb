@@ -39,9 +39,9 @@ export default function Pricing() {
     }
 
     setIsProcessing(true);
-    window.location.href = billingCycle === "yearly"
-      ? STRIPE_PAYMENT_LINK_MUSICIAN_YEARLY
-      : STRIPE_PAYMENT_LINK_MUSICIAN_MONTHLY;
+    const link = billingCycle === "yearly" ? STRIPE_PAYMENT_LINK_MUSICIAN_YEARLY : STRIPE_PAYMENT_LINK_MUSICIAN_MONTHLY;
+    const params = new URLSearchParams({ client_reference_id: user.id || "", prefilled_email: user.email || "" });
+    window.location.href = `${link}?${params}`;
   };
 
   return (

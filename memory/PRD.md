@@ -726,3 +726,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 2026-12-03 Build 247 : sécurité (register-push authentifié, firebase/send admin, liens push filtrés, erreurs génériques).
 - 2026-12-03 Build 248 : corrections audit sécurité (voir MOBILE_SYNC README). Rotation des clés demandée à l'utilisateur.
 - 2026-12-07 Build 249 : bouton Rechercher (Trouver une scène + Annonces matos, aucun résultat avant clic) ; GET /planning & /planning/find-stage accélérés (agrégation compteurs + index applications.planning_slot_id, 8,4 s → 0,8 s).
+- 2026-12-07 Build 250 : nouveaux musiciens en gratuit ; PRO uniquement après essai Stripe (webhook synchronise musicians).

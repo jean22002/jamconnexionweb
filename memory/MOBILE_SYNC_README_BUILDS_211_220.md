@@ -464,3 +464,9 @@ Merci ! 🎸
 - Recherches (city/search/instrument/style/messages) : regex échappée.
 - /api/files/.../invoices/<user_id>/... : propriétaire ou admin (Bearer, cookie ou ?token=), Cache-Control private.
 - Webhook Stripe non vérifié si secret absent : NON traité (choix utilisateur, plus tard).
+
+## Build 250 — Musicien PRO : plus d'activation automatique
+- POST /auth/register (musician) : subscription_tier "free", subscription_status "inactive", is_pro false.
+- PRO via Stripe (Payment Link web avec client_reference_id + prefilled_email, ou /musicians/me/subscribe-pro) ; essai 2 mois (mensuel) / 3 mois (annuel) avec carte.
+- Webhook Stripe : checkout.session.completed / customer.subscription.updated / deleted → musicians.subscription_tier pro si status trialing|active, sinon free ; subscription_trial_end, subscription_expires stockés.
+- subscription-status : trial_ends = subscription_trial_end Stripe si connu.

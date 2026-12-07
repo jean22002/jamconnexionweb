@@ -729,3 +729,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 2026-12-07 Build 250 : nouveaux musiciens en gratuit ; PRO uniquement après essai Stripe (webhook synchronise musicians).
 - 2026-12-07 Build 251 : rappel J-7 fin d'essai PRO (cron) + nouvelle Offre PRO musicien.
 - 2026-12-07 Build 252 : bouton « Gérer mon abonnement » (portail Stripe) pour musiciens PRO.
+- 2026-12-07 Build 253 : email de bienvenue PRO (1 fois, via webhook Stripe au passage trialing/active, flag musicians.pro_welcome_sent_at).

@@ -47,6 +47,46 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
         upd["subscription_started"] = datetime.now(timezone.utc).isoformat()
     await db.musicians.update_one({"user_id": user_id}, {"$set": upd})
     logger.info(f"Musician PRO sync {user_id}: {status}")
+    if is_pro:
+        await _send_pro_welcome(user_id, upd.get("subscription_trial_end"))
+
+
+async def _send_pro_welcome(user_id: str, trial_end: str | None) -> None:
+    """Build 253 — email de bienvenue PRO, une seule fois par musicien."""
+    res = await db.musicians.update_one(
+        {"user_id": user_id, "pro_welcome_sent_at": {"$exists": False}},
+        {"$set": {"pro_welcome_sent_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    if not res.modified_count:
+        return
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1, "name": 1})
+    if not user or not user.get("email"):
+        return
+    from utils.email import send_email
+    site = os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
+    trial_line = ""
+    if trial_end:
+        trial_line = f"<p>Ton essai gratuit court jusqu'au <strong>{datetime.fromisoformat(trial_end).strftime('%d/%m/%Y')}</strong>. On te préviendra 7 jours avant.</p>"
+    html = f"""
+<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">
+  <h2 style="color:#c026d3">🎸 Bienvenue dans Jam Connexion PRO, {user.get('name') or ''} !</h2>
+  <p>Ton compte <strong>Musicien PRO</strong> est activé.</p>
+  {trial_line}
+  <p><strong>3 choses à essayer dès maintenant :</strong></p>
+  <ol>
+    <li><strong>🔎 Trouver une scène</strong> : choisis ta région et ton style, puis appuie sur « Rechercher » pour voir les établissements qui cherchent des artistes.</li>
+    <li><strong>🔔 Créer ton alerte nouvelle scène</strong> : avec les mêmes filtres, clique sur « Créer une alerte » et sois prévenu dès qu'une scène correspond.</li>
+    <li><strong>💰 Gérer ta comptabilité</strong> : dans l'onglet « Compta », suis tes cachets concert par concert (payé / en attente), range tes factures (normales et GUSO) et exporte le tout en CSV.</li>
+  </ol>
+  <p style="margin:28px 0"><a href="{site}/musician?tab=find-stage" style="background:#c026d3;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none">Trouver ma première scène</a></p>
+  <p>Ton badge PRO est déjà visible sur ton profil. Tu peux gérer ou résilier ton abonnement à tout moment depuis ton tableau de bord.</p>
+  <p>À très vite sur scène,<br/>L'équipe Jam Connexion</p>
+</div>"""
+    try:
+        await send_email(user["email"], "🎸 Bienvenue dans Jam Connexion PRO : 3 choses à essayer", html)
+        logger.info(f"PRO welcome email sent to {user_id}")
+    except Exception as e:
+        logger.warning(f"PRO welcome email failed {user_id}: {e}")
 
 @router.post("/stripe")
 async def stripe_webhook(request: Request):

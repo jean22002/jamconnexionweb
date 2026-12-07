@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { Crown, Loader2, Sparkles, ChevronDown, ChevronUp, Search, Bell, Landmark, Mic, BadgeCheck, FileText, BarChart3, Filter, Ban } from 'lucide-react';
+import { Crown, Loader2, Sparkles, ChevronDown, ChevronUp, Search, Bell, Landmark, Mic, BadgeCheck, FileText, BarChart3, Filter } from 'lucide-react';
 import { Button } from './ui/button';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -21,7 +21,6 @@ const FEATURES = [
   { icon: FileText, title: "Comptabilité & factures", text: "Suis tes cachets et tes concerts payés" },
   { icon: BarChart3, title: "Statistiques détaillées", text: "Tes concerts, candidatures et revenus en un coup d'œil" },
   { icon: Filter, title: "Filtres avancés sur la carte", text: "Trouve les lieux qui cherchent des artistes" },
-  { icon: Ban, title: "Zéro publicité", text: "Une expérience sans interruption" },
 ];
 
 const ProSubscriptionCard = ({ token, currentTier, profile }) => {

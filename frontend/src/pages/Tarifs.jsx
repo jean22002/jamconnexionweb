@@ -22,7 +22,6 @@ export default function Tarifs() {
 
   const musicianProFeatures = [
     "Tout ce qui est inclus dans la version gratuite",
-    "🚫 Aucune publicité (bannières et interstitiels)",
     "⚡ Contact instantané avec les établissements (sans délai de pub)",
     "🎯 Priorité de candidature aux créneaux",
     "⭐ Badge PRO visible sur votre profil",
@@ -217,7 +216,7 @@ export default function Tarifs() {
             </div>
 
             <p className="text-muted-foreground mb-8">
-              Boostez votre visibilité et supprimez toute publicité pour une expérience musicale premium.
+              Boostez votre visibilité et trouvez plus de dates avec les outils PRO.
             </p>
 
             <ul className="space-y-3 mb-8">

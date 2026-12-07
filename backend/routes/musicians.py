@@ -1894,8 +1894,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         trial_days = MUSICIAN_TRIAL_DAYS[billing_cycle]
         yearly = billing_cycle == "yearly"
 
-        frontend_url = os.environ.get("FRONTEND_URL", "https://collapsible-map.preview.emergentagent.com")
-        
+        frontend_url = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
+
         checkout_session = stripe.checkout.Session.create(
             customer=stripe_customer_id,
             payment_method_types=['card'],
@@ -1924,8 +1924,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
                     'user_id': current_user["id"]
                 }
             },
-            success_url=f'{frontend_url}/musician-dashboard?subscription=success&session_id={{CHECKOUT_SESSION_ID}}',
-            cancel_url=f'{frontend_url}/musician-dashboard?subscription=canceled',
+            success_url=f'{frontend_url}/musician?subscription=success&session_id={{CHECKOUT_SESSION_ID}}',
+            cancel_url=f'{frontend_url}/musician?subscription=canceled',
             metadata={
                 "user_id": current_user["id"],
                 "musician_id": musician["id"],

@@ -35,6 +35,11 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
         upd["stripe_customer_id"] = subscription.customer
         if getattr(subscription, "trial_end", None):
             upd["subscription_trial_end"] = datetime.fromtimestamp(subscription.trial_end, tz=timezone.utc).isoformat()
+        try:
+            interval = subscription["items"]["data"][0]["price"]["recurring"]["interval"]
+            upd["billing_cycle"] = "yearly" if interval == "year" else "monthly"
+        except Exception:
+            pass
         if getattr(subscription, "current_period_end", None):
             upd["subscription_expires"] = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
     m = await db.musicians.find_one({"user_id": user_id}, {"_id": 0, "subscription_started": 1})

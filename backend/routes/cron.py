@@ -1,0 +1,96 @@
+"""Build 251 — Crons plateforme : rappel de fin d'essai PRO musicien (J-7)."""
+import asyncio
+import hmac
+import logging
+import os
+from datetime import datetime, timezone, timedelta
+
+from fastapi import APIRouter, Header, HTTPException, Request
+
+import routes.planning as planning
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+PRICES = {"monthly": "4,99 €", "yearly": "49,90 €"}
+
+
+def _check_auth(authorization: str | None):
+    secret = os.environ.get("WEBHOOK_CRON_SECRET", "")
+    token = authorization[7:] if authorization and authorization.startswith("Bearer ") else ""
+    if not secret or not hmac.compare_digest(token, secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+async def send_trial_reminders() -> int:
+    from routes.planning import create_notification
+    from routes.push import send_push
+    from utils.email import send_email
+
+    db = planning.db
+    now = datetime.now(timezone.utc)
+    lo, hi = (now + timedelta(days=6)).isoformat(), (now + timedelta(days=8)).isoformat()
+    sent = 0
+    async for m in db.musicians.find(
+        {"subscription_status": "trialing", "subscription_trial_end": {"$gte": lo, "$lte": hi}},
+        {"_id": 0, "user_id": 1, "pseudo": 1, "subscription_trial_end": 1, "billing_cycle": 1, "trial_reminder_sent_for": 1},
+    ):
+        trial_end = m["subscription_trial_end"]
+        if m.get("trial_reminder_sent_for") == trial_end:
+            continue
+        res = await db.musicians.update_one(
+            {"user_id": m["user_id"], "trial_reminder_sent_for": {"$ne": trial_end}},
+            {"$set": {"trial_reminder_sent_for": trial_end}},
+        )
+        if not res.modified_count:
+            continue
+        date_fr = datetime.fromisoformat(trial_end).strftime("%d/%m/%Y")
+        price = PRICES.get(m.get("billing_cycle"), "")
+        cycle = "par an" if m.get("billing_cycle") == "yearly" else "par mois"
+        amount = f" de {price} ({cycle})" if price else ""
+        title = "⏰ Ton essai PRO se termine dans 7 jours"
+        message = f"Premier prélèvement{amount} le {date_fr}. Tu peux annuler avant cette date sans frais."
+        data = {"trial_end": trial_end, "first_payment_date": trial_end}
+        try:
+            await create_notification(m["user_id"], "pro_trial_ending", title, message, "/musician", data=data)
+            await send_push(recipients=[m["user_id"]], data={"title": title, "message": message, "type": "pro_trial_ending", **data},
+                            idempotency_key=f"trial-end-{m['user_id']}-{trial_end[:10]}")
+        except Exception as e:
+            logger.warning(f"Trial reminder notif failed {m['user_id']}: {e}")
+        user = await db.users.find_one({"id": m["user_id"]}, {"_id": 0, "email": 1})
+        if user and user.get("email"):
+            try:
+                await send_email(user["email"], title, f"""
+<p>Bonjour {m.get('pseudo') or ''},</p>
+<p>Ton essai gratuit <strong>Musicien PRO</strong> sur Jam Connexion se termine le <strong>{date_fr}</strong>.</p>
+<p>Le premier prélèvement{amount} aura lieu à cette date. Si tu ne souhaites pas continuer,
+tu peux annuler depuis ton tableau de bord avant le {date_fr}, sans aucun frais.</p>
+<p>Merci de faire vivre la scène 🎸<br/>L'équipe Jam Connexion</p>""")
+            except Exception as e:
+                logger.warning(f"Trial reminder email failed {m['user_id']}: {e}")
+        sent += 1
+    logger.info(f"⏰ PRO trial reminders sent: {sent}")
+    return sent
+
+
+@router.post("/cron/trial-reminders")
+async def cron_trial_reminders(request: Request, authorization: str | None = Header(None)):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid body")
+    run_id = request.headers.get("x-webhook-id") or (body or {}).get("run_id")
+    if run_id:
+        res = await planning.db.cron_runs.update_one({"run_id": run_id}, {"$setOnInsert": {"run_id": run_id, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        if not res.upserted_id:
+            return {"status": "duplicate"}
+
+    async def _safe():
+        try:
+            await send_trial_reminders()
+        except Exception as e:
+            logger.error(f"Trial reminders failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}

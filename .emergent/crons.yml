@@ -1,0 +1,9 @@
+crons:
+  - name: pro-trial-reminder
+    description: "Prévient chaque jour à 10h les musiciens dont l'essai PRO se termine dans 7 jours"
+    cron: "0 10 * * *"
+    timezone: "Europe/Paris"
+    endpoint: "{{BASE_URL}}/api/cron/trial-reminders"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

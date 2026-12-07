@@ -470,3 +470,11 @@ Merci ! 🎸
 - PRO via Stripe (Payment Link web avec client_reference_id + prefilled_email, ou /musicians/me/subscribe-pro) ; essai 2 mois (mensuel) / 3 mois (annuel) avec carte.
 - Webhook Stripe : checkout.session.completed / customer.subscription.updated / deleted → musicians.subscription_tier pro si status trialing|active, sinon free ; subscription_trial_end, subscription_expires stockés.
 - subscription-status : trial_ends = subscription_trial_end Stripe si connu.
+
+## Build 251 — Rappel fin d'essai PRO + Offre PRO
+- Cron plateforme `.emergent/crons.yml` « pro-trial-reminder » 10h Europe/Paris → POST /api/cron/trial-reminders (Bearer WEBHOOK_CRON_SECRET).
+- Cible : musicians.subscription_status "trialing" et subscription_trial_end dans 6–8 jours ; 1 seul envoi par fin d'essai (trial_reminder_sent_for).
+- Notification cloche + push type "pro_trial_ending", titre « ⏰ Ton essai PRO se termine dans 7 jours », data {trial_end, first_payment_date} + email.
+- Webhook stocke billing_cycle (monthly/yearly) depuis l'abonnement Stripe.
+- subscribe-pro : success/cancel → /musician (avant /musician-dashboard inexistant), origin de la requête au lieu de l'URL preview codée en dur.
+- Web : ProSubscriptionCard refait (9 avantages, mensuel/annuel, bouton « Commencer l'essai gratuit », repli Payment Link avec client_reference_id).

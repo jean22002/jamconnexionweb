@@ -18,3 +18,6 @@
 
 - **Production** : https://www.jamconnexion.com
 - **Preview Emergent** : https://collapsible-map.preview.emergentagent.com
+
+## Musicien GRATUIT (preview, Build 251)
+- free.musicien@jamconnexion-test.fr / Test1234! (email_verified forcé en base) — pour voir l'Offre PRO

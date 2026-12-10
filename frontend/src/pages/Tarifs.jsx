@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Check, ArrowLeft, Guitar, Mic } from "lucide-react";
+import PromoCounter from "../components/PromoCounter";
 
 export default function Tarifs() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export default function Tarifs() {
 
   const musicianProFeatures = [
     "Tout ce qui est inclus dans la version gratuite",
-    "⚡ Contact instantané avec les établissements (sans délai de pub)",
+    "⚡ Contact instantané avec les établissements",
     "🎯 Priorité de candidature aux créneaux",
     "⭐ Badge PRO visible sur votre profil",
     "📊 Statistiques détaillées sur vos concerts et candidatures",
@@ -298,6 +299,10 @@ export default function Tarifs() {
                   </p>
                 </>
               )}
+            </div>
+
+            <div className="mb-6" data-testid="tarifs-venue-spots">
+              <PromoCounter variant="card" />
             </div>
 
             <p className="text-muted-foreground mb-8">

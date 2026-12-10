@@ -97,13 +97,13 @@ export default function PromoCounter({ variant = 'banner', type = 'venue' }) {
       : `${remaining_slots} places restantes`;
     const cardSubtitle = type === 'musician'
       ? `sur les ${limit} de l'offre 2 mois PRO gratuits`
-      : `sur les ${limit} de l'offre 6 mois gratuits`;
+      : `sur les ${limit} de l'offre 6 mois gratuits (7 mois en annuel)`;
     
     return (
       <div className={`rounded-xl px-4 py-3 border ${getUrgencyBg()} backdrop-blur-sm`}>
         <div className="flex items-center justify-center gap-2 mb-1">
           {getIcon()}
-          <span className={`font-bold text-lg ${getUrgencyColor()}`}>
+          <span className={`font-bold text-lg ${getUrgencyColor()}`} data-testid={`promo-remaining-${type}`}>
             {cardTitle}
           </span>
         </div>

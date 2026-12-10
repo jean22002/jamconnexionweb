@@ -282,17 +282,19 @@ async def get_stats_counts():
 
 @api_router.get("/stats/promo")
 async def get_promo_stats():
-    """Return promo offer stats (venues count for 6-month offer)"""
-    venues_count = await db.venues.count_documents({})
-    remaining = max(0, 200 - venues_count)
-    is_available = venues_count < 200
-    
+    """Build 259 — places restantes sur les 200 premiers établissements (même règle que /payments/checkout)."""
+    from utils.stripe_config import VENUE_EARLY_LIMIT, VENUE_TRIAL_DAYS
+    taken = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
+    is_available = taken < VENUE_EARLY_LIMIT
+    i = 0 if is_available else 1
     return {
-        "total_venues": venues_count,
-        "promo_limit": 200,
-        "remaining_slots": remaining,
+        "total_venues": taken,
+        "taken_slots": taken,
+        "promo_limit": VENUE_EARLY_LIMIT,
+        "remaining_slots": max(0, VENUE_EARLY_LIMIT - taken),
         "is_promo_available": is_available,
-        "current_offer_months": 6 if is_available else 3
+        "current_offer_months": VENUE_TRIAL_DAYS["monthly"][i] // 30,
+        "current_offer_months_yearly": VENUE_TRIAL_DAYS["yearly"][i] // 30,
     }
 
 

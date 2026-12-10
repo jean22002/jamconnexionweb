@@ -496,3 +496,9 @@ Merci ! 🎸
 - Notification membres automatique (band_event) ; "notify": false dans le body (POST/PUT) ou ?notify=false (DELETE) pour l'éviter.
 - GET /bands/{id}/me → {band_id, band_name, is_admin}.
 - Web : BandPlanningTab + BandManualEventForm (ajout/modif/suppression admin, badges, jours colorés).
+
+## Build 256 — Rappel veille concert (serveur)
+- Cron « band-concert-reminder » 18h Europe/Paris → POST /api/cron/band-reminders.
+- Concerts du lendemain (db.concerts band_id/band_ids, hors cancelled) + band_events manuels type concert/spectacle → tous les membres (_band_people), dédup band_reminders_sent (user, event, date).
+- Notif band_event, titre « ⏰ Demain : <titre> — <groupe> », message « <titre> demain à HH:MM (lieu, ville) », data {band_id, band_name, event_id, date, action:"reminder"}.
+- Le mobile doit supprimer son rappel local (doublon).

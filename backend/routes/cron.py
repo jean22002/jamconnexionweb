@@ -94,3 +94,78 @@ async def cron_trial_reminders(request: Request, authorization: str | None = Hea
             logger.error(f"Trial reminders failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
+
+
+async def send_band_reminders() -> int:
+    """Build 256 — rappel la veille (18h) de chaque concert/spectacle à tous les membres du groupe."""
+    from routes.bands import _band_people
+    from routes.planning import create_notification
+    from routes.push import send_push
+    from zoneinfo import ZoneInfo
+
+    db = planning.db
+    tomorrow = (datetime.now(ZoneInfo("Europe/Paris")) + timedelta(days=1)).strftime("%Y-%m-%d")
+    events = []
+    async for c in db.concerts.find({"date": tomorrow, "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
+        venue = await db.venues.find_one({"id": c.get("venue_id")}, {"_id": 0, "name": 1, "city": 1}) or {}
+        ids = {c.get("band_id"), *(c.get("band_ids") or [])} - {None, ""}
+        for bid in ids:
+            events.append((bid, {"id": c.get("id"), "title": c.get("title") or "Concert", "time": c.get("start_time"),
+                                 "venue_name": venue.get("name") or c.get("venue_name"), "city": venue.get("city") or c.get("city")}))
+    async for e in db.band_events.find({"date": tomorrow, "type": {"$in": ["concert", "spectacle"]}}, {"_id": 0}):
+        events.append((e["band_id"], e))
+
+    sent = 0
+    for band_id, ev in events:
+        name, _, members = await _band_people(band_id)
+        title = f"⏰ Demain : {ev.get('title') or 'Concert'}" + (f" — {name}" if name else "")
+        msg = f"{ev.get('title') or 'Concert'} demain"
+        if ev.get("time"):
+            msg += f" à {ev['time']}"
+        place = ", ".join(str(x) for x in (ev.get("venue_name"), ev.get("city")) if x)
+        if place:
+            msg += f" ({place})"
+        data = {"band_id": band_id, "band_name": name, "event_id": ev.get("id"), "date": tomorrow, "action": "reminder"}
+        targets = []
+        for uid in members:
+            res = await db.band_reminders_sent.update_one(
+                {"user_id": uid, "event_id": ev.get("id"), "date": tomorrow},
+                {"$setOnInsert": {"user_id": uid, "event_id": ev.get("id"), "date": tomorrow, "sent_at": datetime.now(timezone.utc).isoformat()}},
+                upsert=True,
+            )
+            if res.upserted_id:
+                targets.append(uid)
+        for uid in targets:
+            await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data)
+        if targets:
+            try:
+                await send_push(recipients=targets, data={"title": title, "message": msg, "type": "band_event", **data},
+                                idempotency_key=f"band-reminder-{ev.get('id')}-{tomorrow}")
+            except Exception as e:
+                logger.warning(f"Band reminder push failed: {e}")
+        sent += len(targets)
+    logger.info(f"⏰ Band concert reminders sent: {sent}")
+    return sent
+
+
+@router.post("/cron/band-reminders")
+async def cron_band_reminders(request: Request, authorization: str | None = Header(None)):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid body")
+    run_id = request.headers.get("x-webhook-id") or (body or {}).get("run_id")
+    if run_id:
+        res = await planning.db.cron_runs.update_one({"run_id": run_id}, {"$setOnInsert": {"run_id": run_id, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        if not res.upserted_id:
+            return {"status": "duplicate"}
+
+    async def _safe():
+        try:
+            await send_band_reminders()
+        except Exception as e:
+            logger.error(f"Band reminders failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}

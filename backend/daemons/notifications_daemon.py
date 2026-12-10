@@ -23,14 +23,14 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # MongoDB
-MONGO_URL = os.environ.get('MONGO_URL_PRODUCTION') or os.environ.get('MONGO_URL')
+MONGO_URL = ''.join((os.environ.get('MONGO_URL_OVERRIDE') or os.environ.get('MONGO_URL_PRODUCTION') or os.environ.get('MONGO_URL') or '').split()).rstrip('.')
 DB_NAME = os.environ.get('DB_NAME', 'jamconnexion')
 
 if not MONGO_URL:
     logger.error("MONGO_URL not set, loading from .env...")
     from dotenv import load_dotenv
     load_dotenv('/app/backend/.env')
-    MONGO_URL = os.environ.get('MONGO_URL_PRODUCTION') or os.environ.get('MONGO_URL')
+    MONGO_URL = ''.join((os.environ.get('MONGO_URL_OVERRIDE') or os.environ.get('MONGO_URL_PRODUCTION') or os.environ.get('MONGO_URL') or '').split()).rstrip('.')
     if not MONGO_URL:
         logger.error("Still no MONGO_URL, exiting")
         sys.exit(1)

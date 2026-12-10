@@ -1,3 +1,13 @@
+import os as _os
+# Build 257 — connexion MongoDB : MONGO_URL_OVERRIDE (secret utilisateur) prioritaire sur MONGO_URL (géré plateforme)
+if not _os.environ.get("MONGO_URL_OVERRIDE"):
+    from dotenv import dotenv_values as _dv
+    _ov = _dv(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".env")).get("MONGO_URL_OVERRIDE")
+    if _ov:
+        _os.environ["MONGO_URL_OVERRIDE"] = _ov
+if _os.environ.get("MONGO_URL_OVERRIDE"):
+    _os.environ["MONGO_URL"] = "".join(_os.environ["MONGO_URL_OVERRIDE"].split()).rstrip(".")
+
 from fastapi import FastAPI, APIRouter, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware  # NEW: Gzip compression
@@ -43,6 +53,8 @@ UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
 load_dotenv(ROOT_DIR / '.env')
+if os.environ.get("MONGO_URL_OVERRIDE"):
+    os.environ["MONGO_URL"] = "".join(os.environ["MONGO_URL_OVERRIDE"].split()).rstrip(".")
 
 # Setup logging FIRST
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')

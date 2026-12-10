@@ -741,3 +741,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Secrets présents dans l'historique git (Mongo URI x34, Stripe live, whsec, Resend) → rotation des clés requise ; aucun secret dans les fichiers suivis actuels (clés Firebase web publiques dans 3 .md).
 - Support Emergent (support@emergent.sh) requis : rotation identifiants Mongo + révocation, journaux d'accès DB, purge Cloudflare, région UE/RGPD.
 - 2026-12-10 Build 257 : mot de passe Atlas changé par l'utilisateur. MONGO_URL (système) obsolète → nouveau secret MONGO_URL_OVERRIDE (test+live) prioritaire, appliqué en tête de server.py (+ espaces et point final retirés) et dans daemons/notifications_daemon.py. Ancien mot de passe refusé (vérifié). Preview OK ; prod OK après Deploy.
+- 2026-12-10 : nouvelle clé RESEND_API_KEY (envoi seul) — email de test envoyé OK depuis noreply@jamconnexion.com.

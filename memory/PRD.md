@@ -731,3 +731,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 2026-12-07 Build 252 : bouton « Gérer mon abonnement » (portail Stripe) pour musiciens PRO.
 - 2026-12-07 Build 253 : email de bienvenue PRO (1 fois, via webhook Stripe au passage trialing/active, flag musicians.pro_welcome_sent_at).
 - 2026-12-07 Build 254 : POST /bands/{id}/notify-members (événements manuels mobile).
+- 2026-12-10 Build 255 : événements manuels de groupe hébergés serveur + UI web.

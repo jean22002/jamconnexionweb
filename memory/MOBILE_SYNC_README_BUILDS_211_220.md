@@ -488,3 +488,11 @@ Merci ! 🎸
 - Body {action: created|updated|deleted, event:{...}}. Admin = db.bands.admin_id / leader / membre is_admin|role leader, ou propriétaire d'un groupe intégré musicians.bands[] (admin_id vide ou = lui). 403 NOT_BAND_ADMIN, 404 groupe inconnu, 400 INVALID_ACTION.
 - Membres = db.bands.members (user_id ou id musicien) + musiciens ayant le groupe dans leur profil + membres embarqués ; sauf l'appelant.
 - Notif cloche + push type band_event, data {band_id, band_name, event_id, date, action} ; réponse {notified:n}.
+
+## Build 255 — Événements manuels hébergés serveur (collection band_events)
+- GET /bands/{id}/events : concerts (source "jam_connexion") + manuels (source "manual", status "confirmed", start_time=time, venue_city=city).
+- POST /bands/{id}/events (admin) → 201 ; PUT /bands/{id}/events/{event_id} (partiel, manuels seulement) ; DELETE /bands/{id}/events/{event_id}?notify=true.
+- Champs : date AAAA-MM-JJ*, title ≤100*, type (défaut concert), venue_name, city, time HH:MM, end_time HH:MM, description ≤1000. Erreurs 400 INVALID_DATE/INVALID_TITLE/INVALID_TIME/INVALID_DESCRIPTION, 403 NOT_BAND_ADMIN, 404 NOT_FOUND.
+- Notification membres automatique (band_event) ; "notify": false dans le body (POST/PUT) ou ?notify=false (DELETE) pour l'éviter.
+- GET /bands/{id}/me → {band_id, band_name, is_admin}.
+- Web : BandPlanningTab + BandManualEventForm (ajout/modif/suppression admin, badges, jours colorés).

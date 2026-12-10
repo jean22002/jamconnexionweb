@@ -149,8 +149,11 @@ async def get_band_events(
         if venue:
             concert["venue_name"] = venue.get("name", "Établissement")
             concert["venue_city"] = venue.get("city", "")
-    
-    return concerts
+        concert.setdefault("source", "jam_connexion")
+
+    # Build 255 — événements manuels (ajoutés par l'admin, hors Jam Connexion)
+    manual = await db.band_events.find({"band_id": band_id, **date_filter}, {"_id": 0}).to_list(1000)
+    return concerts + [manual_event_out(e) for e in manual]
 
 
 @router.get("/bands/{band_id}/calendar.ics")
@@ -1071,18 +1074,27 @@ async def _band_people(band_id: str) -> tuple[str, set, set]:
 
 @router.post("/bands/{band_id}/notify-members")
 async def notify_band_members(band_id: str, payload: dict, current_user: dict = Depends(get_current_user)):
-    from routes.planning import create_notification
-    from routes.push import send_push
 
     action = (payload or {}).get("action")
     event = (payload or {}).get("event") or {}
     if action not in ("created", "updated", "deleted"):
         raise HTTPException(status_code=400, detail={"code": "INVALID_ACTION", "message": "action doit être created, updated ou deleted"})
+    name, admins, members = await _require_band_admin(band_id, current_user)
+    return {"notified": await _notify_band(band_id, name, members, current_user["id"], action, event)}
+
+
+async def _require_band_admin(band_id: str, current_user: dict):
     name, admins, members = await _band_people(band_id)
     if not members:
         raise HTTPException(status_code=404, detail="Groupe non trouvé")
     if current_user["id"] not in admins:
-        raise HTTPException(status_code=403, detail={"code": "NOT_BAND_ADMIN", "message": "Seul l'administrateur du groupe peut prévenir les membres"})
+        raise HTTPException(status_code=403, detail={"code": "NOT_BAND_ADMIN", "message": "Seul l'administrateur du groupe peut faire cette action"})
+    return name, admins, members
+
+
+async def _notify_band(band_id: str, name: str, members: set, caller_id: str, action: str, event: dict) -> int:
+    from routes.planning import create_notification
+    from routes.push import send_push
 
     titles = {"created": "📅 Nouvel événement", "updated": "✏️ Événement modifié", "deleted": "🗑️ Événement annulé"}
     title = f"{titles[action]} — {name}" if name else titles[action]
@@ -1097,7 +1109,7 @@ async def notify_band_members(band_id: str, payload: dict, current_user: dict = 
         msg += f" ({place})"
     data = {"band_id": band_id, "band_name": name, "event_id": event.get("id"), "date": date[:10] or None, "action": action}
 
-    targets = [u for u in members if u != current_user["id"]]
+    targets = [u for u in members if u != caller_id]
     for uid in targets:
         await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data)
     if targets:
@@ -1106,4 +1118,81 @@ async def notify_band_members(band_id: str, payload: dict, current_user: dict = 
                             idempotency_key=f"band-event-{band_id}-{event.get('id')}-{action}-{uuid.uuid4().hex[:8]}")
         except Exception as e:
             logger.warning(f"Push band_event failed: {e}")
-    return {"notified": len(targets)}
+    return len(targets)
+
+
+# ============= Build 255 — Événements manuels hébergés sur le serveur =============
+
+MANUAL_FIELDS = ("date", "title", "type", "venue_name", "city", "time", "end_time", "description")
+
+
+def _clean_manual(data: dict, base: dict | None = None) -> dict:
+    import re as _re
+    d = {**{k: (base or {}).get(k) for k in MANUAL_FIELDS}, **{k: data.get(k) for k in MANUAL_FIELDS if k in data}}
+    d = {k: (str(v).strip() or None) if v is not None else None for k, v in d.items()}
+    if not d["date"] or not _re.match(r"^\d{4}-\d{2}-\d{2}$", d["date"]):
+        raise HTTPException(status_code=400, detail={"code": "INVALID_DATE", "message": "Date au format AAAA-MM-JJ obligatoire"})
+    if not d["title"] or len(d["title"]) > 100:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_TITLE", "message": "Titre obligatoire (100 caractères max)"})
+    for k in ("time", "end_time"):
+        if d[k] and not _re.match(r"^\d{2}:\d{2}$", d[k]):
+            raise HTTPException(status_code=400, detail={"code": "INVALID_TIME", "message": "Heure au format HH:MM"})
+    if d["description"] and len(d["description"]) > 1000:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_DESCRIPTION", "message": "Description limitée à 1000 caractères"})
+    d["type"] = (d["type"] or "concert")[:30]
+    return d
+
+
+def manual_event_out(ev: dict) -> dict:
+    """Forme commune avec les concerts (start_time / venue_city) + champs du relais mobile."""
+    return {**ev, "source": "manual", "status": "confirmed", "start_time": ev.get("time"), "venue_city": ev.get("city")}
+
+
+@router.get("/bands/{band_id}/me")
+async def band_me(band_id: str, current_user: dict = Depends(get_current_user)):
+    name, admins, members = await _band_people(band_id)
+    if current_user["id"] not in members:
+        raise HTTPException(status_code=403, detail="Vous n'êtes pas membre de ce groupe")
+    return {"band_id": band_id, "band_name": name, "is_admin": current_user["id"] in admins}
+
+
+@router.post("/bands/{band_id}/events", status_code=201)
+async def create_manual_event(band_id: str, payload: dict, current_user: dict = Depends(get_current_user)):
+    name, _, members = await _require_band_admin(band_id, current_user)
+    now = datetime.now(timezone.utc).isoformat()
+    ev = {"id": f"bev_{uuid.uuid4().hex[:16]}", "band_id": band_id, **_clean_manual(payload or {}),
+          "source": "manual", "created_by": current_user["id"], "created_at": now, "updated_at": now}
+    await db.band_events.insert_one(ev)
+    ev.pop("_id", None)
+    if (payload or {}).get("notify", True):
+        await _notify_band(band_id, name, members, current_user["id"], "created", ev)
+    return manual_event_out(ev)
+
+
+async def _get_manual(band_id: str, event_id: str) -> dict:
+    ev = await db.band_events.find_one({"id": event_id, "band_id": band_id}, {"_id": 0})
+    if not ev:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Événement introuvable ou non modifiable (seuls les événements manuels le sont)"})
+    return ev
+
+
+@router.put("/bands/{band_id}/events/{event_id}")
+async def update_manual_event(band_id: str, event_id: str, payload: dict, current_user: dict = Depends(get_current_user)):
+    name, _, members = await _require_band_admin(band_id, current_user)
+    ev = await _get_manual(band_id, event_id)
+    upd = {**_clean_manual(payload or {}, ev), "updated_at": datetime.now(timezone.utc).isoformat()}
+    await db.band_events.update_one({"id": event_id, "band_id": band_id}, {"$set": upd})
+    ev.update(upd)
+    if (payload or {}).get("notify", True):
+        await _notify_band(band_id, name, members, current_user["id"], "updated", ev)
+    return manual_event_out(ev)
+
+
+@router.delete("/bands/{band_id}/events/{event_id}")
+async def delete_manual_event(band_id: str, event_id: str, notify: bool = True, current_user: dict = Depends(get_current_user)):
+    name, _, members = await _require_band_admin(band_id, current_user)
+    ev = await _get_manual(band_id, event_id)
+    await db.band_events.delete_one({"id": event_id, "band_id": band_id})
+    if notify:
+        await _notify_band(band_id, name, members, current_user["id"], "deleted", ev)
+    return {"message": "Événement supprimé", "id": event_id}

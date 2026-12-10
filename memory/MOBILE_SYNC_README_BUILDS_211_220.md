@@ -483,3 +483,8 @@ Merci ! 🎸
 - POST /api/musicians/me/billing-portal (Bearer) → 200 {url} (session Stripe Customer Portal, retour /musician) ; 404 {code:NO_STRIPE_CUSTOMER} ; 503 {code:PORTAL_UNAVAILABLE}.
 - Repli web : https://billing.stripe.com/p/login/28E7sKfFj7peek49XjafS00?prefilled_email=<email>.
 - subscription-status : + billing_cycle ; in_trial true si status "trialing".
+
+## Build 254 — POST /api/bands/{band_id}/notify-members
+- Body {action: created|updated|deleted, event:{...}}. Admin = db.bands.admin_id / leader / membre is_admin|role leader, ou propriétaire d'un groupe intégré musicians.bands[] (admin_id vide ou = lui). 403 NOT_BAND_ADMIN, 404 groupe inconnu, 400 INVALID_ACTION.
+- Membres = db.bands.members (user_id ou id musicien) + musiciens ayant le groupe dans leur profil + membres embarqués ; sauf l'appelant.
+- Notif cloche + push type band_event, data {band_id, band_name, event_id, date, action} ; réponse {notified:n}.

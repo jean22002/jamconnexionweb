@@ -1026,3 +1026,84 @@ async def leave_band(band_id: str, current_user: dict = Depends(get_current_user
         pass
 
     return {"message": "Vous avez quitté le groupe", "id": band_id}
+
+
+# ============= Build 254 — Notifier les membres d'un événement manuel (relais mobile) =============
+
+async def _band_people(band_id: str) -> tuple[str, set, set]:
+    """Retourne (nom, user_ids admins, user_ids membres) depuis db.bands + musicians.bands[]."""
+    name, admins, members = "", set(), set()
+
+    async def _uid_of_musician(mid):
+        m = await db.musicians.find_one({"id": mid}, {"_id": 0, "user_id": 1}) if mid else None
+        return (m or {}).get("user_id")
+
+    doc = await db.bands.find_one({"id": band_id}, {"_id": 0})
+    if doc:
+        name = doc.get("name") or name
+        if doc.get("admin_id"):
+            admins.add(doc["admin_id"])
+        leader = await _uid_of_musician(doc.get("leader_id"))
+        if leader:
+            admins.add(leader)
+        for m in doc.get("members") or []:
+            uid = m.get("user_id") or await _uid_of_musician(m.get("id") or m.get("musician_id"))
+            if uid:
+                members.add(uid)
+                if m.get("is_admin") or m.get("role") == "leader":
+                    admins.add(uid)
+    async for mus in db.musicians.find({"$or": [{"bands.band_id": band_id}, {"bands.id": band_id}]}, {"_id": 0, "user_id": 1, "bands": 1}):
+        b = next((x for x in mus.get("bands") or [] if band_id in (x.get("band_id"), x.get("id"))), None)
+        if not b:
+            continue
+        name = name or b.get("name") or ""
+        members.add(mus["user_id"])
+        if b.get("admin_id") in (None, "", mus["user_id"]):
+            admins.add(mus["user_id"])
+        elif b.get("admin_id"):
+            admins.add(b["admin_id"])
+        for m in b.get("members") or []:
+            if m.get("user_id"):
+                members.add(m["user_id"])
+    members |= admins
+    return name, admins, members
+
+
+@router.post("/bands/{band_id}/notify-members")
+async def notify_band_members(band_id: str, payload: dict, current_user: dict = Depends(get_current_user)):
+    from routes.planning import create_notification
+    from routes.push import send_push
+
+    action = (payload or {}).get("action")
+    event = (payload or {}).get("event") or {}
+    if action not in ("created", "updated", "deleted"):
+        raise HTTPException(status_code=400, detail={"code": "INVALID_ACTION", "message": "action doit être created, updated ou deleted"})
+    name, admins, members = await _band_people(band_id)
+    if not members:
+        raise HTTPException(status_code=404, detail="Groupe non trouvé")
+    if current_user["id"] not in admins:
+        raise HTTPException(status_code=403, detail={"code": "NOT_BAND_ADMIN", "message": "Seul l'administrateur du groupe peut prévenir les membres"})
+
+    titles = {"created": "📅 Nouvel événement", "updated": "✏️ Événement modifié", "deleted": "🗑️ Événement annulé"}
+    title = f"{titles[action]} — {name}" if name else titles[action]
+    msg = str(event.get("title") or "Événement")
+    date = str(event.get("date") or "")
+    if len(date) >= 10:
+        msg += f" le {date[8:10]}/{date[5:7]}"
+    if event.get("time"):
+        msg += f" à {event['time']}"
+    place = ", ".join(str(x) for x in (event.get("venue_name"), event.get("city")) if x)
+    if place:
+        msg += f" ({place})"
+    data = {"band_id": band_id, "band_name": name, "event_id": event.get("id"), "date": date[:10] or None, "action": action}
+
+    targets = [u for u in members if u != current_user["id"]]
+    for uid in targets:
+        await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data)
+    if targets:
+        try:
+            await send_push(recipients=targets, data={"title": title, "message": msg, "type": "band_event", **data},
+                            idempotency_key=f"band-event-{band_id}-{event.get('id')}-{action}-{uuid.uuid4().hex[:8]}")
+        except Exception as e:
+            logger.warning(f"Push band_event failed: {e}")
+    return {"notified": len(targets)}

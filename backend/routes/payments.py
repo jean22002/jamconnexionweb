@@ -24,7 +24,7 @@ STRIPE_PRICE_ID = os.environ.get('STRIPE_PRICE_ID', 'price_1SpH8aBykagrgoTUBAdOU
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
 SUBSCRIPTION_PRICE = 9.99
 
-from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS
+from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS, PRICE_IDS, PORTAL_CONFIGS, VENUE_EARLY_LIMIT
 stripe.api_key = get_stripe_key()
 
 @router.post("/checkout")
@@ -38,22 +38,12 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
         
         # ✨ Compter les venues PRO actuelles pour déterminer la durée du trial
         # 200 premiers : 180 jours (6 mois) — au-delà : 90 jours (3 mois)
-        venue_pro_count = await db.venues.count_documents({
-            "subscription_tier": "pro",
-            "subscription_status": {"$in": ["active", "trialing"]}
-        })
+        # Build 258 — compteur « 200 premiers » : établissements ayant déjà souscrit via Stripe (essai ou payant, même résiliés)
+        venue_pro_count = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
         billing_cycle = "yearly" if data.billing_cycle == "yearly" else "monthly"
         early, late = VENUE_TRIAL_DAYS[billing_cycle]
-        trial_days = early if venue_pro_count < 200 else late
-        line_item = {'price': STRIPE_PRICE_ID, 'quantity': 1} if billing_cycle == "monthly" else {
-            'price_data': {
-                'currency': 'eur',
-                'product_data': {'name': 'Établissement PRO — Annuel'},
-                'unit_amount': VENUE_YEARLY_CENTS,
-                'recurring': {'interval': 'year'},
-            },
-            'quantity': 1,
-        }
+        trial_days = early if venue_pro_count < VENUE_EARLY_LIMIT else late
+        line_item = {'price': PRICE_IDS["venue"][billing_cycle], 'quantity': 1}
         
         # Create Stripe checkout session for subscription
         session = stripe.checkout.Session.create(
@@ -307,3 +297,23 @@ async def simulate_successful_payment(current_user: dict = Depends(get_current_u
     except Exception as e:
         logger.error(f"Error simulating payment: {str(e)}")
         raise HTTPException(status_code=500, detail="Erreur lors de la simulation du paiement")
+
+
+@router.post("/billing-portal")
+async def venue_billing_portal(request: Request, current_user: dict = Depends(get_current_user)):
+    """Build 258 — espace client Stripe établissement (formules établissement uniquement)."""
+    if current_user["role"] != "venue":
+        raise HTTPException(status_code=403, detail="Only venue accounts can access billing")
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}
+    customer = user.get("stripe_customer_id") or venue.get("stripe_customer_id")
+    if not customer:
+        raise HTTPException(status_code=404, detail={"code": "NO_STRIPE_CUSTOMER", "message": "Aucun abonnement Stripe trouvé pour ce compte"})
+    origin = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
+    try:
+        session = stripe.billing_portal.Session.create(api_key=get_stripe_key(), customer=customer,
+                                                       configuration=PORTAL_CONFIGS["venue"], return_url=f"{origin}/venue")
+    except Exception as e:
+        logger.error(f"Venue billing portal error: {e}")
+        raise HTTPException(status_code=503, detail={"code": "PORTAL_UNAVAILABLE", "message": "Espace abonnement momentanément indisponible"})
+    return {"url": session.url}

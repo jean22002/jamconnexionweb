@@ -84,7 +84,8 @@ import { EditProfileDialog } from "../features/venue-dashboard/dialogs/EditProfi
 import { EventDetailsDialog } from "../features/venue-dashboard/dialogs/EventDetailsDialog";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/3cI8wOfFj5h68ZKd9vafS03";
+const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/aFaaEWakZ8ti7VG9XjafS06";
+const STRIPE_PORTAL_LOGIN = "https://billing.stripe.com/p/login/28E7sKfFj7peek49XjafS00";
 
 // Liste des instruments de base pour les bœufs
 const INSTRUMENTS_BASE = [
@@ -994,9 +995,24 @@ export default function VenueDashboard() {
   };
 
   // Handle subscription
-  const handleSubscribe = () => {
-    // Redirection directe vers le lien de paiement Stripe
-    window.location.href = STRIPE_PAYMENT_LINK;
+  // Build 258 — paiement via le serveur (essai 200 premiers géré côté serveur), lien Stripe en secours
+  const handleSubscribe = async () => {
+    try {
+      const r = await axios.post(`${API}/payments/checkout`, { origin_url: window.location.origin, billing_cycle: "monthly" }, { headers: { Authorization: `Bearer ${token}` } });
+      window.location.href = r.data.url;
+    } catch {
+      const params = new URLSearchParams({ client_reference_id: user?.id || "", prefilled_email: user?.email || "" });
+      window.location.href = `${STRIPE_PAYMENT_LINK}?${params}`;
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      const r = await axios.post(`${API}/payments/billing-portal`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      window.location.href = r.data.url;
+    } catch {
+      window.open(`${STRIPE_PORTAL_LOGIN}?prefilled_email=${encodeURIComponent(user?.email || "")}`, "_blank");
+    }
   };
 
   // Cancel subscription renewal
@@ -2961,6 +2977,14 @@ export default function VenueDashboard() {
                 </Button>
               </div>
             </div>
+          </div>
+        )}
+
+        {user?.subscription_status === "active" && !isSubscriptionExpired && (
+          <div className="flex justify-end mb-4">
+            <Button variant="outline" onClick={handleManageSubscription} className="rounded-full gap-2" data-testid="venue-manage-subscription-btn">
+              <CreditCard className="w-4 h-4" /> Gérer mon abonnement
+            </Button>
           </div>
         )}
 

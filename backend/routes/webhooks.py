@@ -51,6 +51,41 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
         await _send_pro_welcome(user_id, upd.get("subscription_trial_end"))
 
 
+
+async def _sync_venue_sub(user_id: str, subscription) -> None:
+    """Build 258 — reflète l'abonnement Stripe sur le compte et la fiche établissement."""
+    if subscription is None:
+        return
+    status = getattr(subscription, "status", None) or "active"
+    is_pro = status in ("trialing", "active", "past_due")
+    upd = {
+        "stripe_subscription_id": subscription.id,
+        "stripe_customer_id": subscription.customer,
+        "stripe_subscription_status": status,
+        "subscription_tier": "pro" if is_pro else "free",
+        "subscription_status": "active" if is_pro else "cancelled",
+        "subscription_cancel_at_period_end": bool(getattr(subscription, "cancel_at_period_end", False)),
+    }
+    try:
+        interval = subscription["items"]["data"][0]["price"]["recurring"]["interval"]
+        upd["billing_cycle"] = "yearly" if interval == "year" else "monthly"
+    except Exception:
+        pass
+    if getattr(subscription, "trial_end", None):
+        upd["stripe_trial_end"] = datetime.fromtimestamp(subscription.trial_end, tz=timezone.utc).isoformat()
+    if getattr(subscription, "current_period_end", None):
+        upd["subscription_end_date"] = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+    await db.venues.update_one({"user_id": user_id}, {"$set": upd})
+    await db.users.update_one({"id": user_id}, {"$set": {
+        "stripe_customer_id": subscription.customer,
+        "stripe_subscription_id": subscription.id,
+        "subscription_status": upd["subscription_status"],
+        "has_active_subscription": is_pro,
+        "subscription_cancel_at_period_end": upd["subscription_cancel_at_period_end"],
+        **({"subscription_end_date": upd["subscription_end_date"]} if "subscription_end_date" in upd else {}),
+    }})
+    logger.info(f"Venue subscription sync {user_id}: {status}")
+
 async def _send_pro_welcome(user_id: str, trial_end: str | None) -> None:
     """Build 253 — email de bienvenue PRO, une seule fois par musicien."""
     res = await db.musicians.update_one(
@@ -187,6 +222,7 @@ async def stripe_webhook(request: Request):
                         }}
                     )
                     logger.info(f"Updated venue subscription for user {user['id']}")
+                    await _sync_venue_sub(user["id"], subscription)
                 
                 # Update transaction status
                 await db.payment_transactions.update_one(
@@ -219,12 +255,16 @@ async def stripe_webhook(request: Request):
                 logger.info(f"Subscription cancelled for user {user['id']}")
                 if user.get("role") == "musician":
                     await _sync_musician_pro(user["id"], subscription)
+                elif user.get("role") == "venue":
+                    await _sync_venue_sub(user["id"], subscription)
 
         elif event.type == 'customer.subscription.updated':
             subscription = event.data.object
             user = await db.users.find_one({"stripe_customer_id": subscription.customer}, {"_id": 0})
             if user and user.get("role") == "musician":
                 await _sync_musician_pro(user["id"], subscription)
+            elif user and user.get("role") == "venue":
+                await _sync_venue_sub(user["id"], subscription)
 
         elif event.type == 'invoice.payment_succeeded':
             # Build 95.13 — Bonus "1 mois offert au 1er paiement réussi" (anti-triche)

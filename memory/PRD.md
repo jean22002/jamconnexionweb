@@ -733,3 +733,10 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 2026-12-07 Build 254 : POST /bands/{id}/notify-members (événements manuels mobile).
 - 2026-12-10 Build 255 : événements manuels de groupe hébergés serveur + UI web.
 - 2026-12-10 Build 256 : rappel serveur la veille 18h des concerts de groupe.
+
+### ⚠️ 2026-12-10 — PHASE 1 sécurité (audit perfs)
+- PREVIEW ET PRODUCTION PARTAGENT LA MÊME BASE (Atlas customer-apps.xtch2ol / test_database). NE PAS écrire de données de test tant que la séparation n'est pas faite.
+- Fichiers INPI déplacés de frontend/public vers /app/private_inpi (zip ignoré par git). Redeploy nécessaire.
+- Sauvegarde prod : /root/jam_backups/jamconnexion_prod_20261210_064120.archive.gz (5914 docs, vérifiée ; copie locale de contrôle dans mongodb://localhost:27017/backup_verify).
+- Secrets présents dans l'historique git (Mongo URI x34, Stripe live, whsec, Resend) → rotation des clés requise ; aucun secret dans les fichiers suivis actuels (clés Firebase web publiques dans 3 .md).
+- Support Emergent (support@emergent.sh) requis : rotation identifiants Mongo + révocation, journaux d'accès DB, purge Cloudflare, région UE/RGPD.

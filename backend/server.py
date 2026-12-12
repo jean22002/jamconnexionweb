@@ -285,6 +285,8 @@ api_router.include_router(blog_routes.router)
 
 # Import files router
 from routes import files
+from routes import contact as contact_routes
+api_router.include_router(contact_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page

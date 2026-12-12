@@ -51,6 +51,7 @@ const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const CheckEmail = lazy(() => import("./pages/CheckEmail"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Contact = lazy(() => import("./pages/Contact"));
 const ModerationSettingsPage = lazy(() => import("./pages/ModerationSettingsPage"));
 
 // Loading fallback component
@@ -142,6 +143,7 @@ function App() {
             <Route path="/check-email" element={<CheckEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/contact" element={<Contact />} />
             <Route path="/cgu" element={<CGU />} />
             <Route path="/cgv" element={<CGV />} />
             <Route path="/cookies" element={<Cookies />} />

@@ -53,7 +53,8 @@ export default function PromoCounter({ variant = 'banner', type = 'venue' }) {
   }
 
   const { remaining_slots } = promoData;
-  const limit = type === 'musician' ? 200 : 200;
+  const limit = promoData.promo_limit || 200;
+  const placesLabel = `${remaining_slots} ${remaining_slots > 1 ? 'places restantes' : 'place restante'}`;
   
   // Couleur selon l'urgence
   const getUrgencyColor = () => {
@@ -78,23 +79,17 @@ export default function PromoCounter({ variant = 'banner', type = 'venue' }) {
 
   // Variant Banner (compact pour la bannière en haut)
   if (variant === 'banner') {
-    const bannerText = type === 'musician' 
-      ? `${remaining_slots}/${limit} places` 
-      : `${remaining_slots}/${limit} places`;
-    
     return (
-      <span className={`inline-flex items-center gap-1.5 font-bold ${getUrgencyColor()}`}>
+      <span className={`inline-flex items-center gap-1.5 font-bold ${getUrgencyColor()}`} data-testid={`promo-banner-remaining-${type}`}>
         {getIcon()}
-        <span className="hidden sm:inline">Plus que</span> {bannerText}
+        {placesLabel}<span className="hidden sm:inline font-normal opacity-80">&nbsp;sur {limit}</span>
       </span>
     );
   }
 
   // Variant Card (pour les cards de pricing)
   if (variant === 'card') {
-    const cardTitle = type === 'musician' 
-      ? `${remaining_slots} places restantes` 
-      : `${remaining_slots} places restantes`;
+    const cardTitle = placesLabel;
     const cardSubtitle = type === 'musician'
       ? `sur les ${limit} de l'offre 2 mois PRO gratuits`
       : `sur les ${limit} de l'offre 6 mois gratuits (7 mois en annuel)`;
@@ -120,7 +115,7 @@ export default function PromoCounter({ variant = 'banner', type = 'venue' }) {
       <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${getUrgencyBg()}`}>
         {getIcon()}
         <span className={getUrgencyColor()}>
-          {remaining_slots}/{limit}
+          {placesLabel}
         </span>
       </div>
     );

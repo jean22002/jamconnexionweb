@@ -762,3 +762,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - contactjamconnexion@gmail.com remplace jamconnexion@gmail.com, jamconnexion11@gmail.com, contact@/support@jamconnexion.com|.fr (FAQ, accueil, Tarifs, Essai terminé, Paiement, À propos, CGU, formulaires d'inscription, emails automatiques).
 - Lien « Contact » (mailto) ajouté au pied de page de l'accueil (data-testid footer-contact-link).
 - Conservés : mediation@jamconnexion.fr (CGV, légal), bugjamconnexion@gmail.com (signalements urgents/alertes).
+
+## Build 265 — Formulaire de contact + bannière places (12/12/2026) ✅ (curl + capture)
+- Page /contact (nom, email, sujet, message ≥10) ; lien « Contact » du pied de page → /contact. Pré-remplissage si connecté.
+- GET /api/contact/subjects ; POST /api/contact {name,email,subject,message,role?} (5/heure/IP) → email Resend vers contactjamconnexion@gmail.com, reply_to = email de l'expéditeur.
+- PromoCounter : « 200 places restantes sur 200 » (singulier géré) au lieu de « Plus que 200/200 places » ; limite lue depuis promo_limit.

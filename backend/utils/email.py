@@ -15,7 +15,8 @@ async def send_email(
     to_email: str,
     subject: str,
     html_content: str,
-    from_email: Optional[str] = None
+    from_email: Optional[str] = None,
+    reply_to: Optional[str] = None
 ) -> bool:
     """
     Send an email using Resend API (async wrapper for sync SDK)
@@ -39,6 +40,8 @@ async def send_email(
         "subject": subject,
         "html": html_content
     }
+    if reply_to:
+        params["reply_to"] = reply_to
     
     try:
         # Run sync SDK in thread to keep FastAPI non-blocking

@@ -749,3 +749,11 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - À traiter : /api/uploads/invoices (6 fichiers de test suivis par git) servi publiquement par StaticFiles ; domaine apex à lier dans Deployment Panel → Domains.
 - 2026-12-12 Build 261 : /api/uploads servi par _PublicUploads (server.py) = images uniquement, dossier invoices et autres documents → 404 (fichiers conservés). Factures /api/files : 401 sans connexion, 403 autre utilisateur. GENERATE_SOURCEMAP=false (frontend/.env). Les 6 fichiers de test d'invoices ne contiennent aucune donnée personnelle ; 2 PNG potentiellement en cache Cloudflare (purge support). Régressions vérifiées : webhook Stripe 400 si faux, portails 404 NO_STRIPE_CUSTOMER, cron 401, push 401, socket.io 200, routes mobile 200.
 - 2026-12-12 Build 262 : exports ZIP factures (venues /venues/me/accounting/invoices/download, musiciens /musicians/me/accounting/invoices/download) lisent maintenant le fichier stocké (utils/storage.read_stored_file) au lieu d'un GET HTTP sans jeton/sur chemin relatif. Mobile : factures /api/files/... à ouvrir avec Bearer ou ?token=.
+
+## Build 263 — Mot de passe oublié + confirmation email obligatoire (12/12/2026) ✅ testé (iteration_13)
+- Web : lien « Mot de passe oublié ? » sur /auth → /forgot-password → email Resend avec lien /reset-password?token= (1 h, usage unique, token haché sha256 en `password_reset_tokens`).
+- POST /api/auth/forgot-password {email} (réponse neutre), POST /api/auth/reset-password {token,password ≥6} (confirme aussi l'email).
+- Inscription : plus aucun jeton (`token: ""`, `email_verification_required: true`) → page /check-email (renvoi du lien). Login non confirmé 403 ; get_current_user refuse aussi email_verified=false.
+- Cron horaire `purge-unverified-accounts` → POST /api/cron/purge-unverified : supprime les comptes créés depuis Build 263 (`auto_delete_if_unverified`) non confirmés après 48 h. Les 21 anciens comptes non confirmés NE sont PAS touchés.
+- Emails : recherche insensible à la casse (register/login/resend/forgot), nouveaux emails enregistrés en minuscules.
+- Mobile : doit gérer register sans token + écrans mot de passe oublié (message envoyé). Deploy requis.

@@ -25,10 +25,16 @@ mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+def _email_query(email: str) -> dict:
+    # Build 263 — recherche insensible à la casse (comptes existants en majuscules inclus)
+    return {"email": {"$regex": f"^{re.escape(email.strip())}$", "$options": "i"}}
+
+
 @router.post("/register", response_model=TokenResponse)
 @limiter.limit("5/hour")
 async def register(request: Request, data: UserRegister):
-    existing = await db.users.find_one({"email": data.email})
+    data.email = data.email.strip().lower()
+    existing = await db.users.find_one(_email_query(data.email))
     if existing:
         raise HTTPException(status_code=400, detail="Adresse email déjà existante")
     
@@ -166,7 +172,7 @@ async def register(request: Request, data: UserRegister):
 @router.post("/login")
 @limiter.limit("10/5minutes")
 async def login(request: Request, response: Response, data: UserLogin):
-    user = await db.users.find_one({"email": data.email}, {"_id": 0})
+    user = await db.users.find_one(_email_query(data.email), {"_id": 0})
     
     if not user:
         logger.warning(f"Login attempt for non-existent email: {data.email}")
@@ -344,7 +350,7 @@ async def resend_verification(request: Request, email: str):
     """
     Renvoie l'email de vérification (limité à 3 par jour)
     """
-    user = await db.users.find_one({"email": email}, {"_id": 0})
+    user = await db.users.find_one(_email_query(email), {"_id": 0})
     
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
@@ -406,11 +412,7 @@ def _hash_reset_token(token: str) -> str:
 @limiter.limit("5/hour")
 async def forgot_password(request: Request, data: ForgotPasswordRequest):
     """Build 263 — envoie un lien (1 h, usage unique) pour choisir un nouveau mot de passe."""
-    email = data.email.strip()
-    user = await db.users.find_one(
-        {"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}},
-        {"_id": 0, "id": 1, "email": 1, "name": 1},
-    )
+    user = await db.users.find_one(_email_query(data.email), {"_id": 0, "id": 1, "email": 1, "name": 1})
     if user:
         token = secrets.token_urlsafe(32)
         now = datetime.now(timezone.utc)
@@ -436,7 +438,7 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
     if len(data.password) < 6:
         raise HTTPException(status_code=400, detail="Le mot de passe doit contenir au moins 6 caractères")
     entry = await db.password_reset_tokens.find_one({"token_hash": _hash_reset_token(data.token), "used": False})
-    if not entry or entry["expires_at"] < datetime.now(timezone.utc).isoformat():
+    if not entry or datetime.fromisoformat(entry["expires_at"]) < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Ce lien est invalide ou a expiré. Demandez un nouveau lien.")
     # Le lien reçu par email prouve aussi la propriété de l'adresse
     await db.users.update_one(

@@ -767,3 +767,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Page /contact (nom, email, sujet, message ≥10) ; lien « Contact » du pied de page → /contact. Pré-remplissage si connecté.
 - GET /api/contact/subjects ; POST /api/contact {name,email,subject,message,role?} (5/heure/IP) → email Resend vers contactjamconnexion@gmail.com, reply_to = email de l'expéditeur.
 - PromoCounter : « 200 places restantes sur 200 » (singulier géré) au lieu de « Plus que 200/200 places » ; limite lue depuis promo_limit.
+
+## Build 266 — Accusé de réception contact (12/12/2026) ✅ (curl + logs Resend)
+- Après POST /api/contact réussi, email « Nous avons bien reçu votre message » envoyé à l'expéditeur (sujet + date, sans recopier le message pour éviter le relais de spam), reply_to = contactjamconnexion@gmail.com. Un échec d'accusé n'empêche pas l'envoi principal.

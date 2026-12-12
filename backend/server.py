@@ -158,7 +158,19 @@ logger.info("✅ Performance middlewares configured: Gzip, Cache Headers, Rate L
 api_router = APIRouter(prefix="/api")
 
 # Mount static files for uploads under /api prefix
-app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+class _PublicUploads(StaticFiles):
+    """Build 261 — /api/uploads : images publiques uniquement ; factures et autres documents jamais servis."""
+    _ALLOWED = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg")
+
+    async def get_response(self, path, scope):
+        parts = path.replace("\\", "/").lower().split("/")
+        if "invoices" in parts or not parts[-1].endswith(self._ALLOWED):
+            from starlette.responses import PlainTextResponse
+            return PlainTextResponse("Not Found", status_code=404)
+        return await super().get_response(path, scope)
+
+
+app.mount("/api/uploads", _PublicUploads(directory=str(UPLOADS_DIR)), name="uploads")
 
 # Import and include refactored routers
 from routes import (

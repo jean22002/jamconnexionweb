@@ -2365,26 +2365,23 @@ async def download_invoices_zip(
                     continue
                 
                 try:
-                    # Download invoice file
-                    async with session.get(invoice_url) as response:
-                        if response.status == 200:
-                            file_content = await response.read()
-                            
-                            # Generate filename
-                            venue_name = concert.get("venue_name", "etablissement").replace("/", "-")
-                            date_str = concert.get("date", "")[:10]  # YYYY-MM-DD
-                            invoice_number = concert.get("invoice_number", f"INV{idx:03d}")
-                            guso_label = "_GUSO" if concert.get("is_guso") else ""
-                            
-                            # Get file extension from URL or default to .pdf
-                            ext = ".pdf"
-                            if "." in invoice_url:
-                                ext = "." + invoice_url.split(".")[-1].split("?")[0]
-                            
-                            filename = f"{date_str}_{venue_name}_{invoice_number}{guso_label}{ext}"
-                            
-                            # Add to ZIP
-                            zip_file.writestr(filename, file_content)
+                    # Build 262 — lecture directe du stockage, téléchargement HTTP seulement pour un lien externe
+                    from utils.storage import read_stored_file
+                    file_content = read_stored_file(invoice_url)
+                    if file_content is None and invoice_url.startswith("http"):
+                        async with session.get(invoice_url) as response:
+                            if response.status == 200:
+                                file_content = await response.read()
+                    if file_content:
+                        venue_name = concert.get("venue_name", "etablissement").replace("/", "-")
+                        date_str = concert.get("date", "")[:10]  # YYYY-MM-DD
+                        invoice_number = concert.get("invoice_number", f"INV{idx:03d}")
+                        guso_label = "_GUSO" if concert.get("is_guso") else ""
+                        ext = ".pdf"
+                        if "." in invoice_url.rsplit("/", 1)[-1]:
+                            ext = "." + invoice_url.split(".")[-1].split("?")[0]
+                        filename = f"{date_str}_{venue_name}_{invoice_number}{guso_label}{ext}"
+                        zip_file.writestr(filename, file_content)
                 except Exception as e:
                     logger.error(f"Error downloading invoice {invoice_url}: {e}")
                     continue

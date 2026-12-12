@@ -284,3 +284,18 @@ def upload_document(
         "path": path,
         "size": result.get("size", len(file_data)),
     }
+
+
+def read_stored_file(url: str):
+    """Build 262 — lit un fichier stocké depuis son chemin (/api/files/... ou jamconnexion/...). None si externe/introuvable."""
+    if not url or url.startswith("http"):
+        return None
+    path = url.split("?")[0]
+    if path.startswith("/api/files/"):
+        path = path[len("/api/files/"):]
+    path = path.lstrip("/")
+    try:
+        data, _ = get_object(path)
+        return data or None
+    except Exception:
+        return None

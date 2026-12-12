@@ -1812,7 +1812,14 @@ async def download_venue_invoices_zip(
                     
                     # Try to download invoice file if URL exists
                     file_downloaded = False
-                    if invoice_url.startswith('http'):
+                    from utils.storage import read_stored_file
+                    stored = read_stored_file(invoice_url)
+                    if stored:
+                        ext = "." + invoice_url.split("?")[0].rsplit(".", 1)[-1] if "." in invoice_url.rsplit("/", 1)[-1] else ".pdf"
+                        zip_file.writestr(filename[:-4] + ext, stored)
+                        successfully_added += 1
+                        file_downloaded = True
+                    elif invoice_url.startswith('http'):
                         async with session.get(invoice_url, timeout=aiohttp.ClientTimeout(total=5)) as response:
                             if response.status == 200:
                                 file_content = await response.read()

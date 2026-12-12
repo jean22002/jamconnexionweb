@@ -15,7 +15,7 @@ from models.user import ForgotPasswordRequest, ResetPasswordRequest
 from utils import hash_password, verify_password, create_token, get_current_user
 from utils.email import send_welcome_email, send_verification_email, send_account_activated_email, send_password_reset_email
 from middleware.rate_limit import limiter
-from utils.venue_welcome import send_venue_welcome
+from utils.welcome_emails import send_welcome, eligibility_field
 from routes.audit import log_action  # Import audit logging
 
 logger = logging.getLogger(__name__)
@@ -83,8 +83,8 @@ async def register(request: Request, data: UserRegister):
         "verification_resend_count": 0,
         "verification_last_resend": None,
         "auto_delete_if_unverified": True,
-        # Build 267 — bienvenue établissement : uniquement les nouveaux comptes
-        **({"venue_welcome_eligible": True} if data.role == "venue" else {})
+        # Build 267/268 — email de bienvenue par catégorie : uniquement les nouveaux comptes
+        **({eligibility_field(data.role): True} if eligibility_field(data.role) else {})
     }
     
     await db.users.insert_one(user_doc)
@@ -345,7 +345,7 @@ async def verify_email(token: str):
     except Exception as e:
         logger.error(f"Failed to send activation email to {user['email']}: {str(e)}")
     
-    _schedule_venue_welcome(user)
+    _schedule_welcome(user)
     return {"message": "Email vérifié avec succès !", "email": user["email"]}
 
 
@@ -409,10 +409,11 @@ async def resend_verification(request: Request, email: str):
     return {"message": "Email de vérification renvoyé avec succès"}
 
 
-def _schedule_venue_welcome(user: dict | None) -> None:
-    # Build 267 — envoi en arrière-plan : ne ralentit ni ne bloque la validation
-    if user and user.get("role") == "venue" and user.get("venue_welcome_eligible"):
-        asyncio.create_task(send_venue_welcome(db, user["id"]))
+def _schedule_welcome(user: dict | None) -> None:
+    # Build 267/268 — envoi en arrière-plan : ne ralentit ni ne bloque la validation
+    field = eligibility_field(user.get("role")) if user else None
+    if field and user.get(field):
+        asyncio.create_task(send_welcome(db, user["id"], user["role"]))
 
 
 def _hash_reset_token(token: str) -> str:
@@ -458,7 +459,7 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
                   "verification_token": None, "verification_token_expires": None}},
     )
     await db.password_reset_tokens.update_one({"_id": entry["_id"]}, {"$set": {"used": True}})
-    _schedule_venue_welcome(await db.users.find_one({"id": entry["user_id"]}, {"_id": 0, "id": 1, "role": 1, "venue_welcome_eligible": 1}))
+    _schedule_welcome(await db.users.find_one({"id": entry["user_id"]}, {"_id": 0, "id": 1, "role": 1, "venue_welcome_eligible": 1, "musician_welcome_eligible": 1, "melomane_welcome_eligible": 1}))
     await log_action(user_id=entry["user_id"], user_role="unknown", action="password_reset",
                      resource_type="auth", request=request, status="success")
     return {"message": "Votre mot de passe a été modifié. Vous pouvez vous connecter."}

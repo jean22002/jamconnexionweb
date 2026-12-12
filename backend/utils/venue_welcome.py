@@ -1,9 +1,5 @@
 """Build 267 — Email automatique de bienvenue des nouveaux établissements (une seule fois, après validation de l'email)."""
 import logging
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-
-from utils.email import send_email, SENDER_EMAIL
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +8,6 @@ DRIVE_URL = "https://drive.google.com/drive/folders/19_NwxSFrgd6eUBrmm2Gz9fv7wTx
 CONTACT_EMAIL = "contactjamconnexion@gmail.com"
 SITE_URL = "https://www.jamconnexion.com"
 ASSETS_BASE = "https://jamconnexion.com"  # visuels servis depuis frontend/public/email
-MAX_ATTEMPTS = 5
 
 PINK = "#e91e8c"
 VIOLET = "#a21caf"
@@ -45,6 +40,33 @@ def _button(label: str, url: str) -> str:
             f'<a href="{url}" target="_blank" class="btn" style="display:inline-block;padding:15px 30px;font-size:15px;'
             f'font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;letter-spacing:.3px;">{label}</a>'
             f'</td></tr></table>')
+
+
+def _wrap(subject: str, preheader: str, body: str, logo: str) -> str:
+    """Gabarit commun des emails de bienvenue (en-tête logo, corps, pied de page)."""
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>{subject}</title>
+<style>
+@media only screen and (max-width:620px){{
+  .container{{width:100% !important;border-radius:0 !important;}}
+  .pad{{padding:24px 18px !important;}}
+  .btn{{padding:14px 18px !important;font-size:14px !important;}}
+}}
+</style></head>
+<body style="margin:0;padding:0;background:#efeaf5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#efeaf5;">
+<tr><td align="center" style="padding:24px 10px;">
+<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+<tr><td align="center" bgcolor="#0a0a0f" style="background:#0a0a0f;padding:8px 20px 0;border-bottom:4px solid {PINK};">
+<a href="{SITE_URL}" target="_blank" style="text-decoration:none;"><img src="{logo}" width="300" alt="Jam Connexion – Plateforme Live Music" style="display:block;margin:0 auto;width:300px;max-width:100%;height:auto;border:0;font-size:24px;font-weight:800;color:#ffffff;"></a>
+</td></tr>
+<tr><td class="pad" style="padding:34px 36px 26px;">{body}</td></tr>
+<tr><td style="padding:18px 36px 26px;background:#f7f4fb;border-top:1px solid #e7e0f0;">
+<p style="margin:0;font-size:12px;line-height:1.6;color:{MUTED};">Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};">{CONTACT_EMAIL}</a>.</p>
+</td></tr>
+</table></td></tr></table></body></html>"""
 
 
 def build_html(assets_base: str) -> str:
@@ -108,29 +130,7 @@ def build_html(assets_base: str) -> str:
         _p(f'🌐 <a href="{SITE_URL}" style="color:{VIOLET};text-decoration:none;">https://www.jamconnexion.com</a><br>'
            f'📧 <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};text-decoration:none;">{CONTACT_EMAIL}</a>'),
     ])
-    return f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>{SUBJECT}</title>
-<style>
-@media only screen and (max-width:620px){{
-  .container{{width:100% !important;border-radius:0 !important;}}
-  .pad{{padding:24px 18px !important;}}
-  .btn{{padding:14px 18px !important;font-size:14px !important;}}
-}}
-</style></head>
-<body style="margin:0;padding:0;background:#efeaf5;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Votre inscription est validée : votre kit de communication gratuit vous attend.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#efeaf5;">
-<tr><td align="center" style="padding:24px 10px;">
-<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" bgcolor="#0a0a0f" style="background:#0a0a0f;padding:8px 20px 0;border-bottom:4px solid {PINK};">
-<a href="{SITE_URL}" target="_blank" style="text-decoration:none;"><img src="{logo}" width="300" alt="Jam Connexion – Plateforme Live Music" style="display:block;margin:0 auto;width:300px;max-width:100%;height:auto;border:0;font-size:24px;font-weight:800;color:#ffffff;"></a>
-</td></tr>
-<tr><td class="pad" style="padding:34px 36px 26px;">{body}</td></tr>
-<tr><td style="padding:18px 36px 26px;background:#f7f4fb;border-top:1px solid #e7e0f0;">
-<p style="margin:0;font-size:12px;line-height:1.6;color:{MUTED};">Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};">{CONTACT_EMAIL}</a>.</p>
-</td></tr>
-</table></td></tr></table></body></html>"""
+    return _wrap(SUBJECT, "Votre inscription est validée : votre kit de communication gratuit vous attend.", body, logo)
 
 
 def build_text() -> str:
@@ -210,59 +210,3 @@ L’équipe Jamconnexion
 ---
 Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à {CONTACT_EMAIL}.
 """
-
-
-async def send_venue_welcome(db, user_id: str, assets_base: Optional[str] = None) -> str:
-    """Réserve l'envoi de façon atomique (anti-doublon), envoie, puis enregistre le résultat."""
-    now = datetime.now(timezone.utc)
-    user = await db.users.find_one_and_update(
-        {
-            "id": user_id, "role": "venue", "email_verified": True,
-            "venue_welcome_eligible": True,
-            "venue_welcome_status": {"$nin": ["sent", "sending"]},
-            "$or": [{"venue_welcome_attempts": {"$exists": False}}, {"venue_welcome_attempts": {"$lt": MAX_ATTEMPTS}}],
-        },
-        {"$set": {"venue_welcome_status": "sending", "venue_welcome_sending_at": now.isoformat()},
-         "$inc": {"venue_welcome_attempts": 1}},
-        projection={"_id": 0, "id": 1, "email": 1, "venue_welcome_attempts": 1},
-        return_document=True,
-    )
-    if not user:
-        return "skipped"
-    ok = False
-    try:
-        ok = await send_email(
-            to_email=user["email"],
-            subject=SUBJECT,
-            html_content=build_html(assets_base or ASSETS_BASE),
-            text=build_text(),
-            from_email=f"Jam Connexion <{SENDER_EMAIL}>",
-            idempotency_key=f"venue-welcome-{user_id}",
-        )
-    except Exception as e:
-        logger.error(f"Venue welcome email error for {user_id}: {e}")
-    status = "sent" if ok else "failed"
-    update = {"venue_welcome_status": status}
-    if ok:
-        update["venue_welcome_sent_at"] = datetime.now(timezone.utc).isoformat()
-    await db.users.update_one({"id": user_id}, {"$set": update})
-    logger.info(f"Venue welcome email {status} for {user_id} (attempt {user.get('venue_welcome_attempts')})")
-    return status
-
-
-async def retry_venue_welcomes(db) -> int:
-    """Nouvelles tentatives (échecs ou envois interrompus) — appelé par la tâche horaire."""
-    stale = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
-    await db.users.update_many(
-        {"venue_welcome_status": "sending", "venue_welcome_sending_at": {"$lt": stale}},
-        {"$set": {"venue_welcome_status": "failed"}},
-    )
-    count = 0
-    async for u in db.users.find(
-        {"role": "venue", "email_verified": True, "venue_welcome_eligible": True,
-         "venue_welcome_status": {"$nin": ["sent", "sending"]}},
-        {"_id": 0, "id": 1},
-    ).limit(50):
-        if await send_venue_welcome(db, u["id"]) == "sent":
-            count += 1
-    return count

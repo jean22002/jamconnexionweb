@@ -778,3 +778,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Champs users : venue_welcome_eligible, venue_welcome_status (sending|sent|failed), venue_welcome_attempts, venue_welcome_sending_at, venue_welcome_sent_at.
 - send_email : nouveaux paramètres optionnels text, idempotency_key (autres emails inchangés).
 - 12/12 : logo d'en-tête remplacé par le visuel officiel fourni (logo + « Jam Connexion / Plateforme Live Music »), recadré 600×662, fond #0a0a0f.
+
+## Build 268 — Emails de bienvenue artistes & mélomanes (12/12/2026) ✅ preview — NE PAS DÉPLOYER avant validation
+- utils/welcome_emails.py : modèles musicien (« Votre prochaine scène vous attend ! ») et mélomane (« Vivez la musique live autrement ! »), même gabarit que l'établissement (_wrap extrait de venue_welcome.py, HTML/texte établissement vérifiés identiques par hash), sans bandeau/Drive/photomontage/vidéos.
+- Registre TEMPLATES rôle→modèle ; champs Mongo `<role>_welcome_eligible|status|attempts|sending_at|sent_at` (venue_* inchangés) ; send_welcome(db, user_id, role) + retry_welcomes(db) (tâche horaire purge-unverified).
+- auth.py : flag posé à l'inscription pour venue/musician/melomane (nouveaux comptes uniquement) ; _schedule_welcome après verify-email / reset-password.

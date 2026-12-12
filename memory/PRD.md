@@ -790,3 +790,11 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Affichage selon rôle (musicien : PRO seul ; établissement : offre établissement seule ; visiteur : tout) ; « Connexion » et carte gratuite masqués si connecté.
 - Essais : musicien 2/3 mois sans « 200 premiers » ; établissement lu depuis /api/stats/promo (current_offer_months[_yearly]).
 - Avantages PRO = PRO_FEATURES (8, exporté depuis ProSubscriptionCard.jsx).
+
+## Build 270 — Retour Stripe musicien PRO (12/12/2026) ✅ preview
+- Incident prod : paiement PRO réel (Apple Pay) OK côté Stripe mais webhooks en échec (pending_webhooks=1) → compte resté gratuit. Compte jeanvillasclaras corrigé à la main (trialing, fin essai 10/02/2027) + session doublon expirée. RCA webhook demandée au deployer.
+- POST /api/musicians/me/subscription/confirm {session_id} : vérifie la session Stripe (user_id metadata) → active PRO sans attendre le webhook (403 si session d'un autre compte).
+- GET /musicians/me/subscription-status : rattrapage auto si client Stripe sans PRO mais abonnement trialing/active.
+- subscribe-pro : refuse aussi si déjà en essai ; accepte return_url (jamconnexion:// ou https://(www.)jamconnexion.com) pour revenir dans l'app.
+- MusicianDashboard : appelle confirm au retour ?subscription=success.
+- Échecs de connexion web : audit_logs = invalid_password ×5 (mot de passe différent de celui de l'inscription mobile) → vérifier côté app que le mot de passe est envoyé tel quel.

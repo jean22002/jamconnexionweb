@@ -1836,6 +1836,37 @@ async def get_temporary_location_status(request: Request, current_user: dict = D
 # MUSICIEN PRO SUBSCRIPTION
 # ============================================================================
 
+@router.post("/musicians/me/subscription/confirm")
+async def confirm_pro_subscription(request: Request, current_user: dict = Depends(get_current_user)):
+    """Build 270 — au retour de Stripe, active le PRO tout de suite sans attendre le webhook."""
+    if current_user["role"] != "musician":
+        raise HTTPException(status_code=403, detail="Only musicians can confirm PRO")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    session_id = (body or {}).get("session_id") or ""
+    if not session_id.startswith("cs_"):
+        raise HTTPException(status_code=400, detail="session_id invalide")
+    import stripe
+    from utils.stripe_config import get_stripe_key
+    from routes.webhooks import _sync_musician_pro
+    stripe.api_key = get_stripe_key()
+    try:
+        session = stripe.checkout.Session.retrieve(session_id, expand=["subscription"])
+    except Exception as e:
+        logger.warning(f"PRO confirm: session lookup failed {session_id}: {e}")
+        raise HTTPException(status_code=404, detail="Session de paiement introuvable")
+    if (session.get("metadata") or {}).get("user_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Cette session de paiement ne correspond pas à votre compte")
+    if session.get("status") != "complete" or not session.get("subscription"):
+        return {"is_pro": False, "status": session.get("status")}
+    subscription = session["subscription"]
+    await _sync_musician_pro(current_user["id"], subscription)
+    return {"is_pro": subscription.status in ("trialing", "active"), "status": subscription.status}
+
+
+
 @router.post("/musicians/me/subscribe-pro")
 async def create_pro_subscription(request: Request, current_user: dict = Depends(get_current_user)):
     """
@@ -1854,8 +1885,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         raise HTTPException(status_code=404, detail="Musician profile not found")
     
     # Check if already PRO
-    if musician.get("subscription_tier") == "pro" and musician.get("subscription_status") == "active":
-        raise HTTPException(status_code=400, detail="Already subscribed to PRO")
+    if musician.get("subscription_tier") == "pro" and musician.get("subscription_status") in ("active", "trialing"):
+        raise HTTPException(status_code=400, detail="Vous êtes déjà abonné à Musicien PRO")
     
     import stripe
     from utils.stripe_config import get_stripe_key
@@ -1895,6 +1926,15 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         yearly = billing_cycle == "yearly"
 
         frontend_url = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
+        # Build 270 — l'app mobile peut demander un retour vers elle-même (lien profond) après le paiement
+        return_url = (body or {}).get("return_url") or ""
+        if return_url.startswith(("jamconnexion://", "https://jamconnexion.com", "https://www.jamconnexion.com")):
+            sep = "&" if "?" in return_url else "?"
+            success_url = f"{return_url}{sep}subscription=success&session_id={{CHECKOUT_SESSION_ID}}"
+            cancel_url = f"{return_url}{sep}subscription=canceled"
+        else:
+            success_url = f'{frontend_url}/musician?subscription=success&session_id={{CHECKOUT_SESSION_ID}}'
+            cancel_url = f'{frontend_url}/musician?subscription=canceled'
 
         checkout_session = stripe.checkout.Session.create(
             customer=stripe_customer_id,
@@ -1909,8 +1949,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
                     'user_id': current_user["id"]
                 }
             },
-            success_url=f'{frontend_url}/musician?subscription=success&session_id={{CHECKOUT_SESSION_ID}}',
-            cancel_url=f'{frontend_url}/musician?subscription=canceled',
+            success_url=success_url,
+            cancel_url=cancel_url,
             metadata={
                 "user_id": current_user["id"],
                 "musician_id": musician["id"],
@@ -1942,6 +1982,21 @@ async def get_subscription_status(request: Request, current_user: dict = Depends
     musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not musician:
         raise HTTPException(status_code=404, detail="Musician profile not found")
+
+    # Build 270 — rattrapage si le webhook Stripe n'est pas (encore) arrivé : un client Stripe sans PRO est vérifié auprès de Stripe
+    if musician.get("stripe_customer_id") and musician.get("subscription_tier") != "pro":
+        try:
+            import stripe
+            from utils.stripe_config import get_stripe_key
+            from routes.webhooks import _sync_musician_pro
+            stripe.api_key = get_stripe_key()
+            subs = stripe.Subscription.list(customer=musician["stripe_customer_id"], status="all", limit=5)["data"]
+            live = next((s for s in subs if s["status"] in ("trialing", "active")), None)
+            if live:
+                await _sync_musician_pro(current_user["id"], live)
+                musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
+        except Exception as e:
+            logger.warning(f"PRO self-heal check failed for {current_user['id']}: {e}")
     
     # Check if in trial period
     subscription_started = musician.get("subscription_started")

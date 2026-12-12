@@ -757,9 +757,11 @@ export default function MusicianDashboard() {
     const sessionId = params.get('session_id');
     
     if (subscriptionStatus === 'success' && sessionId) {
-      toast.success('🎉 Bienvenue dans Musicien PRO ! Vous avez 2 mois gratuits.');
-      fetchSubscriptionStatus(); // Refresh subscription data
-      fetchProfile(); // Refresh profile
+      toast.success('🎉 Bienvenue dans Musicien PRO ! Votre essai gratuit commence.');
+      // Build 270 — active le PRO immédiatement sans attendre le webhook Stripe
+      axios.post(`${API}/musicians/me/subscription/confirm`, { session_id: sessionId }, { headers: { Authorization: `Bearer ${token}` } })
+        .catch(() => {})
+        .finally(() => { fetchSubscriptionStatus(); fetchProfile(); });
       
       // Clean URL
       window.history.replaceState({}, document.title, window.location.pathname);

@@ -31,10 +31,19 @@ stripe.api_key = get_stripe_key()
 async def create_checkout(data: CheckoutRequest, request: Request, current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "venue":
         raise HTTPException(status_code=403, detail="Only venue accounts can subscribe")
+    if current_user.get("has_active_subscription") and current_user.get("stripe_subscription_id"):
+        raise HTTPException(status_code=400, detail="Votre établissement a déjà un abonnement actif")
     
     try:
-        success_url = f"{data.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
-        cancel_url = f"{data.origin_url}/payment/cancel"
+        # Build 270 — retour autorisé uniquement vers le site, la preview ou l'app (évite toute redirection externe)
+        origin = (data.origin_url or "").rstrip("/")
+        allowed = ("jamconnexion://", "https://jamconnexion.com", "https://www.jamconnexion.com",
+                   "https://musicvenue-update.emergent.host", os.environ.get("FRONTEND_URL") or "https://jamconnexion.com",
+                   request.headers.get("origin") or "https://jamconnexion.com")
+        if not origin.startswith(allowed):
+            origin = "https://jamconnexion.com"
+        success_url = f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin}/payment/cancel"
         
         # ✨ Compter les venues PRO actuelles pour déterminer la durée du trial
         # 200 premiers : 180 jours (6 mois) — au-delà : 90 jours (3 mois)
@@ -102,7 +111,13 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
 async def get_payment_status(session_id: str, request: Request, current_user: dict = Depends(get_current_user)):
     try:
         # Retrieve session from Stripe
-        session = stripe.checkout.Session.retrieve(session_id)
+        session = stripe.checkout.Session.retrieve(session_id, expand=["subscription"])
+        if (session.get("metadata") or {}).get("user_id") != current_user["id"]:
+            raise HTTPException(status_code=403, detail="Cette session de paiement ne correspond pas à votre compte")
+        # Build 270 — active l'abonnement tout de suite, sans attendre le webhook Stripe
+        if session.status == "complete" and session.get("subscription") and current_user["role"] == "venue":
+            from routes.webhooks import _sync_venue_sub
+            await _sync_venue_sub(current_user["id"], session["subscription"])
         
         # Get transaction from database
         transaction = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
@@ -132,9 +147,12 @@ async def get_payment_status(session_id: str, request: Request, current_user: di
             "status": session.status,
             "payment_status": session.payment_status,
             "amount_total": session.amount_total,
-            "currency": session.currency
+            "currency": session.currency,
+            "subscription_status": session["subscription"].status if session.get("subscription") else None,
         }
     
+    except HTTPException:
+        raise
     except stripe.error.StripeError as e:
         logger.error(f"Stripe error: {str(e)}")
         raise HTTPException(status_code=400, detail="Erreur lors de la récupération du statut du paiement")
@@ -266,6 +284,9 @@ async def simulate_successful_payment(current_user: dict = Depends(get_current_u
     Endpoint temporaire pour simuler un paiement réussi et activer l'abonnement
     À UTILISER UNIQUEMENT POUR LES TESTS QUAND LE WEBHOOK NE FONCTIONNE PAS
     """
+    # Build 270 — faille : tout compte pouvait s'offrir un abonnement ; réservé à l'admin
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé à l'administrateur")
     try:
         # Calculer la date de fin d'abonnement (1 mois à partir de maintenant)
         from dateutil.relativedelta import relativedelta

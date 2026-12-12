@@ -5,7 +5,7 @@ Venues router - Handles venue profiles and subscriptions
 from fastapi import APIRouter, HTTPException, Depends, Header, UploadFile, File, Query, Request
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import jwt
 import os
 import logging
@@ -192,6 +192,29 @@ async def get_my_venue(request: Request, current_user: dict = Depends(get_curren
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     subscribers_count = await db.venue_subscriptions.count_documents({"venue_id": venue["id"]})
+
+    # Build 270 — rattrapage si le webhook Stripe n'est pas (encore) arrivé après un paiement récent
+    if current_user["role"] == "venue" and not current_user.get("has_active_subscription"):
+        since = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+        tx = await db.payment_transactions.find_one(
+            {"user_id": current_user["id"], "status": "initiated", "created_at": {"$gte": since}},
+            {"_id": 0, "session_id": 1}, sort=[("created_at", -1)])
+        if tx:
+            try:
+                import stripe
+                from utils.stripe_config import get_stripe_key
+                from routes.webhooks import _sync_venue_sub
+                stripe.api_key = get_stripe_key()
+                cs = stripe.checkout.Session.retrieve(tx["session_id"], expand=["subscription"])
+                if cs.status == "complete" and cs.get("subscription"):
+                    await _sync_venue_sub(current_user["id"], cs["subscription"])
+                    await db.payment_transactions.update_one({"session_id": tx["session_id"]}, {"$set": {"status": "completed"}})
+                    current_user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0})
+                    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
+                elif cs.status == "expired":
+                    await db.payment_transactions.update_one({"session_id": tx["session_id"]}, {"$set": {"status": "expired"}})
+            except Exception as e:
+                logger.warning(f"Venue self-heal check failed for {current_user['id']}: {e}")
     
     # Calculate trial days left and check access
     trial_days_left = None
@@ -204,7 +227,6 @@ async def get_my_venue(request: Request, current_user: dict = Depends(get_curren
         # Abonnement actif : accès OK
         subscription_status = "active"
     elif subscription_status == "trial" and trial_end:
-        from datetime import timedelta
         trial_end_date = datetime.fromisoformat(trial_end)
         now = datetime.now(timezone.utc)
         days_left = (trial_end_date - now).days

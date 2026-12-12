@@ -1,19 +1,23 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
 import { Button } from "../components/ui/button";
 import { Music, Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function PaymentSuccess() {
   const navigate = useNavigate();
-  const { user, refreshUser } = useAuth();
+  const { user, token, refreshUser } = useAuth();
 
   useEffect(() => {
-    // Rafraîchir les données utilisateur au cas où l'abonnement a été mis à jour
-    if (refreshUser) {
-      refreshUser();
-    }
-  }, [refreshUser]);
+    // Build 270 — confirme le paiement auprès du serveur (active l'abonnement sans attendre le webhook)
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
+    const confirm = sessionId && token
+      ? axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/payments/status/${sessionId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
+      : Promise.resolve();
+    confirm.finally(() => refreshUser && refreshUser());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -53,11 +57,11 @@ export default function PaymentSuccess() {
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-green-400">
                 <Check className="w-5 h-5" />
-                <span className="font-semibold">Abonnement mensuel activé</span>
+                <span className="font-semibold">Abonnement activé</span>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Check className="w-5 h-5" />
-                <span>Renouvellement automatique chaque mois</span>
+                <span>Aucun prélèvement pendant l&apos;essai gratuit</span>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Check className="w-5 h-5" />

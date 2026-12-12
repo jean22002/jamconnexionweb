@@ -798,3 +798,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - subscribe-pro : refuse aussi si déjà en essai ; accepte return_url (jamconnexion:// ou https://(www.)jamconnexion.com) pour revenir dans l'app.
 - MusicianDashboard : appelle confirm au retour ?subscription=success.
 - Échecs de connexion web : audit_logs = invalid_password ×5 (mot de passe différent de celui de l'inscription mobile) → vérifier côté app que le mot de passe est envoyé tel quel.
+- Build 270 (établissement) : checkout refuse si abonnement actif, origin_url limité (jamconnexion.com/www/emergent.host/app jamconnexion://, sinon jamconnexion.com) ; GET /payments/status/{id} vérifie la propriété (403) et synchronise l'abonnement (_sync_venue_sub) ; GET /venues/me rattrape une transaction « initiated » < 48 h ; PaymentSuccess appelle /payments/status ; FAILLE corrigée : /payments/simulate-successful-payment réservé admin (403).
+- RCA deployer : webhook prod 400 « No signatures found » → STRIPE_WEBHOOK_SECRET live ne correspond pas au secret de l'endpoint Stripe actuel (recréé après le 10/12 08:50). Login : 1 seul compte (index unique), mot de passe différent.
+- 12/12 20:25 : STRIPE_WEBHOOK_SECRET remplacé par une vraie clé whsec_ (test+live) ; preview : événement signé 200, signature fausse 400. Prod effective après Deploy, puis renvoyer les 4 événements en échec depuis Stripe.

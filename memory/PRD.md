@@ -777,3 +777,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Anti-doublon : réservation atomique find_one_and_update (status sending/sent), clé d'idempotence Resend `venue-welcome-<user_id>`, max 5 tentatives ; reprise des échecs/envois bloqués (>30 min) dans la tâche horaire purge-unverified.
 - Champs users : venue_welcome_eligible, venue_welcome_status (sending|sent|failed), venue_welcome_attempts, venue_welcome_sending_at, venue_welcome_sent_at.
 - send_email : nouveaux paramètres optionnels text, idempotency_key (autres emails inchangés).
+- 12/12 : logo d'en-tête remplacé par le visuel officiel fourni (logo + « Jam Connexion / Plateforme Live Music »), recadré 600×662, fond #0a0a0f.

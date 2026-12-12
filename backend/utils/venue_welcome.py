@@ -123,10 +123,8 @@ def build_html(assets_base: str) -> str:
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#efeaf5;">
 <tr><td align="center" style="padding:24px 10px;">
 <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" bgcolor="{DARK}" style="background:{DARK};padding:28px 20px 22px;border-bottom:4px solid {PINK};">
-<a href="{SITE_URL}" target="_blank" style="text-decoration:none;"><img src="{logo}" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 10px;border:0;border-radius:50%;"></a>
-<div style="font-size:26px;font-weight:800;color:#ffffff;letter-spacing:.5px;">Jam <span style="color:{CYAN};">Connexion</span></div>
-<div style="font-size:12px;letter-spacing:3px;color:#d8c8f0;text-transform:uppercase;margin-top:4px;">Plateforme Live Music</div>
+<tr><td align="center" bgcolor="#0a0a0f" style="background:#0a0a0f;padding:8px 20px 0;border-bottom:4px solid {PINK};">
+<a href="{SITE_URL}" target="_blank" style="text-decoration:none;"><img src="{logo}" width="300" alt="Jam Connexion – Plateforme Live Music" style="display:block;margin:0 auto;width:300px;max-width:100%;height:auto;border:0;font-size:24px;font-weight:800;color:#ffffff;"></a>
 </td></tr>
 <tr><td class="pad" style="padding:34px 36px 26px;">{body}</td></tr>
 <tr><td style="padding:18px 36px 26px;background:#f7f4fb;border-top:1px solid #e7e0f0;">

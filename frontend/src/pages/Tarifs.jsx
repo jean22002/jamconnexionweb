@@ -1,12 +1,49 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { toast } from "sonner";
 import { Button } from "../components/ui/button";
-import { Check, ArrowLeft, Guitar, Mic } from "lucide-react";
+import { Check, ArrowLeft, Guitar, Mic, Loader2 } from "lucide-react";
 import PromoCounter from "../components/PromoCounter";
+import { PRO_FEATURES } from "../components/ProSubscriptionCard";
+import { useAuth } from "../context/AuthContext";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function Tarifs() {
   const navigate = useNavigate();
   const [billingCycle, setBillingCycle] = useState("monthly"); // "monthly" | "yearly"
+  const { user, token } = useAuth();
+  const [promo, setPromo] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(null);
+  // Build 269 — un musicien ne voit que ses offres, un établissement la sienne, un visiteur tout
+  const role = user?.role;
+  const showMusician = !user || role !== "venue";
+  const showVenue = !user || role !== "musician";
+  const yearly = billingCycle === "yearly";
+
+  useEffect(() => {
+    axios.get(`${API}/stats/promo`).then((r) => setPromo(r.data)).catch(() => {});
+  }, []);
+
+  const startCheckout = async (kind) => {
+    if (!user) return navigate(kind === "musician" ? "/musician-register" : "/venue-register");
+    if (role !== kind) return toast.error(kind === "musician" ? "Offre réservée aux comptes musicien" : "Offre réservée aux comptes établissement");
+    setCheckoutLoading(kind);
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const r = kind === "musician"
+        ? await axios.post(`${API}/musicians/me/subscribe-pro`, { billing_cycle: billingCycle }, { headers })
+        : await axios.post(`${API}/payments/checkout`, { origin_url: window.location.origin, billing_cycle: billingCycle }, { headers });
+      window.location.href = r.data.checkout_url || r.data.url;
+    } catch (err) {
+      const d = err.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.");
+      setCheckoutLoading(null);
+    }
+  };
+
+  const venueMonths = yearly ? promo?.current_offer_months_yearly : promo?.current_offer_months;
 
   const musicianFeatures = [
     "Accès illimité à la carte des établissements",
@@ -21,15 +58,7 @@ export default function Tarifs() {
     "Gestion de plusieurs groupes musicaux"
   ];
 
-  const musicianProFeatures = [
-    "Tout ce qui est inclus dans la version gratuite",
-    "⚡ Contact instantané avec les établissements",
-    "🎯 Priorité de candidature aux créneaux",
-    "⭐ Badge PRO visible sur votre profil",
-    "📊 Statistiques détaillées sur vos concerts et candidatures",
-    "🔔 Notifications push prioritaires",
-    "💌 Support prioritaire par email"
-  ];
+  const musicianProFeatures = PRO_FEATURES.map((f) => `${f.title.replace("🔎 ", "")} — ${f.text}`);
 
   const venueFeatures = [
     "Profil établissement complet (photos, description, équipements)",
@@ -67,13 +96,16 @@ export default function Tarifs() {
             <h1 className="font-heading font-bold text-2xl text-gradient">Jam Connexion</h1>
           </div>
 
-          <Button
-            onClick={() => navigate("/auth")}
-            variant="ghost"
-            className="text-primary hover:text-primary/80"
-          >
-            Connexion
-          </Button>
+          {user ? <span className="w-20" /> : (
+            <Button
+              onClick={() => navigate("/auth")}
+              variant="ghost"
+              className="text-primary hover:text-primary/80"
+              data-testid="tarifs-login-btn"
+            >
+              Connexion
+            </Button>
+          )}
         </div>
       </header>
 
@@ -126,10 +158,11 @@ export default function Tarifs() {
         </div>
 
         {/* Plans Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className={`grid gap-8 mx-auto ${!user ? "md:grid-cols-2 lg:grid-cols-3 max-w-6xl" : showMusician && showVenue ? "md:grid-cols-2 max-w-4xl" : "md:grid-cols-1 max-w-xl"}`} data-testid="tarifs-plans-grid">
           
-          {/* Plan Musicien */}
-          <div className="glassmorphism rounded-3xl p-8 hover:shadow-[0_0_40px_rgba(217,70,239,0.3)] transition-all">
+          {/* Plan Musicien gratuit — visiteurs uniquement */}
+          {!user && (
+          <div data-testid="tarifs-musician-free-card" className="glassmorphism rounded-3xl p-8 hover:shadow-[0_0_40px_rgba(217,70,239,0.3)] transition-all">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-16 h-16 rounded-2xl bg-cyan-500/20 flex items-center justify-center">
                 <Guitar className="w-8 h-8 text-cyan-400" />
@@ -163,11 +196,13 @@ export default function Tarifs() {
               Je suis un musicien
             </Button>
           </div>
+          )}
 
           {/* Plan Musicien PRO — Build 95.8 */}
+          {showMusician && (
           <div className="glassmorphism rounded-3xl p-8 hover:shadow-[0_0_40px_rgba(6,182,212,0.35)] transition-all border-2 border-cyan-500/40 relative" data-testid="tarifs-musician-pro-card">
             <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-500 px-5 py-1.5 rounded-full">
-              <span className="font-heading font-semibold text-xs text-white">🎁 2 mois gratuits</span>
+              <span className="font-heading font-semibold text-xs text-white">🎁 {yearly ? "3" : "2"} mois gratuits</span>
             </div>
 
             <div className="flex items-center gap-4 mb-6 mt-2">
@@ -201,7 +236,7 @@ export default function Tarifs() {
                     2 mois d&apos;essai gratuit
                   </p>
                   <p className="text-center text-xs text-muted-foreground">
-                    pour les 200 premiers musiciens • Annulable à tout moment
+                    Annulable à tout moment
                   </p>
                 </>
               ) : (
@@ -210,7 +245,7 @@ export default function Tarifs() {
                     🎁 3 mois d&apos;essai gratuits
                   </p>
                   <p className="text-center text-xs text-muted-foreground">
-                    2 mois + 1 mois bonus annuel • 200 premiers musiciens
+                    2 mois + 1 mois bonus annuel • Annulable à tout moment
                   </p>
                 </>
               )}
@@ -235,11 +270,12 @@ export default function Tarifs() {
             </ul>
 
             <Button
-              onClick={() => navigate(`/pricing?cycle=${billingCycle}`)}
+              onClick={() => startCheckout("musician")}
+              disabled={checkoutLoading === "musician"}
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full py-6 text-lg font-heading font-semibold"
               data-testid="tarifs-musician-pro-btn"
             >
-              {billingCycle === "monthly"
+              {checkoutLoading === "musician" ? <Loader2 className="w-5 h-5 animate-spin" /> : billingCycle === "monthly"
                 ? "Essayer 2 mois gratuitement"
                 : "Essayer 3 mois gratuitement"}
             </Button>
@@ -247,9 +283,11 @@ export default function Tarifs() {
               Aucun prélèvement pendant l&apos;essai
             </p>
           </div>
+          )}
 
           {/* Plan Établissement */}
-          <div className="glassmorphism rounded-3xl p-8 relative hover:shadow-[0_0_40px_rgba(217,70,239,0.4)] transition-all border-2 border-primary/40">
+          {showVenue && (
+          <div data-testid="tarifs-venue-card" className="glassmorphism rounded-3xl p-8 relative hover:shadow-[0_0_40px_rgba(217,70,239,0.4)] transition-all border-2 border-primary/40">
             {/* Badge Populaire */}
             <div className="absolute -top-4 right-8 bg-gradient-to-r from-primary to-secondary px-6 py-2 rounded-full">
               <span className="font-heading font-semibold text-sm">Populaire</span>
@@ -278,26 +316,17 @@ export default function Tarifs() {
               </div>
             </div>
 
-            {/* Essai gratuit — Build 95.14 : 6 mois mensuel / 7 mois annuel (6 + 1 bonus) */}
-            <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-2xl p-4 mb-6">
-              {billingCycle === "monthly" ? (
-                <>
-                  <p className="text-center text-cyan-400 font-semibold mb-1">
-                    6 mois gratuits
-                  </p>
-                  <p className="text-center text-xs text-muted-foreground">
-                    pour les 200 premiers établissements !
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-center text-cyan-400 font-semibold mb-1">
-                    🎁 7 mois d&apos;essai gratuits
-                  </p>
-                  <p className="text-center text-xs text-muted-foreground">
-                    6 mois + 1 mois bonus annuel • 200 premiers établissements
-                  </p>
-                </>
+            {/* Essai gratuit — Build 269 : durée lue depuis /api/stats/promo */}
+            <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-2xl p-4 mb-6" data-testid="tarifs-venue-trial">
+              <p className="text-center text-cyan-400 font-semibold mb-1">
+                {venueMonths ? `🎁 ${venueMonths} mois d'essai gratuits` : "🎁 Essai gratuit"}
+              </p>
+              {promo && (
+                <p className="text-center text-xs text-muted-foreground">
+                  {promo.is_promo_available
+                    ? `Offre de lancement pour les ${promo.promo_limit} premiers établissements${yearly ? " • 1 mois bonus annuel" : ""}`
+                    : `Annulable à tout moment${yearly ? " • 1 mois bonus annuel" : ""}`}
+                </p>
               )}
             </div>
 
@@ -321,12 +350,15 @@ export default function Tarifs() {
             </ul>
 
             <Button
-              onClick={() => navigate("/venue-register")}
+              onClick={() => startCheckout("venue")}
+              disabled={checkoutLoading === "venue"}
+              data-testid="tarifs-venue-btn"
               className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 text-lg font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
             >
-              Je suis un établissement
+              {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
             </Button>
           </div>
+          )}
 
         </div>
 

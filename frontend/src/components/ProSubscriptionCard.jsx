@@ -12,7 +12,7 @@ const CYCLES = {
   monthly: { label: "Mensuel", price: "4,99 €", per: "/mois", trial: "2 mois", note: "Sans engagement" },
   yearly: { label: "Annuel", price: "49,90 €", per: "/an", trial: "3 mois", note: "2 mois offerts sur l'année" },
 };
-const FEATURES = [
+export const PRO_FEATURES = [
   { icon: Search, title: "🔎 Trouver une scène", text: "Tous les créneaux ouverts des établissements, filtrés par région, style et type d'artiste" },
   { icon: Bell, title: "Alerte nouvelle scène", text: "Une notification dès qu'une scène correspond à tes critères" },
   { icon: Landmark, title: "Filtre GUSO", text: "Repère en un coup d'œil les établissements qui paient au GUSO" },
@@ -72,7 +72,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
           <p className="text-muted-foreground mb-6">Tout ce que tu débloques pour trouver plus de dates :</p>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8" data-testid="pro-offer-features">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
+            {PRO_FEATURES.map(({ icon: Icon, title, text }) => (
               <div key={title} className="flex items-start gap-3 p-3 rounded-xl bg-black/20 border border-white/5">
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0"><Icon className="w-4 h-4 text-primary" /></div>
                 <div><p className="font-semibold text-sm">{title}</p><p className="text-xs text-muted-foreground">{text}</p></div>

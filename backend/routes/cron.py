@@ -210,5 +210,10 @@ async def cron_purge_unverified(request: Request, authorization: str | None = He
             await purge_unverified_accounts()
         except Exception as e:
             logger.error(f"Unverified purge failed: {e}")
+        try:
+            from utils.venue_welcome import retry_venue_welcomes
+            await retry_venue_welcomes(planning.db)
+        except Exception as e:
+            logger.error(f"Venue welcome retry failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}

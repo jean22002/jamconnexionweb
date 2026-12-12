@@ -770,3 +770,10 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## Build 266 — Accusé de réception contact (12/12/2026) ✅ (curl + logs Resend)
 - Après POST /api/contact réussi, email « Nous avons bien reçu votre message » envoyé à l'expéditeur (sujet + date, sans recopier le message pour éviter le relais de spam), reply_to = contactjamconnexion@gmail.com. Un échec d'accusé n'empêche pas l'envoi principal.
+
+## Build 267 — Email de bienvenue établissements (12/12/2026) ✅ preview — NE PAS DÉPLOYER avant validation utilisateur
+- utils/venue_welcome.py : modèle HTML (tableaux, responsive, logo + bandeau PNG hébergés frontend/public/email/ → https://jamconnexion.com/email/...), version texte, lien Drive kit, contact.
+- Déclenchement : verify-email (et reset-password qui valide l'email) → tâche en arrière-plan, uniquement role=venue avec `venue_welcome_eligible` (posé à l'inscription à partir de Build 267 → aucun envoi rétroactif).
+- Anti-doublon : réservation atomique find_one_and_update (status sending/sent), clé d'idempotence Resend `venue-welcome-<user_id>`, max 5 tentatives ; reprise des échecs/envois bloqués (>30 min) dans la tâche horaire purge-unverified.
+- Champs users : venue_welcome_eligible, venue_welcome_status (sending|sent|failed), venue_welcome_attempts, venue_welcome_sending_at, venue_welcome_sent_at.
+- send_email : nouveaux paramètres optionnels text, idempotency_key (autres emails inchangés).

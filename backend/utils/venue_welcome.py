@@ -1,0 +1,270 @@
+"""Build 267 — Email automatique de bienvenue des nouveaux établissements (une seule fois, après validation de l'email)."""
+import logging
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from utils.email import send_email, SENDER_EMAIL
+
+logger = logging.getLogger(__name__)
+
+SUBJECT = "Bienvenue sur Jamconnexion – Ensemble, faisons vibrer votre établissement !"
+DRIVE_URL = "https://drive.google.com/drive/folders/19_NwxSFrgd6eUBrmm2Gz9fv7wTxU7RQl"
+CONTACT_EMAIL = "contactjamconnexion@gmail.com"
+SITE_URL = "https://www.jamconnexion.com"
+ASSETS_BASE = "https://jamconnexion.com"  # visuels servis depuis frontend/public/email
+MAX_ATTEMPTS = 5
+
+PINK = "#e91e8c"
+VIOLET = "#a21caf"
+CYAN = "#06b6d4"
+DARK = "#0a0014"
+TEXT = "#1f1a2e"
+MUTED = "#5b5670"
+
+_BIO = ("🎤 Notre scène vous attend !<br>Musiciens, chanteurs, DJ, artistes solo, duos, trios, groupes et autres "
+        "formations musicales : retrouvez-nous sur Jamconnexion et postulez directement sur nos dates disponibles.<br>"
+        "Inscription gratuite sur jamconnexion.com.")
+
+
+def _h2(t: str) -> str:
+    return f'<h2 style="margin:32px 0 12px;font-size:19px;line-height:1.35;color:{VIOLET};font-weight:700;">{t}</h2>'
+
+
+def _p(t: str) -> str:
+    return f'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:{TEXT};">{t}</p>'
+
+
+def _ul(items) -> str:
+    li = "".join(f'<li style="margin:0 0 8px;">{i}</li>' for i in items)
+    return f'<ul style="margin:0 0 16px;padding-left:22px;font-size:15px;line-height:1.6;color:{TEXT};">{li}</ul>'
+
+
+def _button(label: str, url: str) -> str:
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px auto;">'
+            f'<tr><td align="center" bgcolor="{PINK}" style="border-radius:999px;">'
+            f'<a href="{url}" target="_blank" class="btn" style="display:inline-block;padding:15px 30px;font-size:15px;'
+            f'font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;letter-spacing:.3px;">{label}</a>'
+            f'</td></tr></table>')
+
+
+def build_html(assets_base: str) -> str:
+    logo = f"{assets_base}/email/logo-jamconnexion.png"
+    banner = f"{assets_base}/email/bandeau-jamconnexion.png"
+    body = "".join([
+        _p("Bonjour et bienvenue sur Jamconnexion ! 🎶"),
+        _p("Votre inscription est désormais validée et nous sommes heureux de vous accueillir dans notre communauté dédiée à la musique live."),
+        _p("Jamconnexion a été conçu pour vous aider à découvrir de nouveaux talents, simplifier votre programmation musicale, gagner du temps et développer votre communauté."),
+        _h2("🚀 Simplifiez progressivement la gestion de vos candidatures musicales"),
+        _p("Vous recevez de nombreuses candidatures par email, Messenger, Instagram ou d’autres canaux de communication ?"),
+        _p("Jamconnexion vous permet de centraliser progressivement toutes ces demandes depuis un seul espace, pour faciliter vos échanges avec les artistes et organiser votre programmation musicale."),
+        _p("Pendant que notre communauté se développe, nous vous invitons à conserver vos canaux de recrutement habituels tout en encourageant les artistes à utiliser Jamconnexion."),
+        _p("À terme, vous pourrez centraliser l’ensemble de vos candidatures sur la plateforme et ainsi désengorger votre boîte mail."),
+        _h2("📢 Faites savoir que vous êtes sur Jamconnexion !"),
+        _p("Nous vous recommandons d’ajouter dès maintenant une mention dans la biographie de vos réseaux sociaux."),
+        _p("Voici un exemple prêt à copier :"),
+        f'<div style="margin:0 0 16px;padding:16px 18px;background:#f6f0fb;border-left:4px solid {CYAN};border-radius:10px;'
+        f'font-size:15px;line-height:1.65;color:{TEXT};">{_BIO}</div>',
+        _h2("📈 Développez votre communauté"),
+        _p("Pour profiter pleinement de Jamconnexion :"),
+        _ul([
+            "Complétez le profil de votre établissement.",
+            "Publiez vos dates disponibles et vos prochains événements musicaux.",
+            "Invitez les musiciens, DJ et autres artistes à rejoindre la plateforme.",
+            "Encouragez vos clients et vos followers à suivre votre établissement sur Jamconnexion.",
+            "Partagez votre programmation musicale sur vos réseaux sociaux.",
+            "Invitez les artistes qui se produisent chez vous à partager leurs événements auprès de leur propre communauté.",
+        ]),
+        _h2("🎁 Votre kit de communication gratuit"),
+        _p("Pour vous accompagner, nous mettons gratuitement à votre disposition des supports de communication :"),
+        _ul([
+            "Des affiches adaptées à différents univers musicaux.",
+            "Des visuels prêts à publier sur vos réseaux sociaux.",
+            "Un bandeau Jamconnexion au format PNG transparent, à superposer sur vos photos de profil.",
+        ]),
+        _button("👉 ACCÉDEZ À VOTRE KIT DE COMMUNICATION GRATUIT", DRIVE_URL),
+        _p("Choisissez et téléchargez librement les visuels qui correspondent à l’identité musicale de votre établissement."),
+        _h2("📸 Personnalisez votre photo de profil !"),
+        _p("Affichez votre appartenance à la communauté Jamconnexion en ajoutant notre bandeau promotionnel à votre photo de profil Facebook ou Instagram."),
+        f'<div style="margin:18px 0 20px;text-align:center;">'
+        f'<a href="{DRIVE_URL}" target="_blank" style="text-decoration:none;">'
+        f'<img src="{banner}" width="520" alt="Bandeau Jam Connexion – Plate-forme Live Music – Inscrit toi gratuitement – Joue ici • Vibre ici" '
+        f'style="display:block;margin:0 auto;width:100%;max-width:520px;height:auto;border:0;outline:none;font-size:15px;color:{VIOLET};font-weight:700;"></a></div>',
+        _p("Vous ne savez pas comment réaliser ce photomontage ?"),
+        _p("<strong>Notre équipe s’en occupe gratuitement pour vous !</strong>"),
+        _p("Envoyez-nous simplement votre photo de profil ou le logo de votre établissement à :"),
+        _p(f'<a href="mailto:{CONTACT_EMAIL}" style="color:{PINK};font-weight:700;text-decoration:none;">{CONTACT_EMAIL}</a>'),
+        _p("Nous réaliserons le photomontage et vous renverrons votre image personnalisée, prête à être utilisée sur vos réseaux sociaux."),
+        _h2("🤝 Construisons ensemble l’avenir de la musique live"),
+        _p("Jamconnexion est une communauté qui grandit grâce à vous, aux musiciens, aux DJ, aux artistes et aux passionnés de musique."),
+        _p("Chaque partage, chaque inscription et chaque nouveau follower contribue à développer les opportunités musicales pour tous."),
+        _p("Ensemble, construisons un réseau qui vous permettra progressivement de bénéficier de :"),
+        _ul(["Moins d’emails à gérer.", "Moins de temps perdu.", "Plus de visibilité.", "Plus de talents à découvrir.",
+             "Plus de rencontres musicales.", "Plus de musique live !"]),
+        _p("Merci de faire partie de cette aventure."),
+        f'<p style="margin:24px 0 4px;font-size:17px;font-weight:800;color:{PINK};">Jam Connexion</p>'
+        f'<p style="margin:0 0 2px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:{MUTED};">Plateforme Live Music</p>'
+        f'<p style="margin:0 0 18px;font-size:15px;font-weight:700;color:{CYAN};">Joue ici. Vibre ici.</p>',
+        _p("À très bientôt,<br><strong>L’équipe Jamconnexion</strong>"),
+        _p(f'🌐 <a href="{SITE_URL}" style="color:{VIOLET};text-decoration:none;">https://www.jamconnexion.com</a><br>'
+           f'📧 <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};text-decoration:none;">{CONTACT_EMAIL}</a>'),
+    ])
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>{SUBJECT}</title>
+<style>
+@media only screen and (max-width:620px){{
+  .container{{width:100% !important;border-radius:0 !important;}}
+  .pad{{padding:24px 18px !important;}}
+  .btn{{padding:14px 18px !important;font-size:14px !important;}}
+}}
+</style></head>
+<body style="margin:0;padding:0;background:#efeaf5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Votre inscription est validée : votre kit de communication gratuit vous attend.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#efeaf5;">
+<tr><td align="center" style="padding:24px 10px;">
+<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+<tr><td align="center" bgcolor="{DARK}" style="background:{DARK};padding:28px 20px 22px;border-bottom:4px solid {PINK};">
+<a href="{SITE_URL}" target="_blank" style="text-decoration:none;"><img src="{logo}" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 10px;border:0;border-radius:50%;"></a>
+<div style="font-size:26px;font-weight:800;color:#ffffff;letter-spacing:.5px;">Jam <span style="color:{CYAN};">Connexion</span></div>
+<div style="font-size:12px;letter-spacing:3px;color:#d8c8f0;text-transform:uppercase;margin-top:4px;">Plateforme Live Music</div>
+</td></tr>
+<tr><td class="pad" style="padding:34px 36px 26px;">{body}</td></tr>
+<tr><td style="padding:18px 36px 26px;background:#f7f4fb;border-top:1px solid #e7e0f0;">
+<p style="margin:0;font-size:12px;line-height:1.6;color:{MUTED};">Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};">{CONTACT_EMAIL}</a>.</p>
+</td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def build_text() -> str:
+    return f"""{SUBJECT}
+
+Bonjour et bienvenue sur Jamconnexion ! 🎶
+
+Votre inscription est désormais validée et nous sommes heureux de vous accueillir dans notre communauté dédiée à la musique live.
+
+Jamconnexion a été conçu pour vous aider à découvrir de nouveaux talents, simplifier votre programmation musicale, gagner du temps et développer votre communauté.
+
+🚀 SIMPLIFIEZ PROGRESSIVEMENT LA GESTION DE VOS CANDIDATURES MUSICALES
+Vous recevez de nombreuses candidatures par email, Messenger, Instagram ou d’autres canaux de communication ?
+Jamconnexion vous permet de centraliser progressivement toutes ces demandes depuis un seul espace, pour faciliter vos échanges avec les artistes et organiser votre programmation musicale.
+Pendant que notre communauté se développe, nous vous invitons à conserver vos canaux de recrutement habituels tout en encourageant les artistes à utiliser Jamconnexion.
+À terme, vous pourrez centraliser l’ensemble de vos candidatures sur la plateforme et ainsi désengorger votre boîte mail.
+
+📢 FAITES SAVOIR QUE VOUS ÊTES SUR JAMCONNEXION !
+Nous vous recommandons d’ajouter dès maintenant une mention dans la biographie de vos réseaux sociaux.
+Voici un exemple prêt à copier :
+🎤 Notre scène vous attend !
+Musiciens, chanteurs, DJ, artistes solo, duos, trios, groupes et autres formations musicales : retrouvez-nous sur Jamconnexion et postulez directement sur nos dates disponibles.
+Inscription gratuite sur jamconnexion.com.
+
+📈 DÉVELOPPEZ VOTRE COMMUNAUTÉ
+Pour profiter pleinement de Jamconnexion :
+- Complétez le profil de votre établissement.
+- Publiez vos dates disponibles et vos prochains événements musicaux.
+- Invitez les musiciens, DJ et autres artistes à rejoindre la plateforme.
+- Encouragez vos clients et vos followers à suivre votre établissement sur Jamconnexion.
+- Partagez votre programmation musicale sur vos réseaux sociaux.
+- Invitez les artistes qui se produisent chez vous à partager leurs événements auprès de leur propre communauté.
+
+🎁 VOTRE KIT DE COMMUNICATION GRATUIT
+Pour vous accompagner, nous mettons gratuitement à votre disposition des supports de communication :
+- Des affiches adaptées à différents univers musicaux.
+- Des visuels prêts à publier sur vos réseaux sociaux.
+- Un bandeau Jamconnexion au format PNG transparent, à superposer sur vos photos de profil.
+
+👉 ACCÉDEZ À VOTRE KIT DE COMMUNICATION GRATUIT :
+{DRIVE_URL}
+
+Choisissez et téléchargez librement les visuels qui correspondent à l’identité musicale de votre établissement.
+
+📸 PERSONNALISEZ VOTRE PHOTO DE PROFIL !
+Affichez votre appartenance à la communauté Jamconnexion en ajoutant notre bandeau promotionnel à votre photo de profil Facebook ou Instagram.
+(Bandeau disponible dans le kit : {DRIVE_URL})
+
+Vous ne savez pas comment réaliser ce photomontage ?
+Notre équipe s’en occupe gratuitement pour vous !
+Envoyez-nous simplement votre photo de profil ou le logo de votre établissement à :
+{CONTACT_EMAIL}
+Nous réaliserons le photomontage et vous renverrons votre image personnalisée, prête à être utilisée sur vos réseaux sociaux.
+
+🤝 CONSTRUISONS ENSEMBLE L’AVENIR DE LA MUSIQUE LIVE
+Jamconnexion est une communauté qui grandit grâce à vous, aux musiciens, aux DJ, aux artistes et aux passionnés de musique.
+Chaque partage, chaque inscription et chaque nouveau follower contribue à développer les opportunités musicales pour tous.
+Ensemble, construisons un réseau qui vous permettra progressivement de bénéficier de :
+- Moins d’emails à gérer.
+- Moins de temps perdu.
+- Plus de visibilité.
+- Plus de talents à découvrir.
+- Plus de rencontres musicales.
+- Plus de musique live !
+
+Merci de faire partie de cette aventure.
+
+Jam Connexion
+Plateforme Live Music
+Joue ici. Vibre ici.
+
+À très bientôt,
+L’équipe Jamconnexion
+🌐 {SITE_URL}
+📧 {CONTACT_EMAIL}
+
+---
+Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à {CONTACT_EMAIL}.
+"""
+
+
+async def send_venue_welcome(db, user_id: str, assets_base: Optional[str] = None) -> str:
+    """Réserve l'envoi de façon atomique (anti-doublon), envoie, puis enregistre le résultat."""
+    now = datetime.now(timezone.utc)
+    user = await db.users.find_one_and_update(
+        {
+            "id": user_id, "role": "venue", "email_verified": True,
+            "venue_welcome_eligible": True,
+            "venue_welcome_status": {"$nin": ["sent", "sending"]},
+            "$or": [{"venue_welcome_attempts": {"$exists": False}}, {"venue_welcome_attempts": {"$lt": MAX_ATTEMPTS}}],
+        },
+        {"$set": {"venue_welcome_status": "sending", "venue_welcome_sending_at": now.isoformat()},
+         "$inc": {"venue_welcome_attempts": 1}},
+        projection={"_id": 0, "id": 1, "email": 1, "venue_welcome_attempts": 1},
+        return_document=True,
+    )
+    if not user:
+        return "skipped"
+    ok = False
+    try:
+        ok = await send_email(
+            to_email=user["email"],
+            subject=SUBJECT,
+            html_content=build_html(assets_base or ASSETS_BASE),
+            text=build_text(),
+            from_email=f"Jam Connexion <{SENDER_EMAIL}>",
+            idempotency_key=f"venue-welcome-{user_id}",
+        )
+    except Exception as e:
+        logger.error(f"Venue welcome email error for {user_id}: {e}")
+    status = "sent" if ok else "failed"
+    update = {"venue_welcome_status": status}
+    if ok:
+        update["venue_welcome_sent_at"] = datetime.now(timezone.utc).isoformat()
+    await db.users.update_one({"id": user_id}, {"$set": update})
+    logger.info(f"Venue welcome email {status} for {user_id} (attempt {user.get('venue_welcome_attempts')})")
+    return status
+
+
+async def retry_venue_welcomes(db) -> int:
+    """Nouvelles tentatives (échecs ou envois interrompus) — appelé par la tâche horaire."""
+    stale = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
+    await db.users.update_many(
+        {"venue_welcome_status": "sending", "venue_welcome_sending_at": {"$lt": stale}},
+        {"$set": {"venue_welcome_status": "failed"}},
+    )
+    count = 0
+    async for u in db.users.find(
+        {"role": "venue", "email_verified": True, "venue_welcome_eligible": True,
+         "venue_welcome_status": {"$nin": ["sent", "sending"]}},
+        {"_id": 0, "id": 1},
+    ).limit(50):
+        if await send_venue_welcome(db, u["id"]) == "sent":
+            count += 1
+    return count

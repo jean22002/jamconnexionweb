@@ -16,7 +16,9 @@ async def send_email(
     subject: str,
     html_content: str,
     from_email: Optional[str] = None,
-    reply_to: Optional[str] = None
+    reply_to: Optional[str] = None,
+    text: Optional[str] = None,
+    idempotency_key: Optional[str] = None
 ) -> bool:
     """
     Send an email using Resend API (async wrapper for sync SDK)
@@ -42,10 +44,13 @@ async def send_email(
     }
     if reply_to:
         params["reply_to"] = reply_to
+    if text:
+        params["text"] = text
+    options = {"idempotency_key": idempotency_key} if idempotency_key else None
     
     try:
         # Run sync SDK in thread to keep FastAPI non-blocking
-        email = await asyncio.to_thread(resend.Emails.send, params)
+        email = await asyncio.to_thread(resend.Emails.send, params, options)
         logger.info(f"Email sent successfully to {to_email}, ID: {email.get('id')}")
         return True
     except Exception as e:

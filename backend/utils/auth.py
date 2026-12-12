@@ -70,7 +70,11 @@ async def get_current_user(request: Request = None, authorization: str = Header(
         user = await db.users.find_one({"id": user_id}, {"_id": 0})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
+        if user.get("email_verified") is False:
+            raise HTTPException(status_code=403, detail="Veuillez vérifier votre email avant de vous connecter. Consultez votre boîte mail.")
         return user
+    except HTTPException:
+        raise
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except Exception:

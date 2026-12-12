@@ -48,6 +48,9 @@ const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const UserHistoryPage = lazy(() => import("./pages/UserHistoryPage"));
 const MyReportsPage = lazy(() => import("./pages/MyReportsPage"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const CheckEmail = lazy(() => import("./pages/CheckEmail"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const ModerationSettingsPage = lazy(() => import("./pages/ModerationSettingsPage"));
 
 // Loading fallback component
@@ -136,6 +139,9 @@ function App() {
             <Route path="/admin/moderation-settings" element={<ProtectedRoute allowedRole="admin"><ModerationSettingsPage /></ProtectedRoute>} />
             <Route path="/admin/user/:userId/history" element={<ProtectedRoute allowedRole="admin"><UserHistoryPage /></ProtectedRoute>} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/check-email" element={<CheckEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/cgu" element={<CGU />} />
             <Route path="/cgv" element={<CGV />} />
             <Route path="/cookies" element={<Cookies />} />

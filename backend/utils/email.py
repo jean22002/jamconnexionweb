@@ -621,3 +621,29 @@ async def send_account_activated_email(name: str, email: str) -> bool:
     except Exception as e:
         logger.error(f"Failed to send activation email to {email}: {str(e)}")
         return False
+
+
+async def send_password_reset_email(name: str, email: str, reset_token: str) -> bool:
+    """Build 263 — lien de réinitialisation du mot de passe (valable 1 h)."""
+    from html import escape
+    app_url = os.environ.get('APP_URL', 'https://jamconnexion.com')
+    link = f"{app_url}/reset-password?token={reset_token}"
+    html_content = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#0a0a0f;font-family:Arial,sans-serif;color:#fff;">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#15151f;border-radius:16px;padding:32px;">
+<tr><td>
+<h1 style="margin:0 0 16px;font-size:24px;color:#d946ef;">Jam Connexion</h1>
+<p style="font-size:16px;line-height:1.6;">Bonjour {escape(name or '')},</p>
+<p style="font-size:16px;line-height:1.6;">Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau :</p>
+<p style="text-align:center;margin:28px 0;"><a href="{link}" style="background:#d946ef;color:#fff;text-decoration:none;padding:14px 28px;border-radius:999px;font-weight:bold;display:inline-block;">Choisir un nouveau mot de passe</a></p>
+<p style="font-size:14px;line-height:1.6;color:#b3b3c2;">Ce lien est valable <strong>1 heure</strong> et ne fonctionne qu'une seule fois.</p>
+<p style="font-size:14px;line-height:1.6;color:#b3b3c2;">Vous pourrez ensuite modifier votre mot de passe à tout moment depuis <strong>Paramètres &rsaquo; Modifier mon mot de passe</strong>.</p>
+<p style="font-size:14px;line-height:1.6;color:#b3b3c2;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste inchangé.</p>
+</td></tr></table></td></tr></table></body></html>"""
+    return await send_email(
+        to_email=email,
+        subject="🔑 Réinitialisez votre mot de passe - Jam Connexion",
+        html_content=html_content,
+        from_email=f"Jam Connexion <{SENDER_EMAIL}>",
+    )

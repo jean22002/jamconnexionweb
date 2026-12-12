@@ -60,10 +60,14 @@ export default function Auth() {
           return;
         }
         const user = await register(formData.email, formData.password, formData.name, role);
-        toast.success("Compte créé avec succès!");
-        navigate(user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane");
+        toast.success("Compte créé ! Confirmez votre email pour l'activer.");
+        navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
       }
     } catch (error) {
+      if (mode === "login" && error.response?.status === 403) {
+        navigate(`/check-email?email=${encodeURIComponent(formData.email)}&from=login`);
+        return;
+      }
       toast.error(error.response?.data?.detail || "Une erreur est survenue");
     } finally {
       setLoading(false);
@@ -258,6 +262,13 @@ export default function Auth() {
                     required
                     data-testid="input-password"
                   />
+                  {mode === "login" && (
+                    <div className="text-right">
+                      <Link to="/forgot-password" className="text-sm text-primary hover:underline" data-testid="forgot-password-link">
+                        Mot de passe oublié ?
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 {mode === "register" && (

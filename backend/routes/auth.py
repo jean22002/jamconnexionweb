@@ -5,9 +5,14 @@ import os
 import uuid
 import logging
 
+import hashlib
+import re
+import secrets
+
 from models import UserRegister, UserLogin, UserResponse, TokenResponse, AdConsentUpdate
+from models.user import ForgotPasswordRequest, ResetPasswordRequest
 from utils import hash_password, verify_password, create_token, get_current_user
-from utils.email import send_welcome_email, send_verification_email, send_account_activated_email
+from utils.email import send_welcome_email, send_verification_email, send_account_activated_email, send_password_reset_email
 from middleware.rate_limit import limiter
 from routes.audit import log_action  # Import audit logging
 
@@ -68,7 +73,8 @@ async def register(request: Request, data: UserRegister):
         "verification_token": verification_token,
         "verification_token_expires": verification_expires,
         "verification_resend_count": 0,
-        "verification_last_resend": None
+        "verification_last_resend": None,
+        "auto_delete_if_unverified": True
     }
     
     await db.users.insert_one(user_doc)
@@ -140,8 +146,7 @@ async def register(request: Request, data: UserRegister):
         }
         await db.melomanes.insert_one(melomane_profile)
     
-    token = create_token(user_id, data.email, data.role)
-    
+    # Build 263 — aucun jeton tant que l'email n'est pas confirmé
     # Envoyer l'email de vérification (non-bloquant)
     try:
         await send_verification_email(data.name, data.email, verification_token)
@@ -150,7 +155,8 @@ async def register(request: Request, data: UserRegister):
         logger.error(f"Failed to send verification email to {data.email}: {str(e)}")
     
     return TokenResponse(
-        token=token,
+        token="",
+        email_verification_required=True,
         user=UserResponse(
             id=user_id, email=data.email, name=data.name, role=data.role,
             created_at=now, subscription_status=subscription_status, trial_end=trial_end
@@ -391,3 +397,54 @@ async def resend_verification(request: Request, email: str):
     
     return {"message": "Email de vérification renvoyé avec succès"}
 
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@router.post("/forgot-password")
+@limiter.limit("5/hour")
+async def forgot_password(request: Request, data: ForgotPasswordRequest):
+    """Build 263 — envoie un lien (1 h, usage unique) pour choisir un nouveau mot de passe."""
+    email = data.email.strip()
+    user = await db.users.find_one(
+        {"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}},
+        {"_id": 0, "id": 1, "email": 1, "name": 1},
+    )
+    if user:
+        token = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        await db.password_reset_tokens.delete_many({"user_id": user["id"]})
+        await db.password_reset_tokens.insert_one({
+            "user_id": user["id"],
+            "token_hash": _hash_reset_token(token),
+            "expires_at": (now + timedelta(hours=1)).isoformat(),
+            "used": False,
+            "created_at": now.isoformat(),
+        })
+        try:
+            await send_password_reset_email(user.get("name", ""), user["email"], token)
+        except Exception as e:
+            logger.error(f"Failed to send reset email: {e}")
+    return {"message": "Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé."}
+
+
+@router.post("/reset-password")
+@limiter.limit("10/hour")
+async def reset_password(request: Request, data: ResetPasswordRequest):
+    """Build 263 — remplace le mot de passe via le lien reçu par email."""
+    if len(data.password) < 6:
+        raise HTTPException(status_code=400, detail="Le mot de passe doit contenir au moins 6 caractères")
+    entry = await db.password_reset_tokens.find_one({"token_hash": _hash_reset_token(data.token), "used": False})
+    if not entry or entry["expires_at"] < datetime.now(timezone.utc).isoformat():
+        raise HTTPException(status_code=400, detail="Ce lien est invalide ou a expiré. Demandez un nouveau lien.")
+    # Le lien reçu par email prouve aussi la propriété de l'adresse
+    await db.users.update_one(
+        {"id": entry["user_id"]},
+        {"$set": {"password": hash_password(data.password), "email_verified": True,
+                  "verification_token": None, "verification_token_expires": None}},
+    )
+    await db.password_reset_tokens.update_one({"_id": entry["_id"]}, {"$set": {"used": True}})
+    await log_action(user_id=entry["user_id"], user_role="unknown", action="password_reset",
+                     resource_type="auth", request=request, status="success")
+    return {"message": "Votre mot de passe a été modifié. Vous pouvez vous connecter."}

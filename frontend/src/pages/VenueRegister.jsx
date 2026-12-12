@@ -64,8 +64,8 @@ export default function VenueRegister() {
     setLoading(true);
     try {
       const user = await register(formData.email, formData.password, formData.name, 'venue');
-      toast.success('Compte créé avec succès!');
-      navigate('/venue');
+      toast.success("Compte créé ! Confirmez votre email pour l'activer.");
+      navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Erreur lors de l\'inscription');
     } finally {

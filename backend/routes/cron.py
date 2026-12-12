@@ -169,3 +169,46 @@ async def cron_band_reminders(request: Request, authorization: str | None = Head
             logger.error(f"Band reminders failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
+
+
+async def purge_unverified_accounts() -> int:
+    """Build 263 — supprime les nouveaux comptes jamais confirmés après le délai de 48 h."""
+    db = planning.db
+    now = datetime.now(timezone.utc).isoformat()
+    deleted = 0
+    async for u in db.users.find(
+        {"email_verified": False, "auto_delete_if_unverified": True, "verification_token_expires": {"$lt": now}},
+        {"_id": 0, "id": 1, "email": 1},
+    ):
+        uid = u["id"]
+        for coll in ("musicians", "melomanes", "venues", "password_reset_tokens", "notifications"):
+            await db[coll].delete_many({"user_id": uid})
+        await db.bands.delete_many({"admin_id": uid, "band_type": "Solo"})
+        await db.users.delete_one({"id": uid, "email_verified": False})
+        deleted += 1
+    if deleted:
+        logger.info(f"Purged {deleted} unverified account(s)")
+    return deleted
+
+
+@router.post("/cron/purge-unverified")
+async def cron_purge_unverified(request: Request, authorization: str | None = Header(None)):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid body")
+    run_id = request.headers.get("x-webhook-id") or (body or {}).get("run_id")
+    if run_id:
+        res = await planning.db.cron_runs.update_one({"run_id": run_id}, {"$setOnInsert": {"run_id": run_id, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        if not res.upserted_id:
+            return {"status": "duplicate"}
+
+    async def _safe():
+        try:
+            await purge_unverified_accounts()
+        except Exception as e:
+            logger.error(f"Unverified purge failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}

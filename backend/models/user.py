@@ -36,3 +36,11 @@ class AdConsentUpdate(BaseModel):
 class TokenResponse(BaseModel):
     token: str
     user: UserResponse
+    email_verification_required: Optional[bool] = None
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    password: str

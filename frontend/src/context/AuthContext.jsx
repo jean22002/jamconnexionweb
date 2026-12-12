@@ -53,13 +53,8 @@ export const AuthProvider = ({ children }) => {
       `${API}/auth/register`, 
       { email, password, name, role }
     );
-    const { token, user: userData } = response.data;
-    
-    // Store token in localStorage
-    localStorage.setItem("token", token);
-    setToken(token);
-    setUser(userData);
-    return userData;
+    // Build 263 — pas de connexion avant confirmation de l'email
+    return { ...response.data.user, pendingVerification: true };
   };
 
   const logout = async () => {

@@ -1038,18 +1038,18 @@ async def get_my_venue_concerts(request: Request, current_user: dict = Depends(g
     
     concerts = await db.concerts.find({"venue_id": venue["id"]}, {"_id": 0}).sort("date", 1).to_list(100)
     
-    # Add participants count for each concert
-    result = []
+    # Build 260 — compteurs de participants en une seule requête
+    ids = [c["id"] for c in concerts if c.get("id")]
+    counts = {}
+    if ids:
+        async for row in db.event_participations.aggregate([
+            {"$match": {"event_id": {"$in": ids}, "event_type": "concert", "active": True}},
+            {"$group": {"_id": "$event_id", "n": {"$sum": 1}}},
+        ]):
+            counts[row["_id"]] = row["n"]
     for concert in concerts:
-        participants_count = await db.event_participations.count_documents({
-            "event_id": concert["id"],
-            "event_type": "concert",
-            "active": True
-        })
-        concert["participants_count"] = participants_count
-        result.append(concert)
-    
-    return result
+        concert["participants_count"] = counts.get(concert.get("id"), 0)
+    return concerts
 
 
 @router.get("/venues/me/karaoke")

@@ -66,6 +66,10 @@ class CacheHeadersMiddleware(BaseHTTPMiddleware):
             response.headers['Cache-Control'] = 'no-store'
             return response
         
+        # Build 260 — la route a déjà décidé (ex. /api/files : images publiques immuables, factures privées no-store)
+        if 'cache-control' in response.headers:
+            return response
+
         # Static assets: long-term cache
         if self._match_patterns(path, self.static_patterns):
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
@@ -87,7 +91,7 @@ class CacheHeadersMiddleware(BaseHTTPMiddleware):
             response.headers['Cache-Control'] = 'private, no-cache, must-revalidate'
         
         # Default for authenticated routes: no cache
-        elif 'Authorization' in request.headers or '/me' in path:
+        elif 'Authorization' in request.headers or '/me' in path or request.cookies.get('access_token'):
             response.headers['Cache-Control'] = 'private, no-cache, must-revalidate'
         
         # Default for all other GET requests: short cache

@@ -914,11 +914,19 @@ async def get_my_applications(request: Request, current_user: dict = Depends(get
     # Pré-charger les bands du musicien (embedded) pour résoudre band_type rapidement
     embedded_bands = {b.get("id"): b for b in (musician.get("bands") or []) if b.get("id")}
 
+    # Build 260 — préchargement en lot (créneaux, lieux, groupes) au lieu d'une requête par candidature
+    slot_ids = list({a.get("planning_slot_id") for a in applications if a.get("planning_slot_id")})
+    slots_map = {x["id"]: x for x in await db.planning_slots.find({"id": {"$in": slot_ids}}, {"_id": 0}).to_list(len(slot_ids) or 1)} if slot_ids else {}
+    venue_ids = list({x.get("venue_id") for x in slots_map.values() if x.get("venue_id")})
+    venues_map = {v["id"]: v for v in await db.venues.find({"id": {"$in": venue_ids}}, {"_id": 0, "id": 1, "name": 1, "city": 1}).to_list(len(venue_ids) or 1)} if venue_ids else {}
+    band_ids = list({a.get("band_id") for a in applications if a.get("band_id") and not (embedded_bands.get(a.get("band_id")) or {}).get("band_type")})
+    bands_map = {b["id"]: b for b in await db.bands.find({"id": {"$in": band_ids}}, {"_id": 0, "id": 1, "band_type": 1}).to_list(len(band_ids) or 1)} if band_ids else {}
+
     result = []
     for app in applications:
-        slot = await db.planning_slots.find_one({"id": app["planning_slot_id"]}, {"_id": 0})
+        slot = slots_map.get(app.get("planning_slot_id"))
         if slot:
-            venue = await db.venues.find_one({"id": slot.get("venue_id")}, {"_id": 0})
+            venue = venues_map.get(slot.get("venue_id"))
 
             # Slot + venue display fields
             app["slot_venue_name"] = slot.get("venue_name") or (venue.get("name") if venue else None)
@@ -943,7 +951,7 @@ async def get_my_applications(request: Request, current_user: dict = Depends(get
             if bid in embedded_bands:
                 bt = embedded_bands[bid].get("band_type")
             if not bt:
-                band_doc = await db.bands.find_one({"id": bid}, {"_id": 0, "band_type": 1})
+                band_doc = bands_map.get(bid)
                 if band_doc:
                     bt = band_doc.get("band_type")
             if not bt:
@@ -1763,14 +1771,17 @@ async def get_musician_calendar_events(request: Request, current_user: dict = De
         "status": "accepted"
     }, {"_id": 0}).to_list(1000)
     
+    # Build 260 — préchargement en lot des créneaux et lieux
+    _sids = list({a.get("planning_slot_id") for a in accepted_apps if a.get("planning_slot_id")})
+    _slots = {x["id"]: x for x in await db.planning_slots.find({"id": {"$in": _sids}}, {"_id": 0}).to_list(len(_sids) or 1)} if _sids else {}
+    _vids = list({x.get("venue_id") for x in _slots.values() if x.get("venue_id")})
+    _venues = {v["id"]: v for v in await db.venues.find({"id": {"$in": _vids}}, {"_id": 0, "id": 1, "name": 1, "city": 1, "department": 1, "latitude": 1, "longitude": 1}).to_list(len(_vids) or 1)} if _vids else {}
+
     for app in accepted_apps:
-        # Get slot details
-        slot = await db.planning_slots.find_one({"id": app["planning_slot_id"]}, {"_id": 0})
+        slot = _slots.get(app.get("planning_slot_id"))
         if not slot:
             continue
-            
-        # Get venue details
-        venue = await db.venues.find_one({"id": slot.get("venue_id")}, {"_id": 0})
+        venue = _venues.get(slot.get("venue_id"))
         if not venue:
             continue
         

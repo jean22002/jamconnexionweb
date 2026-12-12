@@ -148,6 +148,10 @@ app.add_middleware(CacheHeadersMiddleware)
 # 4. Cloudflare Proxy Middleware - Trust Cloudflare headers for WebSocket
 app.add_middleware(CloudflareProxyMiddleware)
 
+# 5. Build 260 — mesure des temps de réponse (en dernier = mesure la plus complète)
+from middleware.timing import TimingMiddleware
+app.add_middleware(TimingMiddleware)
+
 logger.info("✅ Performance middlewares configured: Gzip, Cache Headers, Rate Limiting, Cloudflare Proxy")
 
 # Create main API router
@@ -408,6 +412,13 @@ async def startup_db_client():
     # Build 249 — index pour les compteurs de candidatures par créneau
     try:
         await db.applications.create_index("planning_slot_id")
+        # Build 260 — index de lecture (aucune donnée modifiée)
+        await db.planning_slots.create_index("id")
+        await db.planning_slots.create_index([("venue_id", 1), ("date", 1)])
+        await db.planning_slots.create_index([("is_open", 1), ("date", 1)])
+        await db.applications.create_index([("musician_id", 1), ("status", 1)])
+        await db.band_events.create_index([("band_id", 1), ("date", 1)])
+        await db.conversations.create_index("participants.user_id")
     except Exception as e:
         logger.error(f"❌ applications index failed: {e}")
 

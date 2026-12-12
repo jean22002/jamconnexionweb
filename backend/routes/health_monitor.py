@@ -255,3 +255,12 @@ async def health_run_now(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
     result = await run_health_check_once()
     return {"ok": True, **result}
+
+
+@router.get("/health/perf")
+async def health_perf(current_user: dict = Depends(get_current_user)):
+    """Build 260 — temps de réponse par route depuis le dernier démarrage (admin only)."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
+    from middleware.timing import summary, SLOW_MS
+    return {"slow_threshold_ms": SLOW_MS, "routes": summary()}

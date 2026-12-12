@@ -141,7 +141,7 @@ export default function About() {
             </p>
             <ul className="list-disc list-inside space-y-2 ml-2">
               <li>Depuis votre <strong className="text-white">profil utilisateur</strong> (menu &gt; aide / contact)</li>
-              <li>Par email à <a href="mailto:contact@jamconnexion.com" className="text-primary underline hover:text-primary/80">contact@jamconnexion.com</a></li>
+              <li>Par email à <a href="mailto:contactjamconnexion@gmail.com" className="text-primary underline hover:text-primary/80">contactjamconnexion@gmail.com</a></li>
               <li>Pour les signalements urgents (contenu inapproprié, bug critique) : <a href="mailto:bugjamconnexion@gmail.com" className="text-primary underline hover:text-primary/80">bugjamconnexion@gmail.com</a></li>
             </ul>
           </section>

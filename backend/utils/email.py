@@ -280,8 +280,8 @@ def get_welcome_email_html(name: str, email: str, role: str) -> str:
                         <td style="padding: 30px 40px; text-align: center; background-color: rgba(0, 0, 0, 0.3); border-top: 1px solid rgba(56, 189, 248, 0.2);">
                             <p style="margin: 0 0 10px; font-size: 14px; color: #94a3b8;">
                                 Besoin d'aide ? Contactez-nous à
-                                <a href="mailto:support@jamconnexion.com" style="color: #38bdf8; text-decoration: none;">
-                                    support@jamconnexion.com
+                                <a href="mailto:contactjamconnexion@gmail.com" style="color: #38bdf8; text-decoration: none;">
+                                    contactjamconnexion@gmail.com
                                 </a>
                             </p>
                             <p style="margin: 0; font-size: 12px; color: #64748b;">
@@ -432,8 +432,8 @@ def get_verification_email_html(name: str, verification_token: str) -> str:
                             </p>
                             <p style="margin: 0 0 10px; font-size: 14px; color: #94a3b8;">
                                 Besoin d'aide ? Contactez-nous à
-                                <a href="mailto:support@jamconnexion.com" style="color: #38bdf8; text-decoration: none;">
-                                    support@jamconnexion.com
+                                <a href="mailto:contactjamconnexion@gmail.com" style="color: #38bdf8; text-decoration: none;">
+                                    contactjamconnexion@gmail.com
                                 </a>
                             </p>
                             <p style="margin: 0; font-size: 12px; color: #64748b;">
@@ -569,8 +569,8 @@ def get_account_activated_email_html(name: str) -> str:
                         <td style="padding: 30px 40px; text-align: center; background-color: rgba(0, 0, 0, 0.3); border-top: 1px solid rgba(56, 189, 248, 0.2);">
                             <p style="margin: 0 0 10px; font-size: 14px; color: #94a3b8;">
                                 Besoin d'aide ? Contactez-nous à
-                                <a href="mailto:support@jamconnexion.com" style="color: #38bdf8; text-decoration: none;">
-                                    support@jamconnexion.com
+                                <a href="mailto:contactjamconnexion@gmail.com" style="color: #38bdf8; text-decoration: none;">
+                                    contactjamconnexion@gmail.com
                                 </a>
                             </p>
                             <p style="margin: 0; font-size: 12px; color: #64748b;">

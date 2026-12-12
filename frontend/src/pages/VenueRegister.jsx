@@ -233,7 +233,7 @@ export default function VenueRegister() {
                         <p>EI Jam Connexion</p>
                         <p>17 rue de l'Égalité</p>
                         <p>34210 Olonzac – France</p>
-                        <p>📧 Email : jamconnexion@gmail.com</p>
+                        <p>📧 Email : contactjamconnexion@gmail.com</p>
                       </div>
 
                       <div>
@@ -350,7 +350,7 @@ export default function VenueRegister() {
                   content={
                     <div className="space-y-4 text-sm">
                       <p className="font-semibold">Responsable du traitement</p>
-                      <p>EI Jam Connexion<br/>17 rue de l'Égalité – 34210 Olonzac<br/>📧 jamconnexion@gmail.com</p>
+                      <p>EI Jam Connexion<br/>17 rue de l'Égalité – 34210 Olonzac<br/>📧 contactjamconnexion@gmail.com</p>
 
                       <p className="font-semibold">Données collectées</p>
                       <ul className="list-disc list-inside space-y-1">

@@ -46,7 +46,7 @@ export default function FAQ() {
     },
     {
       question: "Puis-je signaler un comportement abusif ?",
-      answer: "Oui. Tout message ou comportement abusif peut être signalé à l'adresse suivante : jamconnexion@gmail.com"
+      answer: "Oui. Tout message ou comportement abusif peut être signalé à l'adresse suivante : contactjamconnexion@gmail.com"
     },
     {
       question: "Que deviennent mes données personnelles ?",
@@ -58,7 +58,7 @@ export default function FAQ() {
     },
     {
       question: "Qui puis-je contacter en cas de question ?",
-      answer: "Pour toute question, assistance ou réclamation, vous pouvez contacter : jamconnexion@gmail.com"
+      answer: "Pour toute question, assistance ou réclamation, vous pouvez contacter : contactjamconnexion@gmail.com"
     }
   ];
 
@@ -89,7 +89,7 @@ export default function FAQ() {
     },
     {
       question: "Puis-je signaler un message ou un comportement abusif ?",
-      answer: "Oui. Tout message ou comportement abusif peut être signalé à : jamconnexion@gmail.com"
+      answer: "Oui. Tout message ou comportement abusif peut être signalé à : contactjamconnexion@gmail.com"
     },
     {
       question: "Puis-je supprimer mon compte musicien ?",
@@ -109,7 +109,7 @@ export default function FAQ() {
     },
     {
       question: "Qui contacter en cas de problème ou question ?",
-      answer: "Pour toute question ou assistance, vous pouvez contacter : jamconnexion@gmail.com"
+      answer: "Pour toute question ou assistance, vous pouvez contacter : contactjamconnexion@gmail.com"
     }
   ];
 
@@ -144,7 +144,7 @@ export default function FAQ() {
     },
     {
       question: "Puis-je supprimer mon compte ?",
-      answer: "Oui. Vous pouvez demander la suppression de votre compte à tout moment en nous contactant à jamconnexion@gmail.com"
+      answer: "Oui. Vous pouvez demander la suppression de votre compte à tout moment en nous contactant à contactjamconnexion@gmail.com"
     },
     {
       question: "Le service est-il vraiment gratuit ?",
@@ -152,7 +152,7 @@ export default function FAQ() {
     },
     {
       question: "Qui contacter en cas de question ?",
-      answer: "Pour toute question ou assistance, vous pouvez contacter : jamconnexion@gmail.com"
+      answer: "Pour toute question ou assistance, vous pouvez contacter : contactjamconnexion@gmail.com"
     }
   ];
 
@@ -252,7 +252,7 @@ export default function FAQ() {
             Notre équipe est là pour vous aider
           </p>
           <a 
-            href="mailto:jamconnexion@gmail.com"
+            href="mailto:contactjamconnexion@gmail.com"
             className="inline-block px-6 py-3 bg-primary hover:bg-primary/90 rounded-full font-semibold transition-colors"
           >
             📧 Contactez-nous

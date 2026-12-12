@@ -524,7 +524,7 @@ export default function Landing() {
               },
               {
                 question: "Comment contacter le support ?",
-                answer: "Pour toute question ou assistance, vous pouvez nous contacter à : jamconnexion@gmail.com"
+                answer: "Pour toute question ou assistance, vous pouvez nous contacter à : contactjamconnexion@gmail.com"
               }
             ].map((faq, index) => (
               <div
@@ -593,6 +593,9 @@ export default function Landing() {
               <Link to="/cookies" className="text-muted-foreground hover:text-white text-sm transition-colors" data-testid="footer-cookies-link">
                 Cookies
               </Link>
+              <a href="mailto:contactjamconnexion@gmail.com" className="text-muted-foreground hover:text-white text-sm transition-colors" data-testid="footer-contact-link">
+                Contact
+              </a>
               <Link to="/auth" className="text-muted-foreground hover:text-white text-sm transition-colors">
                 Connexion
               </Link>

@@ -80,7 +80,7 @@ export default function PaymentSuccess() {
           </Button>
 
           <p className="text-muted-foreground text-sm mt-6">
-            Besoin d'aide ? Contactez notre support à support@jamconnexion.com
+            Besoin d'aide ? Contactez notre support à contactjamconnexion@gmail.com
           </p>
         </div>
       </main>

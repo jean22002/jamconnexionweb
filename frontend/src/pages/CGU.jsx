@@ -96,7 +96,7 @@ export default function CGU() {
 
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 11 – Contact</h2>
-            <p>Pour toute question concernant les présentes CGU, vous pouvez nous contacter via la plateforme ou à l'adresse : support@jamconnexion.fr</p>
+            <p>Pour toute question concernant les présentes CGU, vous pouvez nous contacter via la plateforme ou à l'adresse : contactjamconnexion@gmail.com</p>
           </section>
 
           <div className="pt-6 mt-6 border-t border-white/10">

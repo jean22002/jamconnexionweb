@@ -239,7 +239,7 @@ export default function MusicianRegister() {
                             <p>EI Jam Connexion</p>
                             <p>17 rue de l'Égalité</p>
                             <p>34210 Olonzac – France</p>
-                            <p>📧 Email : jamconnexion@gmail.com</p>
+                            <p>📧 Email : contactjamconnexion@gmail.com</p>
                           </div>
                           <div>
                             <p className="font-semibold">Propriété intellectuelle</p>
@@ -288,7 +288,7 @@ export default function MusicianRegister() {
                           <div>
                             <p className="font-semibold">Responsable du traitement</p>
                             <p>EI Jam Connexion - 17 rue de l'Égalité, 34210 Olonzac</p>
-                            <p>📧 jamconnexion@gmail.com</p>
+                            <p>📧 contactjamconnexion@gmail.com</p>
                           </div>
                           <div>
                             <p className="font-semibold">Données collectées</p>
@@ -296,7 +296,7 @@ export default function MusicianRegister() {
                           </div>
                           <div>
                             <p className="font-semibold">Droits RGPD</p>
-                            <p>Droits d'accès, rectification, suppression, opposition. Contact : jamconnexion@gmail.com</p>
+                            <p>Droits d'accès, rectification, suppression, opposition. Contact : contactjamconnexion@gmail.com</p>
                           </div>
                         </div>
                       </div>

@@ -111,8 +111,8 @@ export default function TrialExpired() {
           {/* Support */}
           <p className="text-sm text-muted-foreground mt-8">
             Questions ? Contactez-nous à{" "}
-            <a href="mailto:jamconnexion11@gmail.com" className="text-primary hover:underline">
-              jamconnexion11@gmail.com
+            <a href="mailto:contactjamconnexion@gmail.com" className="text-primary hover:underline">
+              contactjamconnexion@gmail.com
             </a>
           </p>
         </div>

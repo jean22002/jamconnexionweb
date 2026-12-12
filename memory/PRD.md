@@ -757,3 +757,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Cron horaire `purge-unverified-accounts` → POST /api/cron/purge-unverified : supprime les comptes créés depuis Build 263 (`auto_delete_if_unverified`) non confirmés après 48 h. Les 21 anciens comptes non confirmés NE sont PAS touchés.
 - Emails : recherche insensible à la casse (register/login/resend/forgot), nouveaux emails enregistrés en minuscules.
 - Mobile : doit gérer register sans token + écrans mot de passe oublié (message envoyé). Deploy requis.
+
+## Build 264 — Email de contact unique (12/12/2026) ✅
+- contactjamconnexion@gmail.com remplace jamconnexion@gmail.com, jamconnexion11@gmail.com, contact@/support@jamconnexion.com|.fr (FAQ, accueil, Tarifs, Essai terminé, Paiement, À propos, CGU, formulaires d'inscription, emails automatiques).
+- Lien « Contact » (mailto) ajouté au pied de page de l'accueil (data-testid footer-contact-link).
+- Conservés : mediation@jamconnexion.fr (CGV, légal), bugjamconnexion@gmail.com (signalements urgents/alertes).

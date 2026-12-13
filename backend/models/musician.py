@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 from typing import List, Optional, Dict, Any
 import re
 
@@ -164,6 +164,10 @@ class MusicianProfileResponse(BaseModel):
     subscription_status: str = "inactive"  # "active", "inactive", "canceled", "past_due"
     subscription_started: Optional[str] = None  # ISO datetime
     subscription_expires: Optional[str] = None  # ISO datetime
+    # Build 271 — exposés pour l'app (affichage PRO)
+    is_pro: bool = False
+    billing_cycle: Optional[str] = None
+    subscription_trial_end: Optional[str] = None
     # GUSO
     guso_number: Optional[str] = None
     is_guso_member: bool = False
@@ -172,6 +176,13 @@ class MusicianProfileResponse(BaseModel):
 
 class FriendRequest(BaseModel):
     to_user_id: str
+
+    @model_validator(mode="after")
+    def _compute_is_pro(self):
+        # Build 271 — is_pro toujours cohérent avec l'abonnement Stripe synchronisé
+        self.is_pro = self.subscription_tier == "pro" and self.subscription_status in ("trialing", "active")
+        return self
+
 
 class FriendRequestResponse(BaseModel):
     id: str

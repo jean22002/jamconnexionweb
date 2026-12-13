@@ -801,3 +801,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 270 (établissement) : checkout refuse si abonnement actif, origin_url limité (jamconnexion.com/www/emergent.host/app jamconnexion://, sinon jamconnexion.com) ; GET /payments/status/{id} vérifie la propriété (403) et synchronise l'abonnement (_sync_venue_sub) ; GET /venues/me rattrape une transaction « initiated » < 48 h ; PaymentSuccess appelle /payments/status ; FAILLE corrigée : /payments/simulate-successful-payment réservé admin (403).
 - RCA deployer : webhook prod 400 « No signatures found » → STRIPE_WEBHOOK_SECRET live ne correspond pas au secret de l'endpoint Stripe actuel (recréé après le 10/12 08:50). Login : 1 seul compte (index unique), mot de passe différent.
 - 12/12 20:25 : STRIPE_WEBHOOK_SECRET remplacé par une vraie clé whsec_ (test+live) ; preview : événement signé 200, signature fausse 400. Prod effective après Deploy, puis renvoyer les 4 événements en échec depuis Stripe.
+
+## Build 271 — is_pro exposé (13/12/2026) ✅ preview
+- Signalement : compte jeanvillasclaras affiché « normal » alors que PRO en base (trialing, Stripe OK, webhooks désormais livrés pending=0 → clé whsec OK).
+- Cause : GET /api/musicians/me ne renvoyait pas is_pro / billing_cycle / subscription_trial_end (modèle MusicianProfileResponse) → l'app lisait is_pro=null. Ajout des champs, is_pro calculé (tier pro + status trialing|active).

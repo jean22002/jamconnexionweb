@@ -73,9 +73,11 @@ const ProBadge = ({ variant = 'default', showText = true, type = 'pro' }) => {
  * @returns {boolean}
  */
 export const hasProBadge = (musician) => {
-  return musician?.subscription_tier === 'pro' && 
-         musician?.guso_number && 
-         musician?.subscription_status === 'active';
+  // Build 271 — PRO actif ou en essai (is_pro calculé par le serveur)
+  return musician?.is_pro === true || (
+    musician?.subscription_tier === 'pro' &&
+    ['active', 'trialing'].includes(musician?.subscription_status)
+  );
 };
 
 /**

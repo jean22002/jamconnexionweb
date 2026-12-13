@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Users, Building2 } from 'lucide-react';
+import { X, Sparkles, Building2 } from 'lucide-react';
 import axios from 'axios';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -23,9 +23,14 @@ const PromoBanner = ({ userRole, onClose }) => {
           total: 200
         });
       } else {
+        // Build 271 — limite et durées lues depuis /api/stats/promo
+        const limit = response.data.promo_limit || 200;
         setPromoStats({
-          count: response.data.count || 0,
-          total: 100
+          count: limit - (response.data.remaining_slots ?? limit),
+          total: limit,
+          available: response.data.is_promo_available,
+          months: response.data.current_offer_months,
+          monthsYearly: response.data.current_offer_months_yearly,
         });
       }
       setLoading(false);
@@ -44,6 +49,8 @@ const PromoBanner = ({ userRole, onClose }) => {
 
   const placesRestantes = promoStats.total - promoStats.count;
   const isMusicien = userRole === 'musician';
+  // Build 271 — pas de quota « 200 premiers » pour les musiciens ; bandeau masqué quand l'offre est terminée
+  if (isMusicien || (!loading && promoStats.available === false)) return null;
 
   return (
     <div className={`relative overflow-hidden ${
@@ -71,22 +78,16 @@ const PromoBanner = ({ userRole, onClose }) => {
                 <span className="text-white text-sm sm:text-base">
                   {isMusicien 
                     ? `Les ${promoStats.total} premiers musiciens : 2 mois PRO gratuits`
-                    : `Les ${promoStats.total} premiers établissements : 6 mois gratuits`
+                    : `Les ${promoStats.total} premiers établissements : ${promoStats.months || 6} mois gratuits (mensuel) ou ${promoStats.monthsYearly || 7} mois (annuel)`
                   }
                 </span>
               </div>
               
               {!loading && (
                 <div className="flex items-center gap-2 mt-1">
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 bg-white/20 rounded-full backdrop-blur-sm">
-                    <Users className="w-3 h-3 text-white" />
-                    <span className="text-white font-bold text-xs">
-                      {promoStats.count}/{promoStats.total}
-                    </span>
-                  </div>
                   <span className="text-white/90 text-xs font-medium">
                     {placesRestantes > 0 
-                      ? `Plus que ${placesRestantes} ${placesRestantes === 1 ? 'place' : 'places'} !`
+                      ? `${placesRestantes} ${placesRestantes === 1 ? 'place restante' : 'places restantes'} sur ${promoStats.total}`
                       : 'Offre terminée'
                     }
                   </span>

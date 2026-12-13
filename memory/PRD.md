@@ -805,3 +805,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 ## Build 271 — is_pro exposé (13/12/2026) ✅ preview
 - Signalement : compte jeanvillasclaras affiché « normal » alors que PRO en base (trialing, Stripe OK, webhooks désormais livrés pending=0 → clé whsec OK).
 - Cause : GET /api/musicians/me ne renvoyait pas is_pro / billing_cycle / subscription_trial_end (modèle MusicianProfileResponse) → l'app lisait is_pro=null. Ajout des champs, is_pro calculé (tier pro + status trialing|active).
+- Build 271 (suite) : web — MapTab isPro lisait « tier » (inexistant) → is_pro ; InfoTab/ProBadge (hasProBadge exigeait GUSO + active) → is_pro / active|trialing ; bandeau « 200 premiers musiciens 0/200 » supprimé (musiciens), bandeau établissement : limite/durées depuis /api/stats/promo, « X places restantes sur Y », masqué si offre terminée. Vérifié : compte PRO (essai) → Trouver une scène débloqué, carte abonnement « Actif », essai 59 j.

@@ -14,7 +14,7 @@ export default function InfoTab({
   addToList,
   removeFromList 
 }) {
-  const isPro = profile?.subscription_tier === "pro";
+  const isPro = profile?.is_pro === true;
   return (
     <div className="space-y-4">
       <div className="space-y-2">

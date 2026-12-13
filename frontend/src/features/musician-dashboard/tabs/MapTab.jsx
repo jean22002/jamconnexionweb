@@ -138,7 +138,7 @@ export default function MapTab({
   const [selectedOfferStyle, setSelectedOfferStyle] = useState('all');
   const [filterGusoOnly, setFilterGusoOnly] = useState(false); // Nouveau filtre GUSO
   
-  const isPro = musicianProfile?.tier === 'pro';
+  const isPro = musicianProfile?.is_pro === true; // Build 271 — avant : champ « tier » inexistant, jamais PRO
 
   // Extract unique dates and styles from applications (for PRO filter)
   const applicationDates = useMemo(() => {

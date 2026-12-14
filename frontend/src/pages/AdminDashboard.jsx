@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { AdminPushTest } from '../components/AdminPushTest';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -197,6 +198,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      <AdminPushTest />
 
       <main className="container mx-auto px-4 py-8">
         {/* Stats Cards */}

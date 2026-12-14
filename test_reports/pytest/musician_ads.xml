@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="23" time="38.649" timestamp="2026-12-14T15:21:26.534703+00:00" hostname="agent-env-30c96707-9eb2-4ba5-be7e-a5a950398546"><testcase classname="tests.test_musician_ads" name="test_options_public" time="7.910" /><testcase classname="tests.test_musician_ads" name="test_create_and_get" time="2.792" /><testcase classname="tests.test_musician_ads" name="test_venue_forbidden" time="0.872" /><testcase classname="tests.test_musician_ads" name="test_unauth_list" time="0.163" /><testcase classname="tests.test_musician_ads" name="test_validation[kw0-INVALID_PROFILE]" time="0.257" /><testcase classname="tests.test_musician_ads" name="test_validation[kw1-PROFILE_OTHER_REQUIRED]" time="0.306" /><testcase classname="tests.test_musician_ads" name="test_validation[kw2-JOIN_TYPE_REQUIRED]" time="0.269" /><testcase classname="tests.test_musician_ads" name="test_validation[kw3-JOIN_TYPE_REQUIRED]" time="0.264" /><testcase classname="tests.test_musician_ads" name="test_validation[kw4-STYLE_REQUIRED]" time="0.271" /><testcase classname="tests.test_musician_ads" name="test_validation[kw5-INVALID_LEVEL]" time="0.433" /><testcase classname="tests.test_musician_ads" name="test_validation[kw6-INVALID_TITLE]" time="0.249" /><testcase classname="tests.test_musician_ads" name="test_validation[kw7-INVALID_TITLE]" time="0.252" /><testcase classname="tests.test_musician_ads" name="test_validation[kw8-INVALID_DESCRIPTION]" time="0.266" /><testcase classname="tests.test_musician_ads" name="test_validation[kw9-DEPARTMENT_REQUIRED]" time="0.288" /><testcase classname="tests.test_musician_ads" name="test_autre_and_styles_truncated" time="0.462" /><testcase classname="tests.test_musician_ads" name="test_profile_other_dropped_when_not_autre" time="0.544" /><testcase classname="tests.test_musician_ads" name="test_filters" time="6.874" /><testcase classname="tests.test_musician_ads" name="test_update_author_only" time="3.110" /><testcase classname="tests.test_musician_ads" name="test_found_and_renew" time="3.180" /><testcase classname="tests.test_musician_ads" name="test_expired_hidden" time="1.557"><failure message="pymongo.errors.OperationFailure: bad auth : authentication failed, full error: {'ok': 0, 'errmsg': 'bad auth : authentication failed', 'code': 8000, 'codeName': 'AtlasError'}">tests/test_musician_ads.py:183: in test_expired_hidden
+    res = db.musician_ads.update_one({"id": ad["id"]}, {"$set": {"expires_at": past}})
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/collection.py:1088: in update_one
+    self._update_retryable(
+/root/.venv/lib/python3.11/site-packages/pymongo/collection.py:883: in _update_retryable
+    return self.__database.client._retryable_write(
+/root/.venv/lib/python3.11/site-packages/pymongo/mongo_client.py:1568: in _retryable_write
+    return self._retry_with_session(retryable, func, s, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/mongo_client.py:1413: in _retry_with_session
+    return self._retry_internal(retryable, func, session, bulk)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/_csot.py:108: in csot_wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/mongo_client.py:1451: in _retry_internal
+    with self._checkout(server, session) as conn:
+/usr/local/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/mongo_client.py:1246: in _checkout
+    with server.checkout(handler=err_handler) as conn:
+/usr/local/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/pool.py:1598: in checkout
+    conn = self._get_conn(handler=handler)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/pool.py:1714: in _get_conn
+    conn = self.connect(handler=handler)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/pool.py:1568: in connect
+    conn.authenticate()
+/root/.venv/lib/python3.11/site-packages/pymongo/pool.py:1042: in authenticate
+    auth.authenticate(creds, self, reauthenticate=reauthenticate)
+/root/.venv/lib/python3.11/site-packages/pymongo/auth.py:616: in authenticate
+    auth_func(credentials, conn)
+/root/.venv/lib/python3.11/site-packages/pymongo/auth.py:521: in _authenticate_default
+    return _authenticate_scram(credentials, conn, "SCRAM-SHA-1")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/auth.py:289: in _authenticate_scram
+    res = conn.command(source, cmd)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/helpers.py:315: in inner
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/pymongo/pool.py:932: in command
+    return command(
+/root/.venv/lib/python3.11/site-packages/pymongo/network.py:191: in command
+    helpers._check_command_response(
+/root/.venv/lib/python3.11/site-packages/pymongo/helpers.py:223: in _check_command_response
+    raise OperationFailure(errmsg, code, response, max_wire_version)
+E   pymongo.errors.OperationFailure: bad auth : authentication failed, full error: {'ok': 0, 'errmsg': 'bad auth : authentication failed', 'code': 8000, 'codeName': 'AtlasError'}</failure></testcase><testcase classname="tests.test_musician_ads" name="test_delete" time="1.584" /><testcase classname="tests.test_musician_ads" name="test_styles_as_string" time="0.487"><failure message="AssertionError: styles string split into chars: ['R', 'o', 'c', 'k']&#10;assert ['R', 'o', 'c', 'k'] == ['Rock']&#10;  &#10;  At index 0 diff: 'R' != 'Rock'&#10;  Left contains 3 more items, first extra item: 'o'&#10;  &#10;  Full diff:&#10;    [&#10;  -     'Rock',...&#10;  &#10;  ...Full output truncated (6 lines hidden), use '-vv' to show">tests/test_musician_ads.py:208: in test_styles_as_string
+    assert r.json()["styles"] == ["Rock"], f"styles string split into chars: {r.json()['styles']}"
+E   AssertionError: styles string split into chars: ['R', 'o', 'c', 'k']
+E   assert ['R', 'o', 'c', 'k'] == ['Rock']
+E     
+E     At index 0 diff: 'R' != 'Rock'
+E     Left contains 3 more items, first extra item: 'o'
+E     
+E     Full diff:
+E       [
+E     -     'Rock',...
+E     
+E     ...Full output truncated (6 lines hidden), use '-vv' to show</failure></testcase><testcase classname="tests.test_musician_ads" name="test_invalid_department" time="5.835"><failure message="AssertionError: invalid department accepted: 201 {&quot;id&quot;:&quot;100ce446-8ce4-4c8d-bef9-eab548a0f881&quot;,&quot;profile&quot;:&quot;Bassiste&quot;,&quot;profile_other&quot;:null,&quot;join_types&quot;:[&quot;trio&quot;],&quot;styles&quot;:[&quot;Funk&quot;],&quot;level&quot;:&quot;advanced&quot;,&quot;title&quot;:&quot;TEST_Bassiste funk dispo&quot;,&quot;description&quot;:&quot;TEST&#10;assert 201 == 400&#10; +  where 201 = &lt;Response [201]&gt;.status_code">tests/test_musician_ads.py:213: in test_invalid_department
+    assert r.status_code == 400, f"invalid department accepted: {r.status_code} {r.text[:200]}"
+E   AssertionError: invalid department accepted: 201 {"id":"100ce446-8ce4-4c8d-bef9-eab548a0f881","profile":"Bassiste","profile_other":null,"join_types":["trio"],"styles":["Funk"],"level":"advanced","title":"TEST_Bassiste funk dispo","description":"TEST
+E   assert 201 == 400
+E    +  where 201 = &lt;Response [201]&gt;.status_code</failure></testcase></testsuite></testsuites>

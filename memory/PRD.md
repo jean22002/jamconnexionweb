@@ -814,3 +814,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Preview : EMERGENT_PUSH_KEY=placeholder → aucun envoi possible en preview (normal). RCA production demandée.
 - RCA prod push : EMERGENT_PUSH_KEY réelle, /register-push 201 (dont d6fbd470) ; 0 trigger en 24 h ; cause principale probable : identifiants APNs (.p8) / FCM non configurés dans le relais (à uploader dans le formulaire de build mobile du job de l'app + nouveau build TestFlight). Défaut de code (types sans push natif) déjà corrigé en Build 272.
 - Build 273 (14/12) : components/AdminPushTest.jsx sur /admin/reports (email → POST /api/admin/push/test, affiche la réponse brute). JWT prod ≠ preview : le test prod doit être lancé depuis le compte admin jean.v.cofely@gmail.com. Preview → relay 401 (clé placeholder, attendu).
+
+## Build 274 — Annonces « Musiciens dispo » (14/12/2026) ✅ preview (iteration_14 : backend 21/23 → 2 écarts corrigés, frontend 100 %)
+- backend/routes/musician_ads.py (collection musician_ads) : options, liste filtrée (profile, join_type [+any], style, region, department), my, CRUD auteur, found, renew ; 180 jours ; musiciens seulement (gratuits + PRO) ; contact via /api/messages.
+- frontend : data/musician-ads.js, tabs/MusicianAdsTab|MusicianAdForm|MusicianAdCard.jsx, onglet « 🎤 Musiciens dispo » (value musician-ads) après Annonces matos.

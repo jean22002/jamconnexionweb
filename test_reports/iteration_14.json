@@ -1,0 +1,37 @@
+{
+  "summary": "Build 274 « Musiciens dispo » tested end-to-end. Backend: 23 pytest cases, 21 pass. The 2 failures are minor robustness gaps, not core bugs. The 3rd failure in the first run came from the test itself (pymongo used MONGO_URL, but the backend uses MONGO_URL_OVERRIDE). After fixing that, the expiry test passes. Frontend (desktop 1920 + mobile 390): tab, idle state, all 5 filters (department list follows the chosen region), search, empty state, reset, post form (grouped profile select, level, join chips, 5-style cap with 5/5 counter, title/description counters, department, city), publish, Mes annonces card with edit/found/renew/delete, author-only buttons, Contacter dialog (one message sent free.musicien -> test@gmail.com, POST /api/messages 200, toast shown) all work. Annonces matos tab still loads. Every test ad was deleted; /musician-ads/my is empty for both accounts.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST/PUT /api/musician-ads", "issue": "If styles is sent as a string instead of a list, the string is split into characters (styles='Rock' -> ['R','o','c','k']). The same happens to join_types (silently filtered). Cause: _clean loops over the raw value without checking that it is a list."},
+      {"endpoint": "POST/PUT /api/musician-ads", "issue": "Unknown departments are accepted (department='999' -> 201 with region=None). department_info returns None but _clean keeps the raw value. Should return 400 INVALID_DEPARTMENT."},
+      {"endpoint": "POST/PUT /api/musician-ads", "issue": "Styles are not checked against a whitelist: any free text up to 5 entries is accepted. Options do not expose the styles list (the frontend uses MUSIC_STYLES_LIST)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Musician dashboard tab bar", "issues": ["'Musiciens dispo' is the last of a long, horizontally scrolling tab row and is hard to find on desktop (the row is already scrolled and the first tab is cut off: 'tions (0)'). This was already the case for other tabs."]},
+      {"screen": "MusicianAdsTab", "issues": ["'Réinitialiser' resets the filter inputs but does not re-run the search. The results still match the old filters until 'Rechercher' is clicked. Same behaviour as gear-ads, so consistent, but it may confuse users."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_musician_ads.py", "/app/test_reports/pytest/musician_ads.xml"],
+  "action_items": [
+    "In musician_ads._clean, reject non-list styles/join_types (400), or wrap a single string in a list",
+    "Return 400 INVALID_DEPARTMENT when department_info() cannot resolve the department",
+    "Optional: validate styles against the shared styles list"
+  ],
+  "critical_code_review_comments": [
+    "_clean: str(d[k]).strip() on dict/list values gives odd strings (e.g. profile=['Bassiste'] -> INVALID_PROFILE). The error is fine, but there is no Pydantic model: payload is a raw dict.",
+    "_expire_old runs update_many on every GET (list/my/get). This is fine at current volume; an index on (status, expires_at) is recommended.",
+    "MusicianAdsTab: the delete action uses window.confirm (native dialog) rather than the shadcn AlertDialog used elsewhere. This is cosmetic.",
+    "The frontend AD_PROFILE_GROUPS duplicates the backend PROFILES list. They are in sync today (33 items), but the frontend could read /musician-ads/options to avoid drift."
+  ],
+  "updated_files": ["/app/backend/tests/test_musician_ads.py"],
+  "success_rate": {"backend": "91% (21/23; the 2 failures are minor robustness checks)", "frontend": "100%"},
+  "seed_data_creation": "None kept. All TEST_ ads were deleted by id (the pytest cleanup returned 200, and the UI ad was deleted through the UI). One test message was sent from free.musicien to test@gmail.com as allowed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_musician_ads.py -v (it uses 3 logins: test@gmail.com, free.musicien, bar@gmail.com). Login is rate-limited, so avoid repeated runs. The expiry test edits expires_at directly in Mongo and needs MONGO_URL_OVERRIDE from backend/.env (the Atlas production DB); it only touches the TEST ad it created. Frontend auth: set localStorage token and user, then open /musician and click musician-tab-musician-ads."
+}

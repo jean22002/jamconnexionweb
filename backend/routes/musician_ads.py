@@ -42,6 +42,8 @@ def _clean(data: dict) -> dict:
             _err("PROFILE_OTHER_REQUIRED", "Précisez votre profil « Autre »")
     else:
         d["profile_other"] = None
+    if not isinstance(d["join_types"] or [], list) or not isinstance(d["styles"] or [], list):
+        _err("INVALID_LIST", "join_types et styles doivent être des listes")
     d["join_types"] = [j for j in (d["join_types"] or []) if j in JOIN_TYPES]
     if not d["join_types"]:
         _err("JOIN_TYPE_REQUIRED", "Indiquez quel type de formation vous cherchez à intégrer")
@@ -57,7 +59,10 @@ def _clean(data: dict) -> dict:
     if not d["department"]:
         _err("DEPARTMENT_REQUIRED", "Le département est obligatoire")
     code, _, region = department_info(d["department"])
-    d["department"] = code or department_code(d["department"]) or d["department"]
+    code = code or department_code(d["department"])
+    if not code:
+        _err("INVALID_DEPARTMENT", "Département inconnu")
+    d["department"] = code
     d["region"] = region or d["region"]
     d["country"] = d["country"] or "France"
     return d

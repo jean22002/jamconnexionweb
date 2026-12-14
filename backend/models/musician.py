@@ -174,14 +174,15 @@ class MusicianProfileResponse(BaseModel):
     # Build 215 (sync mobile) — Champs additionnels acceptés en PATCH partial.
     banner_image: Optional[str] = None
 
-class FriendRequest(BaseModel):
-    to_user_id: str
-
     @model_validator(mode="after")
     def _compute_is_pro(self):
         # Build 271 — is_pro toujours cohérent avec l'abonnement Stripe synchronisé
         self.is_pro = self.subscription_tier == "pro" and self.subscription_status in ("trialing", "active")
         return self
+
+
+class FriendRequest(BaseModel):
+    to_user_id: str
 
 
 class FriendRequestResponse(BaseModel):

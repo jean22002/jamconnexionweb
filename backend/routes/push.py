@@ -8,14 +8,16 @@ Env var: EMERGENT_PUSH_KEY (placeholder in dev, real key auto-injected at prod d
 """
 import os
 import re
+import hashlib
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from utils import get_current_user
+from utils import get_current_user, get_db
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +64,50 @@ async def register_push(body: RegisterPushBody, current_user: dict = Depends(get
         raise HTTPException(status_code=502, detail="Push provider unavailable")
 
     resp.raise_for_status()
+    # Build 272 — suivi local des appareils (le relais n'expose ni statut ni désinscription)
+    db = get_db()
+    now = datetime.now(timezone.utc).isoformat()
+    await db.push_devices.update_one(
+        {"user_id": current_user["id"], "token_hash": _hash(body.device_token)},
+        {"$set": {"platform": body.platform, "token_prefix": body.device_token[:8], "active": True, "updated_at": now},
+         "$setOnInsert": {"created_at": now}},
+        upsert=True,
+    )
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"push_disabled": False}})
     return {"status": "registered"}
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class UnregisterPushBody(BaseModel):
+    device_token: str
+
+
+@router.get("/register-push/status")
+async def push_status(current_user: dict = Depends(get_current_user)):
+    """Build 272 — état réel pour le switch de l'app."""
+    db = get_db()
+    devices = await db.push_devices.find(
+        {"user_id": current_user["id"], "active": True},
+        {"_id": 0, "platform": 1, "created_at": 1, "updated_at": 1}).to_list(20)
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "push_disabled": 1})
+    enabled = bool(devices) and not (user or {}).get("push_disabled")
+    return {"registered": enabled, "devices": devices}
+
+
+@router.delete("/register-push")
+async def unregister_push(body: UnregisterPushBody, current_user: dict = Depends(get_current_user)):
+    """Build 272 — désactivation : plus aucun push vers ce compte s'il ne reste aucun appareil actif."""
+    db = get_db()
+    await db.push_devices.update_one(
+        {"user_id": current_user["id"], "token_hash": _hash(body.device_token)},
+        {"$set": {"active": False, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    remaining = await db.push_devices.count_documents({"user_id": current_user["id"], "active": True})
+    if remaining == 0:
+        await db.users.update_one({"id": current_user["id"]}, {"$set": {"push_disabled": True}})
+    return {"status": "unregistered", "remaining_devices": remaining}
 
 
 _SAFE_LINK = re.compile(r"^(/(?!/)|jamconnexion:///|https://(www\.)?jamconnexion\.com(/|$))")
@@ -96,7 +141,16 @@ async def send_push(
     if "title" not in data or "message" not in data:
         raise ValueError("data must include title and message")
 
+    # Build 272 — respecte la désactivation du push par l'utilisateur
+    disabled = await get_db().users.find({"id": {"$in": recipients}, "push_disabled": True}, {"_id": 0, "id": 1}).to_list(100)
+    if disabled:
+        off = {u["id"] for u in disabled}
+        recipients = [r for r in recipients if r not in off]
+        if not recipients:
+            return
+
     data = {**data}
+    data.setdefault("sound", "default")
     for k in ("deeplink", "action_url", "link"):
         if data.get(k) and not is_safe_link(data[k]):
             logger.warning(f"[push] dropped unsafe {k}: {data[k]}")
@@ -119,4 +173,29 @@ async def send_push(
     if resp.status_code >= 500:
         raise HTTPException(status_code=502, detail="Push provider unavailable")
 
+    if resp.status_code >= 400:
+        logger.warning(f"[push] trigger rejected {resp.status_code}: {resp.text[:300]}")
     resp.raise_for_status()
+    logger.info(f"[push] trigger accepted {resp.status_code} recipients={len(recipients)} body={resp.text[:200]}")
+
+
+class TestPushBody(BaseModel):
+    email: str
+
+
+@router.post("/admin/push/test")
+async def admin_test_push(body: TestPushBody, current_user: dict = Depends(get_current_user)):
+    """Build 272 — envoi test réel (admin) : renvoie la réponse brute du relais."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Réservé à l'administrateur")
+    db = get_db()
+    target = await db.users.find_one({"email": body.email.strip().lower()}, {"_id": 0, "id": 1, "push_disabled": 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    payload = {"recipients": [target["id"]], "data": {
+        "title": "🔔 Test Jam Connexion", "message": "Si vous voyez cette bannière, les notifications push fonctionnent.",
+        "type": "push_test", "sound": "default"}}
+    resp = await _push_client.post("/api/v1/push/trigger", json=payload)
+    devices = await db.push_devices.count_documents({"user_id": target["id"], "active": True})
+    return {"relay_status": resp.status_code, "relay_body": resp.text[:1000],
+            "push_disabled": bool(target.get("push_disabled")), "devices_known_locally": devices}

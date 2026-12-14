@@ -878,6 +878,7 @@ async def send_friend_request(request: FriendRequest, current_user: dict = Depen
     }
     
     await db.notifications.insert_one(notification_doc)
+    from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
     
     return {"message": "Demande d'ami envoyée", "request_id": friend_request_id}
 
@@ -1291,6 +1292,7 @@ async def accept_friend_request(request_id: str, request: Request, current_user:
         "read": False
     }
     await db.notifications.insert_one(notification_doc)
+    from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
     
     # Supprimer la notification de demande d'ami pour l'accepteur
     await db.notifications.delete_many({

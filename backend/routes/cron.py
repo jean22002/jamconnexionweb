@@ -52,7 +52,7 @@ async def send_trial_reminders() -> int:
         message = f"Premier prélèvement{amount} le {date_fr}. Tu peux annuler avant cette date sans frais."
         data = {"trial_end": trial_end, "first_payment_date": trial_end}
         try:
-            await create_notification(m["user_id"], "pro_trial_ending", title, message, "/musician", data=data)
+            await create_notification(m["user_id"], "pro_trial_ending", title, message, "/musician", data=data, push=False)
             await send_push(recipients=[m["user_id"]], data={"title": title, "message": message, "type": "pro_trial_ending", **data},
                             idempotency_key=f"trial-end-{m['user_id']}-{trial_end[:10]}")
         except Exception as e:
@@ -136,7 +136,7 @@ async def send_band_reminders() -> int:
             if res.upserted_id:
                 targets.append(uid)
         for uid in targets:
-            await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data)
+            await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data, push=False)
         if targets:
             try:
                 await send_push(recipients=targets, data={"title": title, "message": msg, "type": "band_event", **data},

@@ -144,6 +144,7 @@ async def invite_member(
         }
     }
     await db.notifications.insert_one(notification_doc)
+    from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
     
     return {
         "message": "Invitation envoyée avec succès",
@@ -274,6 +275,7 @@ async def join_band_with_code(
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.notifications.insert_one(notification_doc)
+    from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
     
     return {
         "message": "Vous avez rejoint le groupe avec succès",

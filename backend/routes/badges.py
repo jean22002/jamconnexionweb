@@ -676,6 +676,7 @@ async def create_badge_notification(user_id: str, badge: dict):
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.notifications.insert_one(notification_doc)
+        from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
         
         # Send push notification
         try:

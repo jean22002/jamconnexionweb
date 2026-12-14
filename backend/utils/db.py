@@ -19,7 +19,7 @@ def get_db():
     return db
 
 
-async def create_notification(user_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None):
+async def create_notification(user_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None, push: bool = True):
     """
     Create a notification for a user
     
@@ -45,6 +45,9 @@ async def create_notification(user_id: str, notif_type: str, title: str, message
     }
     
     await db.notifications.insert_one(notif_doc)
+    if push:  # Build 272 — bannière push native
+        from utils.notification_push import push_doc
+        push_doc(db, notif_doc)
 
 
 async def notify_venue_subscribers(venue_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None):

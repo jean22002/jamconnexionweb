@@ -127,6 +127,7 @@ async def cancel_application_v2(
                     f"{musician_display} demande à annuler sa candidature pour le {slot.get('date', 'TBD')}",
                     None,
                     data=application_notif_data(app_id, slot, app.get("plateau_id")),
+                    push=False,
                 )
                 # Emergent push (safe-failed)
                 try:
@@ -232,6 +233,7 @@ async def validate_cancellation(
                 body_text,
                 None,
                 data=application_notif_data(app_id, slot, app.get("plateau_id")),
+                push=False,
             )
             try:
                 await send_push(
@@ -274,6 +276,7 @@ async def validate_cancellation(
             body_text,
             None,
             data=application_notif_data(app_id, slot, app.get("plateau_id")),
+            push=False,
         )
         try:
             await send_push(

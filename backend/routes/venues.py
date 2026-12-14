@@ -1271,6 +1271,7 @@ async def notify_subscribers(
                 "read": False
             }
             result = await db.notifications.insert_one(notification)
+            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
             logger.info(f"Notification inserted: {result.inserted_id}")
             notifications_created += 1
             
@@ -1460,6 +1461,7 @@ async def broadcast_notification(
                 "read": False
             }
             await db.notifications.insert_one(notification)
+            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
             notifications_created += 1
             
             # Send push notification
@@ -1558,6 +1560,7 @@ async def notify_all(
                 "read": False
             }
             await db.notifications.insert_one(notification)
+            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
             notifications_created += 1
             
             # Send push notification

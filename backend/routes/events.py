@@ -113,6 +113,7 @@ async def notify_venue_subscribers(venue_id: str, event_type: str, title: str, m
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
             await db.notifications.insert_one(notification_doc)
+            from utils.notification_push import push_doc; push_doc(db, notification_doc)  # Build 272 — push natif
         
         logger.info(f"Notified {len(subscriptions)} subscribers for venue {venue_id}")
     except Exception as e:
@@ -253,6 +254,7 @@ async def create_jam_event(data: JamEvent, request: Request, current_user: dict 
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
             await db.notifications.insert_one(notification)
+            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
         
         logger.info(f"✅ Alerted {len(nearby_venues)} nearby venues about jam on {data.date}")
     except Exception as e:
@@ -1268,6 +1270,7 @@ async def join_event(event_id: str, event_type: str, request: Request, current_u
                 }
                 
                 await db.notifications.insert_one(notification)
+                from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
                 logger.info(f"✓ Notification sent to venue {venue['user_id']} for participation in event {event_id}")
                 
                 # 🔔 NOUVEAU : Envoyer notification push en temps réel

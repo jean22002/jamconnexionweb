@@ -1111,7 +1111,7 @@ async def _notify_band(band_id: str, name: str, members: set, caller_id: str, ac
 
     targets = [u for u in members if u != caller_id]
     for uid in targets:
-        await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data)
+        await create_notification(uid, "band_event", title, msg, "/musician?tab=bands", data=data, push=False)
     if targets:
         try:
             await send_push(recipients=targets, data={"title": title, "message": msg, "type": "band_event", **data},

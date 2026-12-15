@@ -3183,7 +3183,9 @@ export default function VenueDashboard() {
             >
               {(() => {
                 // 🆕 Build 94 : compteur "Candidatures N" = applications pending (toutes slots)
-                const cnt = (allReceivedApplications || []).filter(a => a.status === 'pending').length;
+                // Build 276 — seulement les créneaux à venir (les candidatures passées ne s'affichent pas dans l'onglet)
+                const today = new Date().toISOString().slice(0, 10);
+                const cnt = (allReceivedApplications || []).filter(a => a.status === 'pending' && (a.slot_date || '') >= today).length;
                 return <>Candidatures{cnt > 0 ? ` (${cnt})` : ''} {isSubscriptionExpired && '🔒'}</>;
               })()}
             </TabsTrigger>

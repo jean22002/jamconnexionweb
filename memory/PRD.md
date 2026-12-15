@@ -819,3 +819,5 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - backend/routes/musician_ads.py (collection musician_ads) : options, liste filtrée (profile, join_type [+any], style, region, department), my, CRUD auteur, found, renew ; 180 jours ; musiciens seulement (gratuits + PRO) ; contact via /api/messages.
 - frontend : data/musician-ads.js, tabs/MusicianAdsTab|MusicianAdForm|MusicianAdCard.jsx, onglet « 🎤 Musiciens dispo » (value musician-ads) après Annonces matos.
 - Build 275 (15/12) : fiche publique musicien (MusicianDetail) affiche « Cherche : <profils> » du groupe ; cartes Groupes + détail affichaient déjà les profils côté web.
+- Build 276 (15/12) : GET /api/applications/received optimisé (préchargement créneaux + musiciens) 12,4 s → ~1 s (l'app abandonnait → 0). Compteur web « Candidatures (N) » ne compte plus que les candidatures en attente sur des créneaux à venir (bar test : 26 en attente toutes sur créneaux passés).
+- Compteur 200 établissements : compte les venues avec stripe_subscription_id (essai Stripe démarré) → 0 en base → « 200 sur 200 » correct ; les 58 établissements existants (tests) n'ont jamais démarré d'abonnement Stripe.

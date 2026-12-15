@@ -992,30 +992,37 @@ async def get_received_applications(request: Request, current_user: dict = Depen
     if not venue:
         return []
 
-    # Get all the venue's planning slots
-    slot_ids = [
-        s["id"]
+    # Build 276 — préchargement groupé (avant : 2 requêtes par candidature → 12 s, l'app abandonnait)
+    slots = {
+        s["id"]: s
         for s in await db.planning_slots.find(
-            {"venue_id": venue["id"]}, {"_id": 0, "id": 1}
-        ).to_list(1000)
-    ]
-    if not slot_ids:
+            {"venue_id": venue["id"]},
+            {"_id": 0, "id": 1, "date": 1, "time": 1, "start_time": 1, "end_time": 1, "music_styles": 1},
+        ).to_list(2000)
+    }
+    if not slots:
         return []
 
     applications = await db.applications.find(
-        {"planning_slot_id": {"$in": slot_ids}}, {"_id": 0}
+        {"planning_slot_id": {"$in": list(slots)}}, {"_id": 0}
     ).to_list(2000)
+    musician_ids = list({a.get("musician_id") for a in applications if a.get("musician_id")})
+    musicians = {
+        m["id"]: m
+        for m in await db.musicians.find(
+            {"id": {"$in": musician_ids}}, {"_id": 0, "id": 1, "pseudo": 1, "city": 1}
+        ).to_list(len(musician_ids) or 1)
+    }
 
-    # Enrich with slot + musician basic info to match what /applications/my returns
     result = []
     for app in applications:
-        slot = await db.planning_slots.find_one({"id": app["planning_slot_id"]}, {"_id": 0})
+        slot = slots.get(app["planning_slot_id"])
         if slot:
             app["slot_date"] = slot.get("date")
             app["slot_start_time"] = slot.get("time") or slot.get("start_time")
             app["slot_end_time"] = slot.get("end_time")
             app["music_styles"] = slot.get("music_styles", [])
-        musician = await db.musicians.find_one({"id": app.get("musician_id")}, {"_id": 0})
+        musician = musicians.get(app.get("musician_id"))
         if musician:
             app["musician_pseudo"] = musician.get("pseudo")
             app["musician_city"] = musician.get("city")

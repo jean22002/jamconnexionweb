@@ -281,6 +281,14 @@ export default function MusicianDetail() {
                         Bandcamp
                       </a>
                     )}
+                    {musician.band.looking_for_members && (
+                      <div className="flex flex-wrap gap-1.5 mt-3" data-testid="public-band-looking-for">
+                        <span className="text-xs text-muted-foreground mr-1">Cherche :</span>
+                        {(musician.band.looking_for_profiles || []).length > 0
+                          ? musician.band.looking_for_profiles.map((p, i) => <span key={i} className="px-2 py-0.5 bg-orange-500/20 text-orange-300 rounded-full text-xs">🎯 {p}</span>)
+                          : <span className="text-xs">tous profils</span>}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

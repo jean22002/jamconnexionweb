@@ -818,3 +818,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 ## Build 274 — Annonces « Musiciens dispo » (14/12/2026) ✅ preview (iteration_14 : backend 21/23 → 2 écarts corrigés, frontend 100 %)
 - backend/routes/musician_ads.py (collection musician_ads) : options, liste filtrée (profile, join_type [+any], style, region, department), my, CRUD auteur, found, renew ; 180 jours ; musiciens seulement (gratuits + PRO) ; contact via /api/messages.
 - frontend : data/musician-ads.js, tabs/MusicianAdsTab|MusicianAdForm|MusicianAdCard.jsx, onglet « 🎤 Musiciens dispo » (value musician-ads) après Annonces matos.
+- Build 275 (15/12) : fiche publique musicien (MusicianDetail) affiche « Cherche : <profils> » du groupe ; cartes Groupes + détail affichaient déjà les profils côté web.

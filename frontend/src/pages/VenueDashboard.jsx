@@ -68,6 +68,7 @@ import ReviewsTab from "../features/venue-dashboard/tabs/ReviewsTab";
 import GalleryTab from "../features/venue-dashboard/tabs/GalleryTab";
 import JacksTab from "../features/venue-dashboard/tabs/JacksTab";
 import CandidaturesTab from "../features/venue-dashboard/tabs/CandidaturesTab";
+import PastApplicationsSection from "../features/venue-dashboard/tabs/PastApplicationsSection";
 import GusoMusiciansSection from "../components/venue/GusoMusiciansSection";
 import SettingsTab from "../features/venue-dashboard/tabs/SettingsTab";
 import AccountingTab from "../features/venue-dashboard/tabs/AccountingTab";
@@ -3673,6 +3674,9 @@ export default function VenueDashboard() {
               setViewingApplications={setViewingApplications}
               fetchApplications={fetchApplications}
             />
+            <div className="mt-6">
+              <PastApplicationsSection applications={allReceivedApplications} />
+            </div>
           </TabsContent>
 
           {/* Build 216 — Onglet dédié "Artistes GUSO" (déplacé depuis Candidatures pour accès rapide) */}

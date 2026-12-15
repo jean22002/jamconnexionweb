@@ -69,6 +69,7 @@ import GalleryTab from "../features/venue-dashboard/tabs/GalleryTab";
 import JacksTab from "../features/venue-dashboard/tabs/JacksTab";
 import CandidaturesTab from "../features/venue-dashboard/tabs/CandidaturesTab";
 import PastApplicationsSection from "../features/venue-dashboard/tabs/PastApplicationsSection";
+import ApplicationsSummary from "../features/venue-dashboard/tabs/ApplicationsSummary";
 import GusoMusiciansSection from "../components/venue/GusoMusiciansSection";
 import SettingsTab from "../features/venue-dashboard/tabs/SettingsTab";
 import AccountingTab from "../features/venue-dashboard/tabs/AccountingTab";
@@ -3667,6 +3668,9 @@ export default function VenueDashboard() {
               </Button>
             </div>
             
+            <div className="mb-6">
+              <ApplicationsSummary applications={allReceivedApplications} planningSlots={planningSlots} onCreate={() => setActiveTab("planning")} />
+            </div>
             <CandidaturesTab
               planningSlots={planningSlots}
               applications={applications}

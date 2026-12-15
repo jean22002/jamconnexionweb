@@ -203,7 +203,7 @@ export default function AccountingTab({
     
     try {
       const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-      const invoiceUrl = `${API}/invoices/${event.invoice_file}`;
+      const invoiceUrl = (String(event.invoice_file).startsWith("/api/files/") ? `${process.env.REACT_APP_BACKEND_URL}${event.invoice_file}?token=${localStorage.getItem("token")}` : `${API}/invoices/${event.invoice_file}`); // Build 279 — factures protégées /api/files
       window.open(invoiceUrl, '_blank');
       toast.success("Facture ouverte");
     } catch (error) {

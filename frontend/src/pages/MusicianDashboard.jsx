@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { NotificationsList } from "../components/NotificationsList";
 import "leaflet/dist/leaflet.css";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -1690,37 +1691,7 @@ export default function MusicianDashboard() {
                       </div>
                     </div>
                   </DialogHeader>
-                  <div className="space-y-3 mt-4">
-                    {notifications.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-4">Aucune notification</p>
-                    ) : notifications.map((notif) => {
-                      const target = notif.link || notif.data?.link;
-                      return (
-                        <div
-                          key={notif.id}
-                          onClick={() => {
-                            if (!target) return;
-                            // Build 218 — Clic notif → ouvre le bon onglet (via ?tab=xxx) + ferme le panneau
-                            if (target.startsWith("http")) {
-                              window.location.href = target;
-                            } else {
-                              navigate(target);
-                              try {
-                                const params = new URLSearchParams(target.split("?")[1] || "");
-                                const t = params.get("tab");
-                                if (t) setActiveTab(t);
-                              } catch { /* ignore */ }
-                            }
-                          }}
-                          className={`p-3 rounded-lg ${notif.read ? 'bg-muted/30' : 'bg-primary/10 border border-primary/30'} ${target ? 'cursor-pointer hover:bg-primary/15' : ''}`}
-                          data-testid={`notif-item-${notif.id}`}
-                        >
-                          <p className="font-medium text-sm">{notif.title}</p>
-                          <p className="text-muted-foreground text-xs mt-1">{notif.message}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={(path) => { navigate(path); }} />
                 </DialogContent>
               </Dialog>
 
@@ -2454,37 +2425,7 @@ export default function MusicianDashboard() {
                       </div>
                     </div>
                   </DialogHeader>
-                  <div className="space-y-3 mt-4">
-                    {notifications.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-4">Aucune notification</p>
-                    ) : notifications.map((notif) => {
-                      const target = notif.link || notif.data?.link;
-                      return (
-                        <div
-                          key={notif.id}
-                          onClick={() => {
-                            if (!target) return;
-                            if (target.startsWith("http")) {
-                              window.location.href = target;
-                            } else {
-                              navigate(target);
-                              try {
-                                const params = new URLSearchParams(target.split("?")[1] || "");
-                                const t = params.get("tab");
-                                if (t) setActiveTab(t);
-                              } catch { /* ignore */ }
-                            }
-                          }}
-                          className={`p-3 rounded-lg ${notif.read ? 'bg-muted/30' : 'bg-primary/10 border border-primary/30'} ${target ? 'cursor-pointer hover:bg-primary/15' : ''}`}
-                          data-testid={`notif-item-mob-${notif.id}`}
-                        >
-                          <p className="font-medium text-sm">{notif.title}</p>
-                          <p className="text-muted-foreground text-xs mt-1">{notif.message}</p>
-                          <p className="text-muted-foreground text-xs mt-1">{new Date(notif.created_at).toLocaleString('fr-FR')}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={(path) => { navigate(path); }} />
                 </DialogContent>
               </Dialog>
 

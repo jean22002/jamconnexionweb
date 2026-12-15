@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { NotificationsList } from "../components/NotificationsList";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -290,6 +291,7 @@ export default function VenueDashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [showNotificationsDialog, setShowNotificationsDialog] = useState(false);
+  const [showNotificationsMobile, setShowNotificationsMobile] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [showPromoBanner, setShowPromoBanner] = useState(true);
   
@@ -2537,7 +2539,7 @@ export default function VenueDashboard() {
   const downloadSingleInvoice = async (filename) => {
     try {
       // Ouvrir la facture dans un nouvel onglet pour la visualiser
-      const invoiceUrl = `${API}/invoices/${filename}`;
+      const invoiceUrl = (String(filename).startsWith("/api/files/") ? `${process.env.REACT_APP_BACKEND_URL}${filename}?token=${localStorage.getItem("token")}` : `${API}/invoices/${filename}`); // Build 279 — factures protégées /api/files
       window.open(invoiceUrl, '_blank');
       toast.success("Facture ouverte dans un nouvel onglet");
     } catch (error) {
@@ -2684,91 +2686,7 @@ export default function VenueDashboard() {
                   <DialogHeader>
                     <DialogTitle className="font-heading">Notifications</DialogTitle>
                   </DialogHeader>
-                  <div className="space-y-3">
-                    {notifications.length > 0 ? (
-                      <>
-                        <div className="flex justify-between items-center mb-3">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={async () => {
-                              try {
-                                await axios.put(`${API}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
-                                fetchNotifications();
-                                toast.success("Toutes les notifications marquées comme lues");
-                              } catch (error) {
-                                console.error("Error marking notifications as read:", error);
-                              }
-                            }}
-                          >
-                            Tout marquer comme lu
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={async () => {
-                              if (!window.confirm("Êtes-vous sûr de vouloir effacer toutes les notifications ?")) return;
-                              try {
-                                await axios.delete(`${API}/notifications`, { headers: { Authorization: `Bearer ${token}` } });
-                                toast.success("Toutes les notifications ont été effacées");
-                                fetchNotifications();
-                              } catch (error) {
-                                console.error("Error deleting notifications:", error);
-                              }
-                            }}
-                          >
-                            Effacer tout
-                          </Button>
-                        </div>
-                        {notifications.map((notif) => (
-                          <div
-                            key={notif.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={async () => {
-                              try {
-                                if (!notif.read) {
-                                  await axios.put(
-                                    `${API}/notifications/${notif.id}/read`,
-                                    {},
-                                    { headers: { Authorization: `Bearer ${token}` } }
-                                  );
-                                  fetchNotifications();
-                                }
-                                setShowNotificationsDialog(false);
-                                const target = notif.link || notif.data?.link;
-                                if (target) {
-                                  const path = target.startsWith('/') ? target : `/${target}`;
-                                  navigate(path);
-                                }
-                              } catch (e) {
-                                console.error('Error handling notification click:', e);
-                              }
-                            }}
-                            className={`p-3 rounded-lg border cursor-pointer transition-colors hover:bg-white/5 ${
-                              notif.read ? 'bg-black/20 border-white/5' : 'bg-primary/10 border-primary/30'
-                            }`}
-                            data-testid={`notification-item-${notif.id}`}
-                          >
-                            <p className="text-sm">{notif.message || notif.title}</p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {new Date(notif.created_at).toLocaleDateString('fr-FR', {
-                                day: 'numeric',
-                                month: 'long',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </p>
-                          </div>
-                        ))}
-                      </>
-                    ) : (
-                      <div className="text-center py-8 text-muted-foreground">
-                        <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                        <p>Aucune notification</p>
-                      </div>
-                    )}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={(path) => { navigate(path); }} />
                 </DialogContent>
               </Dialog>
               
@@ -2801,9 +2719,9 @@ export default function VenueDashboard() {
 
             {/* Mobile Navigation - Hamburger Menu */}
             <div className="flex md:hidden items-center gap-2">
-              {/* Notifications visible on mobile */}
-              <Dialog open={showNotificationsDialog} onOpenChange={(open) => {
-                setShowNotificationsDialog(open);
+              {/* Notifications visible on mobile — Build 279 : état séparé (sinon les 2 fenêtres s'ouvraient l'une sur l'autre) */}
+              <Dialog open={showNotificationsMobile} onOpenChange={(open) => {
+                setShowNotificationsMobile(open);
                 if (open && unreadCount > 0) {
                   (async () => {
                     try {
@@ -2829,50 +2747,7 @@ export default function VenueDashboard() {
                   <DialogHeader>
                     <DialogTitle className="font-heading">Notifications</DialogTitle>
                   </DialogHeader>
-                  <div className="space-y-3">
-                    {notifications.length > 0 ? (
-                      <>
-                        <div className="flex justify-between items-center mb-3">
-                          <Button variant="outline" size="sm" onClick={async () => {
-                            try {
-                              await axios.put(`${API}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
-                              fetchNotifications();
-                              toast.success("Tout marqué comme lu");
-                            } catch (error) {
-                              console.error("Error:", error);
-                            }
-                          }}>
-                            <Check className="w-4 h-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={async () => {
-                            if (!window.confirm("Effacer tout ?")) return;
-                            try {
-                              await axios.delete(`${API}/notifications`, { headers: { Authorization: `Bearer ${token}` } });
-                              toast.success("Effacé");
-                              fetchNotifications();
-                            } catch (error) {
-                              console.error("Error:", error);
-                            }
-                          }}>
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                        {notifications.map((notif) => (
-                          <div key={notif.id} className={`p-3 rounded-lg border ${notif.is_read ? 'bg-black/20 border-white/5' : 'bg-primary/10 border-primary/30'}`}>
-                            <p className="text-sm">{notif.message}</p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {new Date(notif.created_at).toLocaleDateString('fr-FR')}
-                            </p>
-                          </div>
-                        ))}
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                        <Bell className="w-12 h-12 mb-4 opacity-50" />
-                        <p>Aucune notification</p>
-                      </div>
-                    )}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={(path) => { navigate(path); }} />
                 </DialogContent>
               </Dialog>
 

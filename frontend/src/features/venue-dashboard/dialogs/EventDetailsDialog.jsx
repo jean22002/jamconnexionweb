@@ -88,7 +88,7 @@ export function EventDetailsDialog({
 
   const downloadSingleInvoice = async (filename) => {
     try {
-      const invoiceUrl = `${API}/invoices/${filename}`;
+      const invoiceUrl = (String(filename).startsWith("/api/files/") ? `${process.env.REACT_APP_BACKEND_URL}${filename}?token=${localStorage.getItem("token")}` : `${API}/invoices/${filename}`); // Build 279 — factures protégées /api/files
       window.open(invoiceUrl, '_blank');
       toast.success("Facture ouverte dans un nouvel onglet");
     } catch (error) {

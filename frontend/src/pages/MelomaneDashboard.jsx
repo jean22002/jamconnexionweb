@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { NotificationsList } from "../components/NotificationsList";
 import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip } from "react-leaflet";
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from "leaflet";
@@ -491,16 +492,7 @@ export default function MelomaneDashboard() {
                       </div>
                     </div>
                   </DialogHeader>
-                  <div className="space-y-3 mt-4">
-                    {notifications.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-4">Aucune notification</p>
-                    ) : notifications.map((notif) => (
-                      <div key={notif.id} className={`p-3 rounded-lg ${notif.read ? 'bg-muted/30' : 'bg-primary/10 border border-primary/30'}`}>
-                        <p className="font-medium text-sm">{notif.title}</p>
-                        <p className="text-muted-foreground text-xs mt-1">{notif.message}</p>
-                      </div>
-                    ))}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={null} />
                 </DialogContent>
               </Dialog>
 
@@ -812,24 +804,7 @@ export default function MelomaneDashboard() {
                       </div>
                     </div>
                   </DialogHeader>
-                  <div className="space-y-3 mt-4">
-                    {notifications.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-8">Aucune notification</p>
-                    ) : (
-                      notifications.map((notif) => (
-                        <div 
-                          key={notif.id} 
-                          className={`p-3 rounded-lg ${notif.read ? 'bg-muted/30' : 'bg-primary/10 border border-primary/30'}`}
-                        >
-                          <p className="font-medium text-sm">{notif.title}</p>
-                          <p className="text-muted-foreground text-xs mt-1">{notif.message}</p>
-                          <p className="text-muted-foreground text-xs mt-1">
-                            {new Date(notif.created_at).toLocaleString('fr-FR')}
-                          </p>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                  <NotificationsList notifications={notifications} token={token} onChanged={fetchNotifications} onNavigate={null} />
                 </DialogContent>
               </Dialog>
 

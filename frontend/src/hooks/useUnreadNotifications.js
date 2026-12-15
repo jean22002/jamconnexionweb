@@ -30,6 +30,13 @@ export const useUnreadNotifications = (token, socketUnreadCount = null) => {
     }
   }, [token]);
 
+  // Build 279 — rafraîchir la pastille après lecture / suppression
+  useEffect(() => {
+    const h = () => fetchUnreadCount();
+    window.addEventListener('refresh-notifications', h);
+    return () => window.removeEventListener('refresh-notifications', h);
+  }, [fetchUnreadCount]);
+
   // Initial fetch
   useEffect(() => {
     fetchUnreadCount();

@@ -81,6 +81,9 @@ export default function BandTab({
                       )}
                       {band.name}
                     </h4>
+                    {!band.band_type && (
+                      <p className="text-sm text-orange-400" data-testid={`band-type-missing-${index}`}>Type de groupe à renseigner</p>
+                    )}
                     {band.band_type && band.band_type !== "Solo" && (
                       <p className="text-sm text-muted-foreground">{band.band_type}</p>
                     )}

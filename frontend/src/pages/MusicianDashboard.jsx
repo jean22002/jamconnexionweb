@@ -1025,6 +1025,10 @@ export default function MusicianDashboard() {
       toast.error("Le nom du groupe est requis");
       return;
     }
+    if (!currentBand.band_type) {
+      toast.error("Choisissez le type de groupe (duo, trio, groupe de reprise…)");
+      return;
+    }
 
     // Si c'est une nouvelle création et que is_admin est activé, enregistrer l'admin_id
     if (editingBandIndex === null && currentBand.is_admin) {
@@ -1854,12 +1858,12 @@ export default function MusicianDashboard() {
 
                     {/* Type de groupe */}
                     <div className="space-y-2">
-                      <Label>Type de groupe</Label>
+                      <Label>Type de groupe *</Label>
                       <Select 
                         value={currentBand.band_type} 
                         onValueChange={(value) => setCurrentBand({ ...currentBand, band_type: value })}
                       >
-                        <SelectTrigger className="bg-black/20 border-white/10">
+                        <SelectTrigger className={`bg-black/20 ${currentBand.band_type ? "border-white/10" : "border-orange-500/60"}`} data-testid="band-type-select">
                           <SelectValue placeholder="Sélectionnez le type" />
                         </SelectTrigger>
                         <SelectContent className="bg-background border-white/10">
@@ -1868,6 +1872,11 @@ export default function MusicianDashboard() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {!currentBand.band_type && (
+                        <p className="text-xs text-orange-400" data-testid="band-type-required-hint">
+                          Obligatoire : les établissements filtrent les candidatures selon ce type.
+                        </p>
+                      )}
                     </div>
 
                     {/* Type de répertoire */}

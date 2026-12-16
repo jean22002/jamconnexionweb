@@ -45,7 +45,7 @@ export default function JoinEventButton({
         { headers: { Authorization: `Bearer ${token}` } }
       );
       
-      const eventTypeLabel = event.type === 'concert' ? 'concert' : 'boeuf';
+      const eventTypeLabel = { concert: 'concert', karaoke: 'karaoké', spectacle: 'spectacle' }[event.type] || 'bœuf';
       toast.success(`Vous participez au ${eventTypeLabel} chez ${response.data.venue_name} ! 🎵`);
       
       // Update local state immediately for instant UI feedback

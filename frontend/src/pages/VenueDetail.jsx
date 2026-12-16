@@ -776,10 +776,10 @@ export default function VenueDetail() {
             <TabsTrigger value="info" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Profil</TabsTrigger>
             <TabsTrigger value="jams" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Bœufs ({jams?.length || 0})</TabsTrigger>
             <TabsTrigger value="concerts" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Concerts ({concerts?.length || 0})</TabsTrigger>
-            {/* Candidatures tab only for musicians */}
-            {user?.role === "musician" && (
-              <TabsTrigger value="planning" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Candidatures ({openSlots?.length || 0}{myApplicationsSorted.length > 0 ? ` + ${myApplicationsSorted.length}` : ''})</TabsTrigger>
-            )}
+            <TabsTrigger value="karaoke" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="venue-tab-karaoke">Karaoké ({karaokes?.length || 0})</TabsTrigger>
+            <TabsTrigger value="spectacle" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="venue-tab-spectacle">Spectacle ({spectacles?.length || 0})</TabsTrigger>
+            {/* Build 281 — Candidatures visibles par tous (seuls les musiciens peuvent postuler) */}
+            <TabsTrigger value="planning" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="venue-tab-candidatures">Candidatures ({openSlots?.length || 0}{myApplicationsSorted.length > 0 ? ` + ${myApplicationsSorted.length}` : ''})</TabsTrigger>
             <TabsTrigger value="bands" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Groupes ({bandsPlayed?.length || 0})</TabsTrigger>
             <TabsTrigger value="reviews" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Avis ({totalReviews})</TabsTrigger>
             <TabsTrigger value="gallery" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Galerie ({venue?.gallery?.length || 0})</TabsTrigger>
@@ -1083,6 +1083,162 @@ export default function VenueDetail() {
                           venueId={id}
                           token={token}
                           currentParticipation={myParticipations.find(p => p.event_id === concert.id && p.event_type === 'concert')}
+                          onParticipationChange={handleParticipationChange}
+                          loadingParticipations={loadingParticipations}
+                        />
+                      )}
+                    </div>
+                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Build 281 — Karaoké */}
+          <TabsContent value="karaoke">
+            {karaokes.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground glassmorphism rounded-2xl">
+                <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun karaoké pour le moment</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {sortEventsUpcomingFirst(karaokes).map((concert) => {
+                  const past = isEventPast(concert);
+                  return (
+                  <div key={concert.id} className={`glassmorphism rounded-xl p-5 transition-all ${past ? pastEventCardClass : ''}`}>
+                    {past && (
+                      <div className="inline-block mb-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-muted-foreground uppercase tracking-wide">
+                        Événement terminé
+                      </div>
+                    )}
+                    <p className="font-heading font-semibold text-lg">{concert.title || "Karaoké"}</p>
+                    <p className="text-muted-foreground">{concert.date} à {concert.start_time}</p>
+                    {concert.bands?.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-sm text-muted-foreground mb-1">Artistes:</p>
+                        {concert.bands.map((b) => (
+                          <div key={b.name || b.id || Math.random()} className="flex items-center gap-2">
+                            <span className="text-white font-medium">{b.name}</span>
+                            {b.facebook && <a href={b.facebook} target="_blank" rel="noopener noreferrer"><Facebook className="w-4 h-4 text-blue-500" /></a>}
+                            {b.instagram && <a href={b.instagram} target="_blank" rel="noopener noreferrer"><Instagram className="w-4 h-4 text-pink-500" /></a>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {concert.price && <p className="text-sm text-secondary mt-2">{concert.price}</p>}
+                    {concert.description && <p className="text-sm text-muted-foreground mt-2">{concert.description}</p>}
+                    
+                    {/* Afficher le nombre de participants */}
+                    <p className="text-sm text-green-400 mt-2">
+                      👥 {concert.participants_count || 0} participant{(concert.participants_count || 0) > 1 ? 's' : ''}
+                    </p>
+                    
+                    {/* Calendar button - available for everyone */}
+                    <div className="mt-4 flex gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs"
+                        onClick={() => addToCalendar({
+                          id: concert.id,
+                          title: concert.title || 'Karaoké',
+                          date: concert.date,
+                          start_time: concert.start_time,
+                          end_time: concert.end_time,
+                          type: 'karaoke'
+                        })}
+                      >
+                        <CalendarIcon className="w-3 h-3 mr-1" />
+                        Ajouter au calendrier
+                      </Button>
+                      
+                      {/* Bouton "Je participe" pour les musiciens et mélomanes */}
+                      {(user?.role === "musician" || user?.role === "melomane") && !past && (
+                        <JoinEventButton 
+                          event={{ ...concert, type: 'karaoke' }}
+                          venueId={id}
+                          token={token}
+                          currentParticipation={myParticipations.find(p => p.event_id === concert.id && p.event_type === 'karaoke')}
+                          onParticipationChange={handleParticipationChange}
+                          loadingParticipations={loadingParticipations}
+                        />
+                      )}
+                    </div>
+                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Build 281 — Spectacle */}
+          <TabsContent value="spectacle">
+            {spectacles.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground glassmorphism rounded-2xl">
+                <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun spectacle pour le moment</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {sortEventsUpcomingFirst(spectacles).map((concert) => {
+                  const past = isEventPast(concert);
+                  return (
+                  <div key={concert.id} className={`glassmorphism rounded-xl p-5 transition-all ${past ? pastEventCardClass : ''}`}>
+                    {past && (
+                      <div className="inline-block mb-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-muted-foreground uppercase tracking-wide">
+                        Événement terminé
+                      </div>
+                    )}
+                    <p className="font-heading font-semibold text-lg">{concert.title || "Spectacle"}</p>
+                    <p className="text-muted-foreground">{concert.date} à {concert.start_time}</p>
+                    {concert.bands?.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-sm text-muted-foreground mb-1">Artistes:</p>
+                        {concert.bands.map((b) => (
+                          <div key={b.name || b.id || Math.random()} className="flex items-center gap-2">
+                            <span className="text-white font-medium">{b.name}</span>
+                            {b.facebook && <a href={b.facebook} target="_blank" rel="noopener noreferrer"><Facebook className="w-4 h-4 text-blue-500" /></a>}
+                            {b.instagram && <a href={b.instagram} target="_blank" rel="noopener noreferrer"><Instagram className="w-4 h-4 text-pink-500" /></a>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {concert.price && <p className="text-sm text-secondary mt-2">{concert.price}</p>}
+                    {concert.description && <p className="text-sm text-muted-foreground mt-2">{concert.description}</p>}
+                    
+                    {/* Afficher le nombre de participants */}
+                    <p className="text-sm text-green-400 mt-2">
+                      👥 {concert.participants_count || 0} participant{(concert.participants_count || 0) > 1 ? 's' : ''}
+                    </p>
+                    
+                    {/* Calendar button - available for everyone */}
+                    <div className="mt-4 flex gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs"
+                        onClick={() => addToCalendar({
+                          id: concert.id,
+                          title: concert.title || 'Spectacle',
+                          date: concert.date,
+                          start_time: concert.start_time,
+                          end_time: concert.end_time,
+                          type: 'spectacle'
+                        })}
+                      >
+                        <CalendarIcon className="w-3 h-3 mr-1" />
+                        Ajouter au calendrier
+                      </Button>
+                      
+                      {/* Bouton "Je participe" pour les musiciens et mélomanes */}
+                      {(user?.role === "musician" || user?.role === "melomane") && !past && (
+                        <JoinEventButton 
+                          event={{ ...concert, type: 'spectacle' }}
+                          venueId={id}
+                          token={token}
+                          currentParticipation={myParticipations.find(p => p.event_id === concert.id && p.event_type === 'spectacle')}
                           onParticipationChange={handleParticipationChange}
                           loadingParticipations={loadingParticipations}
                         />

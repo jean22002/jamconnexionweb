@@ -835,3 +835,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Front : ProSubscriptionCard (plus de lien de paiement de secours, libellés « S'abonner » si non éligible), Tarifs.
 - Reste : liens buy.stripe.com encore présents dans Pricing.jsx, PaymentCancel.jsx, VenueDashboard.jsx (contrôle par webhook uniquement).
 - Build 284 (16/12) : CGU art. 6 (empreinte email + carte Stripe, 3 ans, intérêt légitime, droits via contactjamconnexion@gmail.com) et CGV art. 4 (essai une seule fois par personne). Pas de page Politique de confidentialité dédiée sur le site.
+- 16/12 : 2 créneaux de TEST créés sur Le Bar Test (base partagée preview/prod) : 5eebc0e4-074a-416c-b54f-e7e511bd9cd6 (16/01/2027 Rock/Pop Rock) et 033956dd-44c3-440a-ac7e-9b79651bd279 (30/01/2027 Jazz/Blues GUSO). À supprimer après test.

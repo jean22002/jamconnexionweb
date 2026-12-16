@@ -56,6 +56,7 @@ export default function CGV() {
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 4 – Période d'essai</h2>
             <p>Une période d'essai gratuite peut être proposée lors de l'inscription. À l'issue de cette période, l'abonnement devient payant sauf résiliation explicite avant la fin de l'essai.</p>
+            <p className="mt-3" data-testid="cgv-trial-once">L'essai gratuit n'est accordé qu'une seule fois par personne : un même compte, une même adresse email (y compris après suppression puis recréation du compte) ou une même carte bancaire ne peuvent en bénéficier qu'une fois. En cas de nouvel abonnement, le premier prélèvement intervient dès la souscription. Les données utilisées pour ce contrôle sont décrites à l'article 6 des CGU.</p>
           </section>
 
           <section>

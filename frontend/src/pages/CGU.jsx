@@ -72,6 +72,9 @@ export default function CGU() {
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 6 – Données personnelles</h2>
             <p>Jam Connexion collecte et traite des données personnelles conformément au RGPD. Pour plus d'informations, consultez notre Politique de confidentialité.</p>
+            <p className="mt-3" data-testid="cgu-trial-fingerprint">
+              <strong>Prévention des essais gratuits en double.</strong> Afin que chaque personne ne bénéficie qu'une seule fois de l'essai gratuit, Jam Connexion conserve, lors du démarrage d'un essai, une empreinte chiffrée et irréversible de l'adresse email (l'adresse elle-même n'est pas lisible) ainsi que l'empreinte de la carte bancaire fournie par notre prestataire de paiement Stripe (Jam Connexion n'a jamais accès au numéro de carte). Ces empreintes servent uniquement à vérifier qu'un essai n'a pas déjà été utilisé, y compris après la suppression du compte. Elles sont conservées 3 ans après le dernier essai, sur la base de l'intérêt légitime de Jam Connexion à prévenir les abus. Vous pouvez exercer vos droits d'accès, d'opposition ou d'effacement en écrivant à contactjamconnexion@gmail.com.
+            </p>
           </section>
 
           <section>

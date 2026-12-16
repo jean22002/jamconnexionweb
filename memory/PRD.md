@@ -834,3 +834,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Non rétroactif (aucun remplissage de l'historique). Ne pas supprimer trial_history lors d'une suppression de compte.
 - Front : ProSubscriptionCard (plus de lien de paiement de secours, libellés « S'abonner » si non éligible), Tarifs.
 - Reste : liens buy.stripe.com encore présents dans Pricing.jsx, PaymentCancel.jsx, VenueDashboard.jsx (contrôle par webhook uniquement).
+- Build 284 (16/12) : CGU art. 6 (empreinte email + carte Stripe, 3 ans, intérêt légitime, droits via contactjamconnexion@gmail.com) et CGV art. 4 (essai une seule fois par personne). Pas de page Politique de confidentialité dédiée sur le site.

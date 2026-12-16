@@ -1680,6 +1680,14 @@ export default function VenueDashboard() {
     setActiveTab('planning');
     setShowPlanningModal(true);
   };
+  const openDuplicateSlot = (slot) => {
+    setEditingPlanningSlotId(null);
+    setSelectedDate(null);
+    setPlanningForm({ ...slotToForm(slot), date: '' });
+    setActiveTab('planning');
+    setShowPlanningModal(true);
+    toast.info("Créneau dupliqué : choisissez la nouvelle date");
+  };
   const handlePlanningDateChange = (v) => {
     setPlanningForm((f) => ({ ...f, date: v }));
     setSelectedDate(v ? new Date(`${v}T12:00:00`) : null);
@@ -3592,6 +3600,7 @@ export default function VenueDashboard() {
               applications={applications}
               handleSlotCardClick={handleSlotCardClick}
               onEditSlot={openEditSlot}
+              onDuplicateSlot={openDuplicateSlot}
               setViewingApplications={setViewingApplications}
               fetchApplications={fetchApplications}
             />

@@ -2,13 +2,14 @@ import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { Label } from "../../../components/ui/label";
 import { useState, useMemo } from "react";
-import { CalendarIcon, Pencil, Users } from "lucide-react";
+import { CalendarIcon, Copy, Pencil, Users } from "lucide-react";
 
 export default function CandidaturesTab({
   planningSlots,
   applications,
   handleSlotCardClick,
   onEditSlot,
+  onDuplicateSlot,
   setViewingApplications,
   fetchApplications
 }) {
@@ -143,6 +144,12 @@ export default function CandidaturesTab({
                     <Button variant="outline" className="rounded-full gap-2" data-testid={`edit-slot-${slot.id}`}
                       onClick={(e) => { e.stopPropagation(); onEditSlot(slot); }}>
                       <Pencil className="w-4 h-4" /> Modifier
+                    </Button>
+                  )}
+                  {onDuplicateSlot && (
+                    <Button variant="outline" className="rounded-full gap-2" data-testid={`duplicate-slot-${slot.id}`}
+                      onClick={(e) => { e.stopPropagation(); onDuplicateSlot(slot); }}>
+                      <Copy className="w-4 h-4" /> Dupliquer
                     </Button>
                   )}
                   <Button

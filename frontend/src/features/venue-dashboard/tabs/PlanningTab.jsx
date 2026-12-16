@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 import { Loader2 } from "lucide-react";
 import Calendar from "../../../components/Calendar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
@@ -13,13 +15,37 @@ import TimeSelect from "../../../components/TimeSelect";
 
 const ARTIST_CATEGORIES = ["Solo", ...BAND_TYPES];
 
-// Liste complète des styles musicaux
-const MUSIC_STYLES = [
+// Anciens libellés courts conservés (créneaux existants)
+const LEGACY_STYLES = [
   "Rock", "Pop", "Jazz", "Blues", "Reggae", "Funk", "Soul",
   "Country", "Folk", "Chanson française", "Metal", "Punk",
   "Électro", "Hip-Hop", "Rap", "R&B", "Variété", "Acoustique",
   "Classique", "World", "Latino", "Afro", "Celtic", "Autre"
 ];
+
+// Build 286 — liste complète + styles déjà présents sur le créneau + style libre
+const stylesFor = (selected) => {
+  const seen = new Set();
+  return [...MUSIC_STYLES_LIST, ...LEGACY_STYLES, ...(selected || [])].filter((s) => {
+    const k = s.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
+
+function CustomStyleInput({ onAdd }) {
+  const [v, setV] = useState("");
+  const add = () => { const t = v.trim(); if (t) { onAdd(t); setV(""); } };
+  return (
+    <div className="flex gap-2">
+      <Input value={v} onChange={(e) => setV(e.target.value)} placeholder="Autre style (ex. Pop Rock)" maxLength={40}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+        className="bg-black/20 border-white/10 h-9" data-testid="planning-custom-style-input" />
+      <Button type="button" variant="outline" size="sm" onClick={add} data-testid="planning-custom-style-add">Ajouter</Button>
+    </div>
+  );
+}
 
 export default function PlanningTab({
   loadingEvents,
@@ -166,7 +192,7 @@ export default function PlanningTab({
             <div className="space-y-2">
               <Label>Styles musicaux recherchés</Label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-black/20 rounded-lg border border-white/10 max-h-48 overflow-y-auto">
-                {MUSIC_STYLES.map((style) => (
+                {stylesFor(planningForm.music_styles).map((style) => (
                   <div key={style} className="flex items-center space-x-2">
                     <Checkbox
                       id={`style-${style}`}
@@ -187,6 +213,10 @@ export default function PlanningTab({
                   </div>
                 ))}
               </div>
+              <CustomStyleInput onAdd={(t) => {
+                const current = planningForm.music_styles || [];
+                if (!current.some((s) => s.toLowerCase() === t.toLowerCase())) setPlanningForm({ ...planningForm, music_styles: [...current, t] });
+              }} />
             </div>
 
             {/* Rémunération proposée */}

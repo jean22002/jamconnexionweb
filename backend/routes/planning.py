@@ -732,6 +732,17 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
         
         band_name = band_info.get("name", band_name)
     
+    # Build 290 — corps JSON facultatif {message, contact_email, contact_phone}
+    body = {}
+    try:
+        if request is not None and (await request.body()):
+            body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    custom_message = str(body.get("message") or "").strip()[:2000]
+
     app_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
@@ -742,7 +753,9 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
         "musician_name": musician.get("pseudo", current_user["name"]),
         "band_id": band_id if band_id and band_id != "solo" else None,
         "band_name": band_name,
-        "message": f"Candidature de {band_name}",
+        "message": custom_message or f"Candidature de {band_name}",
+        "contact_email": str(body.get("contact_email") or current_user.get("email") or "")[:200],
+        "contact_phone": str(body.get("contact_phone") or musician.get("phone") or "")[:50],
         "status": "pending",
         "created_at": now
     }

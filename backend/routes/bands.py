@@ -531,25 +531,30 @@ async def join_band_with_code(
         {"_id": 0}
     )
     
+    band = None
     if not invite_code:
-        raise HTTPException(status_code=404, detail="Invalid or expired invite code")
-    
-    # Vérifier si le code est expiré
-    expires_at = invite_code["expires_at"]
-    if not expires_at.tzinfo:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    
-    if expires_at < datetime.now(timezone.utc):
-        await db.band_invite_codes.update_one(
-            {"id": invite_code["id"]},
-            {"$set": {"is_active": False}}
-        )
-        raise HTTPException(status_code=400, detail="This invite code has expired")
-    
-    # Récupérer le groupe
-    band = await db.bands.find_one({"id": invite_code["band_id"]}, {"_id": 0})
-    if not band:
-        raise HTTPException(status_code=404, detail="Band not found")
+        # Build 293 — code permanent affiché sur la carte projet (identique à l'app mobile)
+        code = request.code.upper()
+        band = await db.bands.find_one({"invite_code": code}, {"_id": 0})
+        if not band:
+            owner = await db.musicians.find_one({"bands.invite_code": code}, {"_id": 0, "bands": 1})
+            band = next((b for b in (owner or {}).get("bands", []) if b.get("invite_code") == code), None)
+        if not band:
+            raise HTTPException(status_code=404, detail="Code invalide : vérifiez-le auprès de l'administrateur du groupe")
+        invite_code = {"id": None, "band_id": band.get("id") or band.get("band_id")}
+    else:
+        expires_at = invite_code["expires_at"]
+        if not expires_at.tzinfo:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < datetime.now(timezone.utc):
+            await db.band_invite_codes.update_one(
+                {"id": invite_code["id"]},
+                {"$set": {"is_active": False}}
+            )
+            raise HTTPException(status_code=400, detail="This invite code has expired")
+        band = await db.bands.find_one({"id": invite_code["band_id"]}, {"_id": 0})
+        if not band:
+            raise HTTPException(status_code=404, detail="Band not found")
     
     # Récupérer le profil du musicien
     musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
@@ -607,11 +612,11 @@ async def join_band_with_code(
         {"$push": {"bands": band_data}}
     )
     
-    # Ajouter le musicien dans la liste des utilisateurs du code
-    await db.band_invite_codes.update_one(
-        {"id": invite_code["id"]},
-        {"$addToSet": {"used_by": current_user["id"]}}
-    )
+    if invite_code["id"]:
+        await db.band_invite_codes.update_one(
+            {"id": invite_code["id"]},
+            {"$addToSet": {"used_by": current_user["id"]}}
+        )
     
     return JoinBandResponse(
         success=True,

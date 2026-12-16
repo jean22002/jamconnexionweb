@@ -1,6 +1,7 @@
 import { Button } from "../../../components/ui/button";
 import { Plus, Calendar, UserPlus, Copy, Check, Share2, Trash2, LogOut, Mic } from "lucide-react";
 import { useState } from "react";
+import { BandDetails } from "./BandDetails";
 
 export default function BandTab({ 
   profileForm, 
@@ -70,8 +71,15 @@ export default function BandTab({
             
             return (
               <div key={`band-${band.id || band.name}-${index}`} className={`p-4 bg-black/20 rounded-xl border ${band.band_type === "Solo" ? "border-primary/40 bg-primary/5" : "border-white/10"} hover:border-primary/60 transition-colors`}>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  {band.photo ? (
+                    <img src={band.photo.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${band.photo}` : band.photo} alt={band.name} className="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-xl shrink-0 bg-primary/10 border border-primary/20 flex items-center justify-center">
+                      <Mic className="w-6 h-6 text-primary/70" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-lg mb-1 flex items-center gap-2">
                       {band.band_type === "Solo" && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-primary text-primary-foreground">
@@ -80,6 +88,9 @@ export default function BandTab({
                         </span>
                       )}
                       {band.name}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wide border ${isAdmin ? "border-amber-400/40 text-amber-300" : "border-white/15 text-muted-foreground"}`} data-testid={`band-role-${index}`}>
+                        {isAdmin ? "Admin" : "Membre"}
+                      </span>
                     </h4>
                     {!band.band_type && (
                       <p className="text-sm text-orange-400" data-testid={`band-type-missing-${index}`}>Type de groupe à renseigner</p>
@@ -87,15 +98,11 @@ export default function BandTab({
                     {band.band_type && band.band_type !== "Solo" && (
                       <p className="text-sm text-muted-foreground">{band.band_type}</p>
                     )}
-                    {band.music_styles && band.music_styles.length > 0 && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {band.music_styles.join(', ')}
-                      </p>
-                    )}
+                    <BandDetails band={band} index={index} />
                     {/* Code d'invitation */}
-                    {isAdmin && band.invite_code && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">Code :</span>
+                    {isAdmin && band.invite_code && band.band_type !== "Solo" && (
+                      <div className="mt-3 flex items-center gap-2 flex-wrap p-2 rounded-lg bg-primary/5 border border-primary/20" data-testid={`invite-code-block-${index}`}>
+                        <span className="text-xs text-muted-foreground">Code pour rejoindre le groupe :</span>
                         <span className="font-mono font-bold text-sm bg-primary/10 border border-primary/30 px-2 py-0.5 rounded tracking-wider" data-testid={`invite-code-${index}`}>
                           {band.invite_code}
                         </span>
@@ -116,7 +123,7 @@ export default function BandTab({
                   </div>
                   <div className="flex gap-2">
                     {/* Bouton Partager */}
-                    {isAdmin && band.invite_code && (
+                    {isAdmin && band.invite_code && band.band_type !== "Solo" && (
                       <Button
                         onClick={() => handleShare(band)}
                         variant="outline"

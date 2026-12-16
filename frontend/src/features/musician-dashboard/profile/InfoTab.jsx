@@ -1,3 +1,4 @@
+import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
@@ -29,6 +30,12 @@ export default function InfoTab({
           photoType="profile"
         />
       </div>
+
+      <ArtistTypePicker
+        value={profileForm.artist_type || "Musicien"}
+        onChange={(v) => setProfileForm({ ...profileForm, artist_type: v })}
+        testIdPrefix="profile-artist-type"
+      />
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">

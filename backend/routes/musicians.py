@@ -294,6 +294,9 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     # Cela corrige le bug : un ancien build mobile qui envoie un PUT contenant `solo_profile`
     # mais sans `bands` → bands[] WIPE complet en BDD.
     update_data = {k: v for k, v in update_data_dict.items() if k in raw_body}
+    if "artist_type" in update_data:
+        from utils.artist_categories import normalize_artist_type
+        update_data["artist_type"] = normalize_artist_type(update_data["artist_type"])
 
     # 🛡️ PROTECTION 4 — Ignorer `solo_profile` côté DB.
     # La migration solo_profile → bands[Solo] est terminée ; on garde solo_profile en lecture
@@ -3372,7 +3375,7 @@ async def update_musician_notification_preferences(
 # =============================================================================
 _MUSICIAN_PATCH_WHITELIST = {
     # Identité
-    "pseudo", "bio", "age",
+    "pseudo", "bio", "age", "artist_type",
     # Localisation
     "city", "postal_code", "department", "region", "latitude", "longitude",
     # Contact
@@ -3401,6 +3404,9 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
         raise HTTPException(status_code=404, detail="Musician profile not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _MUSICIAN_PATCH_WHITELIST}
+    if "artist_type" in updates:
+        from utils.artist_categories import normalize_artist_type
+        updates["artist_type"] = normalize_artist_type(updates["artist_type"])
     if not updates:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 

@@ -6,6 +6,7 @@ class UserRegister(BaseModel):
     password: str
     name: str
     role: str
+    artist_type: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: EmailStr

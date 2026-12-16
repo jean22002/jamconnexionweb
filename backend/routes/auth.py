@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import uuid
+from utils.artist_categories import normalize_artist_type
 import logging
 
 import asyncio
@@ -108,6 +109,7 @@ async def register(request: Request, data: UserRegister):
             "id": str(uuid.uuid4()),
             "user_id": user_id,
             "pseudo": data.name,
+            "artist_type": normalize_artist_type(data.artist_type),
             "instruments": [],
             "music_styles": [],
             "created_at": now,

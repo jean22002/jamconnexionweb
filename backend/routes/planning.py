@@ -61,6 +61,9 @@ def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str],
     category = band.get("band_type") if band else "Solo"
     if band and not category:
         return  # groupe sans type renseigné : on ne bloque pas
+    artist_type = musician.get("artist_type")
+    if category == "Solo" and artist_type in cats:
+        return  # Build 288 — DJ / animateur / artiste spectacle postulant en son nom
     if category not in cats:
         raise HTTPException(
             status_code=400,
@@ -516,8 +519,8 @@ async def backfill_artist_categories() -> int:
 @router.get("/meta/artist-categories")
 async def get_artist_categories():
     """Build 242 — liste de référence partagée Web / mobile."""
-    from utils.artist_categories import ARTIST_CATEGORIES
-    return {"categories": ARTIST_CATEGORIES}
+    from utils.artist_categories import ARTIST_CATEGORIES, ARTIST_TYPES
+    return {"categories": ARTIST_CATEGORIES, "artist_types": ARTIST_TYPES}
 
 
 async def backfill_accepts_plateaus() -> int:

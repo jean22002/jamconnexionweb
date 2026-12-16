@@ -1,3 +1,4 @@
+import { ArtistTypePicker } from '../components/ArtistTypePicker';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
@@ -18,7 +19,8 @@ export default function MusicianRegister() {
     email: '',
     password: '',
     confirmPassword: '',
-    name: ''
+    name: '',
+    artist_type: 'Musicien'
   });
 
   const [legalAcceptance, setLegalAcceptance] = useState({
@@ -65,7 +67,7 @@ export default function MusicianRegister() {
 
     setLoading(true);
     try {
-      const user = await register(formData.email, formData.password, formData.name, 'musician');
+      const user = await register(formData.email, formData.password, formData.name, 'musician', { artist_type: formData.artist_type });
       toast.success("Compte créé ! Confirmez votre email pour l'activer.");
       navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
@@ -122,10 +124,14 @@ export default function MusicianRegister() {
         {step === 1 && (
           <div className="glassmorphism rounded-2xl p-8 border border-white/10">
             <h2 className="font-heading font-bold text-2xl mb-6 text-center">
-              Créez votre compte musicien
+              Créez votre compte artiste
             </h2>
             
             <form onSubmit={handleSubmit} className="space-y-6">
+              <ArtistTypePicker
+                value={formData.artist_type}
+                onChange={(v) => setFormData({ ...formData, artist_type: v })}
+              />
               <div className="space-y-2">
                 <Label htmlFor="name">Nom ou pseudo *</Label>
                 <Input

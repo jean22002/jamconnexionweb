@@ -1704,6 +1704,9 @@ export default function VenueDetail() {
                       data-testid="apply-band-select"
                     >
                       <option value="">-- Choisissez --</option>
+                      <option value="solo" data-testid="apply-option-solo">
+                        🎤 En mon nom : {musicianProfile?.pseudo || "Artiste"}{musicianProfile?.artist_type && musicianProfile.artist_type !== "Musicien" ? ` (${musicianProfile.artist_type})` : ""}
+                      </option>
                       {(() => {
                         const ft = detectFormationType(selectedSlot);
                         const maxM = selectedSlot?.max_musicians;
@@ -1730,7 +1733,8 @@ export default function VenueDetail() {
                       const maxM = selectedSlot?.max_musicians;
                       const bands = musicianProfile?.bands || [];
                       const anyCompatible = bands.some(b => isProjectCompatible(b, ft, maxM).compatible);
-                      if (!anyCompatible && ft !== 'any') {
+                      const selfOk = (selectedSlot?.artist_categories || []).includes(musicianProfile?.artist_type);
+                      if (!anyCompatible && !selfOk && ft !== 'any') {
                         const ftLabel = formationLabel(ft).replace(/^[^\s]+\s/, '');
                         return (
                           <div className="mt-2 p-3 rounded-md bg-orange-500/10 border border-orange-500/30 text-sm">

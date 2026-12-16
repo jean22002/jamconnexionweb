@@ -10,6 +10,14 @@ ARTIST_CATEGORIES = [
     "Autre",
 ]
 
+# Build 288 — type de profil artiste (inscription / profil)
+ARTIST_TYPES = ["Musicien", "DJ", "Animateur karaoké", "Artiste spectacle"]
+
+
+def normalize_artist_type(value) -> str:
+    return value if value in ARTIST_TYPES else "Musicien"
+
+
 LEGACY_MAP = {
     "Duo": ["Duo acoustique", "Duo electro acoustique"],
     "Trio": ["Trio acoustique", "Trio electro acoustique"],

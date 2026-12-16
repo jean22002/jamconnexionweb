@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "../ui/button";
 import { Users, User } from "lucide-react";
 
-export default function BandSelectionModal({ isOpen, onClose, bands, onSelectBand }) {
+export default function BandSelectionModal({ isOpen, onClose, bands, onSelectBand, artistName, artistType }) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
@@ -19,11 +19,14 @@ export default function BandSelectionModal({ isOpen, onClose, bands, onSelectBan
             variant="outline"
             className="w-full justify-start gap-3 h-auto py-4"
             onClick={() => onSelectBand("solo")}
+            data-testid="band-select-solo"
           >
             <User className="w-5 h-5 text-primary" />
             <div className="text-left">
-              <div className="font-semibold">Solo</div>
-              <div className="text-xs text-muted-foreground">Candidater en tant qu'artiste solo</div>
+              <div className="font-semibold">En mon nom{artistName ? ` : ${artistName}` : ""}</div>
+              <div className="text-xs text-muted-foreground">
+                {artistType && artistType !== "Musicien" ? `Postuler comme ${artistType}, sans groupe` : "Candidater en tant qu'artiste solo"}
+              </div>
             </div>
           </Button>
 

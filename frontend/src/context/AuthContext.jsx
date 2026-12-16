@@ -48,10 +48,10 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
-  const register = async (email, password, name, role) => {
+  const register = async (email, password, name, role, extra = {}) => {
     const response = await axios.post(
       `${API}/auth/register`, 
-      { email, password, name, role }
+      { email, password, name, role, ...extra }
     );
     // Build 263 — pas de connexion avant confirmation de l'email
     return { ...response.data.user, pendingVerification: true };

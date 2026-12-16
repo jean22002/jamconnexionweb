@@ -379,7 +379,7 @@ export default function MusicianDashboard() {
   }, []);
   
   const [profileForm, setProfileForm] = useState({
-    pseudo: "", age: null, profile_image: "", bio: "",
+    pseudo: "", artist_type: "Musicien", age: null, profile_image: "", bio: "",
     instruments: [], music_styles: [], experience_years: 0, experience_level: "",
     city: "", department: "", region: "", phone: "", website: "", facebook: "", instagram: "", youtube: "", bandcamp: "",
     has_band: false,
@@ -538,6 +538,7 @@ export default function MusicianDashboard() {
       
       setProfileForm({
         pseudo: profileData.pseudo || "",
+        artist_type: profileData.artist_type || "Musicien",
         age: profileData.age || null,
         profile_image: profile_image_url,
         cover_image: cover_image_url,
@@ -3279,6 +3280,8 @@ export default function MusicianDashboard() {
         }}
         bands={profile?.bands || []}
         onSelectBand={handleBandSelection}
+        artistName={profile?.pseudo}
+        artistType={profile?.artist_type}
       />
 
       {/* Pub interstitielle pour les musiciens NON-PRO avant envoi du message */}

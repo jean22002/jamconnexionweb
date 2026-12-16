@@ -435,6 +435,9 @@ async def startup_db_client():
         await db.applications.create_index([("musician_id", 1), ("status", 1)])
         await db.band_events.create_index([("band_id", 1), ("date", 1)])
         await db.conversations.create_index("participants.user_id")
+        await db.trial_history.create_index("email_hash")
+        await db.trial_history.create_index("user_id")
+        await db.trial_history.create_index("card_fingerprint")
     except Exception as e:
         logger.error(f"❌ applications index failed: {e}")
 

@@ -1924,7 +1924,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         except Exception:
             body = {}
         billing_cycle = "yearly" if (body or {}).get("billing_cycle") == "yearly" else "monthly"
-        trial_days = MUSICIAN_TRIAL_DAYS[billing_cycle]
+        from utils.trial_guard import has_used_trial
+        trial_days = 0 if await has_used_trial(db, current_user["id"], current_user["email"]) else MUSICIAN_TRIAL_DAYS[billing_cycle]
         yearly = billing_cycle == "yearly"
 
         frontend_url = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
@@ -1944,7 +1945,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
             line_items=[{'price': PRICE_IDS['musician'][billing_cycle], 'quantity': 1}],
             mode='subscription',
             subscription_data={
-                'trial_period_days': trial_days,
+                **({'trial_period_days': trial_days} if trial_days else {}),
                 'metadata': {
                     'trial_duration': f'{trial_days}_days',
                     'billing_cycle': billing_cycle,

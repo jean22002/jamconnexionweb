@@ -16,6 +16,13 @@ export default function Tarifs() {
   const { user, token } = useAuth();
   const [promo, setPromo] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
+  // Build 283 — un seul essai gratuit par personne
+  const [trialEligible, setTrialEligible] = useState(true);
+  useEffect(() => {
+    if (!token) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/payments/trial-eligibility`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setTrialEligible(r.data.eligible !== false)).catch(() => {});
+  }, [token]);
   // Build 269 — un musicien ne voit que ses offres, un établissement la sienne, un visiteur tout
   const role = user?.role;
   const showMusician = !user || role !== "venue";
@@ -275,7 +282,7 @@ export default function Tarifs() {
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full py-6 text-lg font-heading font-semibold"
               data-testid="tarifs-musician-pro-btn"
             >
-              {checkoutLoading === "musician" ? <Loader2 className="w-5 h-5 animate-spin" /> : billingCycle === "monthly"
+              {checkoutLoading === "musician" ? <Loader2 className="w-5 h-5 animate-spin" /> : !trialEligible ? "S'abonner à Musicien PRO" : billingCycle === "monthly"
                 ? "Essayer 2 mois gratuitement"
                 : "Essayer 3 mois gratuitement"}
             </Button>
@@ -355,7 +362,7 @@ export default function Tarifs() {
               data-testid="tarifs-venue-btn"
               className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 text-lg font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
             >
-              {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
+              {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (!trialEligible ? "S'abonner" : venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
             </Button>
           </div>
           )}

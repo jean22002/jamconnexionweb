@@ -52,6 +52,9 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
         billing_cycle = "yearly" if data.billing_cycle == "yearly" else "monthly"
         early, late = VENUE_TRIAL_DAYS[billing_cycle]
         trial_days = early if venue_pro_count < VENUE_EARLY_LIMIT else late
+        from utils.trial_guard import has_used_trial
+        if await has_used_trial(db, current_user["id"], current_user["email"]):
+            trial_days = 0  # Build 283 — un seul essai par personne
         line_item = {'price': PRICE_IDS["venue"][billing_cycle], 'quantity': 1}
         
         # Create Stripe checkout session for subscription
@@ -60,7 +63,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
             mode='subscription',
             line_items=[line_item],
             subscription_data={
-                'trial_period_days': trial_days,
+                **({'trial_period_days': trial_days} if trial_days else {}),
                 'metadata': {
                     'trial_days': str(trial_days),
                     'billing_cycle': billing_cycle,
@@ -338,3 +341,17 @@ async def venue_billing_portal(request: Request, current_user: dict = Depends(ge
         logger.error(f"Venue billing portal error: {e}")
         raise HTTPException(status_code=503, detail={"code": "PORTAL_UNAVAILABLE", "message": "Espace abonnement momentanément indisponible"})
     return {"url": session.url}
+
+
+@router.get("/trial-eligibility")
+async def trial_eligibility(current_user: dict = Depends(get_current_user)):
+    """Build 283 — l'utilisateur a-t-il encore droit à l'essai gratuit ? (compte ou email déjà utilisé → non)"""
+    from utils.trial_guard import has_used_trial
+    from utils.stripe_config import MUSICIAN_TRIAL_DAYS
+    eligible = not await has_used_trial(db, current_user["id"], current_user["email"])
+    if current_user["role"] == "venue":
+        count = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
+        days = {c: (VENUE_TRIAL_DAYS[c][0] if count < VENUE_EARLY_LIMIT else VENUE_TRIAL_DAYS[c][1]) for c in ("monthly", "yearly")}
+    else:
+        days = dict(MUSICIAN_TRIAL_DAYS)
+    return {"eligible": eligible, "trial_days": days if eligible else {"monthly": 0, "yearly": 0}}

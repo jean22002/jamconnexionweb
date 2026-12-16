@@ -47,6 +47,9 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
         upd["subscription_started"] = datetime.now(timezone.utc).isoformat()
     await db.musicians.update_one({"user_id": user_id}, {"$set": upd})
     logger.info(f"Musician PRO sync {user_id}: {status}")
+    if subscription is not None:
+        from utils.trial_guard import on_trial_started
+        await on_trial_started(db, user_id, "musician", subscription)
     if is_pro:
         await _send_pro_welcome(user_id, upd.get("subscription_trial_end"))
 
@@ -85,6 +88,8 @@ async def _sync_venue_sub(user_id: str, subscription) -> None:
         **({"subscription_end_date": upd["subscription_end_date"]} if "subscription_end_date" in upd else {}),
     }})
     logger.info(f"Venue subscription sync {user_id}: {status}")
+    from utils.trial_guard import on_trial_started
+    await on_trial_started(db, user_id, "venue", subscription)
 
 async def _send_pro_welcome(user_id: str, trial_end: str | None) -> None:
     """Build 253 — email de bienvenue PRO, une seule fois par musicien."""

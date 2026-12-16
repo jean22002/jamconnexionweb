@@ -13,7 +13,8 @@ import { BAND_TYPES } from "../../../data/musician-constants";
 import { Checkbox } from "../../../components/ui/checkbox";
 import TimeSelect from "../../../components/TimeSelect";
 
-const ARTIST_CATEGORIES = ["Solo", ...BAND_TYPES];
+// Build 287 — DJ, animateur karaoké et artiste spectacle (même liste que GET /api/planning/artist-categories)
+const ARTIST_CATEGORIES = ["Solo", ...BAND_TYPES.filter((t) => t !== "Autre"), "DJ", "Animateur karaoké", "Artiste spectacle", "Autre"];
 
 // Anciens libellés courts conservés (créneaux existants)
 const LEGACY_STYLES = [

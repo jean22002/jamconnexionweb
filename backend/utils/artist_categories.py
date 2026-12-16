@@ -4,7 +4,10 @@ from typing import List, Optional
 ARTIST_CATEGORIES = [
     "Solo", "Duo acoustique", "Trio acoustique", "Quatuor acoustique",
     "Duo electro acoustique", "Trio electro acoustique", "Quatuor électro acoustique",
-    "Groupe de reprise", "Groupe tribute", "Groupe de compos", "Autre",
+    "Groupe de reprise", "Groupe tribute", "Groupe de compos",
+    # Build 287 — artistes non musiciens
+    "DJ", "Animateur karaoké", "Artiste spectacle",
+    "Autre",
 ]
 
 LEGACY_MAP = {
@@ -20,7 +23,7 @@ LEGACY_MAP = {
     "Musicien": ["Solo"],
     "Chanteur": ["Solo"],
     "Orchestre": ["Autre"],
-    "DJ": ["Autre"],
+    "DJ": ["DJ"],
     "Tous": [],
 }
 

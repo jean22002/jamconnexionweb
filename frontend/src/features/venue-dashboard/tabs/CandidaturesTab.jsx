@@ -2,12 +2,13 @@ import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { Label } from "../../../components/ui/label";
 import { useState, useMemo } from "react";
-import { CalendarIcon, Users } from "lucide-react";
+import { CalendarIcon, Pencil, Users } from "lucide-react";
 
 export default function CandidaturesTab({
   planningSlots,
   applications,
   handleSlotCardClick,
+  onEditSlot,
   setViewingApplications,
   fetchApplications
 }) {
@@ -137,6 +138,13 @@ export default function CandidaturesTab({
                     )}
                   </div>
                   
+                  <div className="flex flex-col gap-2 items-end">
+                  {onEditSlot && (
+                    <Button variant="outline" className="rounded-full gap-2" data-testid={`edit-slot-${slot.id}`}
+                      onClick={(e) => { e.stopPropagation(); onEditSlot(slot); }}>
+                      <Pencil className="w-4 h-4" /> Modifier
+                    </Button>
+                  )}
                   <Button
                     onClick={(e) => {
                       // Build 152.27 — même comportement que le click sur la carte :
@@ -154,6 +162,7 @@ export default function CandidaturesTab({
                         et fallback sur les applications déjà chargées si dispo. */}
                     Candidatures ({applications[slot.id]?.length ?? slot.applications_count ?? 0})
                   </Button>
+                  </div>
                 </div>
               </div>
             ))}

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, field_validator, model_validator
 from typing import Optional, List, Dict, Any
 
 VALID_PAYMENT_METHODS = {"facture", "guso", "promotion"}
@@ -307,6 +307,12 @@ class PlanningSlot(BaseModel):
     description: Optional[str] = None
     expected_band_style: Optional[str] = None
     expected_attendance: Optional[str] = None
+
+    # Build 285 — l'affluence arrive parfois en nombre (site / app) : toujours stockée et renvoyée en texte
+    @field_validator("expected_attendance", mode="before")
+    @classmethod
+    def _attendance_str(cls, v):
+        return str(v) if isinstance(v, (int, float)) else v
     payment: Optional[str] = None
     artist_categories: List[str] = []
     num_bands_needed: int = 1
@@ -351,6 +357,12 @@ class PlanningSlotResponse(BaseModel):
     description: Optional[str] = None
     expected_band_style: Optional[str] = None
     expected_attendance: Optional[str] = None
+
+    # Build 285 — l'affluence arrive parfois en nombre (site / app) : toujours stockée et renvoyée en texte
+    @field_validator("expected_attendance", mode="before")
+    @classmethod
+    def _attendance_str(cls, v):
+        return str(v) if isinstance(v, (int, float)) else v
     payment: Optional[str] = None
     artist_categories: List[str] = []
     num_bands_needed: int = 1

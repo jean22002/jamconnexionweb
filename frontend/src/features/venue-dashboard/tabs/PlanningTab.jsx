@@ -39,6 +39,8 @@ export default function PlanningTab({
   planningForm,
   setPlanningForm,
   handleCreatePlanningSlot,
+  editingPlanningSlotId,
+  onDateChange,
 }) {
   if (loadingEvents) {
     return (
@@ -110,15 +112,21 @@ export default function PlanningTab({
       <Dialog open={showPlanningModal} onOpenChange={setShowPlanningModal}>
         <DialogContent className="glassmorphism border-white/10 max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Créer un créneau ouvert aux groupes</DialogTitle>
+            <DialogTitle>{editingPlanningSlotId ? "Modifier le créneau" : "Créer un créneau ouvert aux groupes"}</DialogTitle>
           </DialogHeader>
           
           <div className="space-y-5 mt-4">
-            {/* Date sélectionnée */}
-            <div className="p-4 bg-primary/10 rounded-lg border border-primary/30">
-              <p className="text-sm">
-                📅 <strong>Date sélectionnée:</strong> {selectedDate && selectedDate.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              </p>
+            {/* Build 285 — date modifiable directement dans la fenêtre */}
+            <div className="p-4 bg-primary/10 rounded-lg border border-primary/30 space-y-2">
+              <Label htmlFor="planning-date">📅 Date du créneau *</Label>
+              <Input id="planning-date" type="date" data-testid="planning-date-input"
+                min={new Date().toISOString().slice(0, 10)}
+                value={planningForm.date || ''}
+                onChange={(e) => onDateChange?.(e.target.value)}
+                className="bg-black/20 border-white/10" />
+              {selectedDate && planningForm.date && (
+                <p className="text-xs text-muted-foreground">{selectedDate.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              )}
             </div>
 
             {/* Heure */}
@@ -446,7 +454,7 @@ export default function PlanningTab({
               onClick={handleCreatePlanningSlot}
               className="w-full bg-primary hover:bg-primary/90 rounded-full"
             >
-              Créer le créneau
+              {editingPlanningSlotId ? "Enregistrer les modifications" : "Créer le créneau"}
             </Button>
           </div>
         </DialogContent>

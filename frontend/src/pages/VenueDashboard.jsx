@@ -1652,6 +1652,39 @@ export default function VenueDashboard() {
   };
 
   // Fonction pour ouvrir les candidatures d'un créneau depuis l'onglet Candidatures
+  // Build 285 — ouvrir la fenêtre de créneau (création sans date imposée, ou modification)
+  const slotToForm = (s) => ({
+    date: s.date, time: s.time || '', title: s.title || '', music_styles: s.music_styles || [],
+    description: s.description || '', expectedBandStyle: s.expected_band_style || '',
+    expectedAttendance: s.expected_attendance || '', payment: s.payment || '',
+    artist_categories: s.artist_categories || [], num_bands_needed: s.num_bands_needed || 1,
+    application_type: s.application_type || 'bands', formation_type: s.formation_type || null,
+    max_musicians: s.max_musicians || null,
+    has_catering: s.has_catering || false, catering_drinks: s.catering_drinks || 0,
+    catering_respect: s.catering_respect || false, catering_tbd: s.catering_tbd || false,
+    has_accommodation: s.has_accommodation || false, accommodation_capacity: s.accommodation_capacity || 0,
+    accommodation_tbd: s.accommodation_tbd || false, is_guso: s.is_guso || false,
+    accepts_plateaus: s.accepts_plateaus || false,
+  });
+  const openNewSlot = () => {
+    setEditingPlanningSlotId(null);
+    setSelectedDate(null);
+    setPlanningForm((f) => ({ ...f, date: '', time: '' }));
+    setActiveTab('planning');
+    setShowPlanningModal(true);
+  };
+  const openEditSlot = (slot) => {
+    setEditingPlanningSlotId(slot.id);
+    setPlanningForm(slotToForm(slot));
+    setSelectedDate(new Date(`${slot.date}T12:00:00`));
+    setActiveTab('planning');
+    setShowPlanningModal(true);
+  };
+  const handlePlanningDateChange = (v) => {
+    setPlanningForm((f) => ({ ...f, date: v }));
+    setSelectedDate(v ? new Date(`${v}T12:00:00`) : null);
+  };
+
   const handleSlotCardClick = (slot) => {
     console.log('👥 Affichage des candidatures pour le créneau:', slot);
     setSelectedSlot(slot);
@@ -1778,6 +1811,7 @@ export default function VenueDashboard() {
         console.log('🎵 Créneau trouvé:', planningSlot);
         setEditingPlanningSlotId(planningSlot.id); // Tracker qu'on édite
         setPlanningForm({
+          ...slotToForm(planningSlot),
           date: planningSlot.date,
           time: planningSlot.time || '',
           title: planningSlot.title || '',
@@ -1821,11 +1855,16 @@ export default function VenueDashboard() {
   const handleCreatePlanningSlot = async () => {
     // Empêcher les clics multiples
     if (creatingSlot) return;
+    if (!planningForm.date) {
+      toast.error("Choisissez la date du créneau");
+      return;
+    }
     
     setCreatingSlot(true);
     try {
-      await axios.post(
-        `${API}/planning`,
+      const isEdit = !!editingPlanningSlotId;
+      await axios[isEdit ? 'patch' : 'post'](
+        isEdit ? `${API}/planning/${editingPlanningSlotId}` : `${API}/planning`,
         {
           date: planningForm.date,
           time: planningForm.time,
@@ -1853,7 +1892,7 @@ export default function VenueDashboard() {
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      toast.success("Créneau créé avec succès ! Les groupes peuvent maintenant postuler.");
+      toast.success(isEdit ? "Créneau modifié" : "Créneau créé avec succès ! Les groupes peuvent maintenant postuler.");
       setShowPlanningModal(false);
       setEditingPlanningSlotId(null);
       setPlanningForm({
@@ -3525,6 +3564,8 @@ export default function VenueDashboard() {
               planningForm={planningForm}
               setPlanningForm={setPlanningForm}
               handleCreatePlanningSlot={handleCreatePlanningSlot}
+              editingPlanningSlotId={editingPlanningSlotId}
+              onDateChange={handlePlanningDateChange}
             />
           </TabsContent>
 
@@ -3544,12 +3585,13 @@ export default function VenueDashboard() {
             </div>
             
             <div className="mb-6">
-              <ApplicationsSummary applications={allReceivedApplications} planningSlots={planningSlots} onCreate={() => setActiveTab("planning")} />
+              <ApplicationsSummary applications={allReceivedApplications} planningSlots={planningSlots} onCreate={openNewSlot} />
             </div>
             <CandidaturesTab
               planningSlots={planningSlots}
               applications={applications}
               handleSlotCardClick={handleSlotCardClick}
+              onEditSlot={openEditSlot}
               setViewingApplications={setViewingApplications}
               fetchApplications={fetchApplications}
             />

@@ -629,6 +629,10 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         updates["artist_categories"] = normalize_artist_categories(updates["artist_categories"])
     if not updates:
         raise HTTPException(status_code=400, detail="No updatable field provided")
+    # Build 285 — mêmes types que le modèle (le site envoie un nombre pour l'affluence)
+    for k in ("expected_attendance", "payment"):
+        if k in updates and updates[k] is not None and not isinstance(updates[k], str):
+            updates[k] = str(updates[k])
 
     await db.planning_slots.update_one({"id": slot_id, "venue_id": venue["id"]}, {"$set": updates})
     if updates.get("is_open") is True and not existing_slot.get("is_open", True):

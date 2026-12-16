@@ -1058,7 +1058,9 @@ async def get_bands_played(venue_id: str):
     for k, r in played.items():
         m, b = profiles.get(k, (None, r["entry"]))
         result.append({
-            "id": (b or {}).get("id") or k,
+            # Même format que l'annuaire GET /api/bands → ouvrable via GET /api/musicians/bands/{id} ; null = pas de fiche
+            "id": f"{m['id']}-{b.get('name')}" if m else None,
+            "has_profile": bool(m),
             "band_name": r["band_name"],
             "photo": b.get("photo"),
             "description": b.get("description"),

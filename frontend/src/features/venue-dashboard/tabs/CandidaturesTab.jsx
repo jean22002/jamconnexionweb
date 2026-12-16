@@ -3,6 +3,7 @@ import { Switch } from "../../../components/ui/switch";
 import { Label } from "../../../components/ui/label";
 import { useState, useMemo } from "react";
 import { CalendarIcon, Copy, Pencil, Users } from "lucide-react";
+import { DeleteSlotButton } from "./DeleteSlotButton";
 
 export default function CandidaturesTab({
   planningSlots,
@@ -10,6 +11,7 @@ export default function CandidaturesTab({
   handleSlotCardClick,
   onEditSlot,
   onDuplicateSlot,
+  onDeleteSlot,
   setViewingApplications,
   fetchApplications
 }) {
@@ -152,6 +154,7 @@ export default function CandidaturesTab({
                       <Copy className="w-4 h-4" /> Dupliquer
                     </Button>
                   )}
+                  {onDeleteSlot && <DeleteSlotButton slot={slot} onConfirm={onDeleteSlot} />}
                   <Button
                     onClick={(e) => {
                       // Build 152.27 — même comportement que le click sur la carte :

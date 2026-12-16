@@ -661,11 +661,27 @@ async def delete_planning_slot(slot_id: str, request: Request, current_user: dic
     if not venue:
         raise HTTPException(status_code=403, detail="Not authorized")
     
-    result = await db.planning_slots.delete_one({"id": slot_id, "venue_id": venue["id"]})
-    if result.deleted_count == 0:
+    slot = await db.planning_slots.find_one({"id": slot_id, "venue_id": venue["id"]}, {"_id": 0})
+    if not slot:
         raise HTTPException(status_code=404, detail="Planning slot not found")
-    
-    return {"message": "Planning slot deleted"}
+    if await db.applications.count_documents({"planning_slot_id": slot_id, "status": "accepted"}):
+        raise HTTPException(status_code=400, detail={
+            "message": "Ce créneau a une candidature acceptée : annulez-la d'abord avant de supprimer le créneau.",
+            "code": "SLOT_HAS_ACCEPTED_APPLICATION",
+        })
+    # Build 289 — prévenir les candidats en attente puis retirer leurs candidatures
+    pending = await db.applications.find({"planning_slot_id": slot_id}, {"_id": 0, "musician_id": 1}).to_list(500)
+    for app in pending:
+        musician = await db.musicians.find_one({"id": app["musician_id"]}, {"_id": 0, "user_id": 1})
+        if musician:
+            await create_notification(
+                musician["user_id"], "slot_deleted", "Créneau supprimé",
+                f"Le créneau du {slot['date']} chez {venue['name']} a été supprimé par l'établissement.",
+                None,
+            )
+    await db.applications.delete_many({"planning_slot_id": slot_id})
+    await db.planning_slots.delete_one({"id": slot_id, "venue_id": venue["id"]})
+    return {"message": "Planning slot deleted", "removed_applications": len(pending)}
 
 
 # ============= CONCERT APPLICATIONS =============

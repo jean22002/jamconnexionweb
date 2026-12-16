@@ -2326,10 +2326,11 @@ export default function VenueDashboard() {
   const deletePlanningSlot = async (id) => {
     try {
       await axios.delete(`${API}/planning/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success("Supprimé");
+      toast.success("Créneau supprimé");
       fetchEvents();
     } catch (error) {
-      toast.error("Erreur");
+      const d = error.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur lors de la suppression");
     }
   };
 
@@ -3601,6 +3602,7 @@ export default function VenueDashboard() {
               handleSlotCardClick={handleSlotCardClick}
               onEditSlot={openEditSlot}
               onDuplicateSlot={openDuplicateSlot}
+              onDeleteSlot={deletePlanningSlot}
               setViewingApplications={setViewingApplications}
               fetchApplications={fetchApplications}
             />

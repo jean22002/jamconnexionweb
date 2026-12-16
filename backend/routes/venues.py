@@ -1027,8 +1027,54 @@ async def get_profitability_stats(authorization: str = Header(None)):
 
 @router.get("/venues/{venue_id}/bands-played")
 async def get_bands_played(venue_id: str):
-    """Get list of bands that have played at this venue"""
-    # Get all past concerts for this venue
+    """Build 280 — groupes ayant joué (concerts passés) ; la route renvoyait null depuis le découpage du serveur."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    concerts = await db.concerts.find(
+        {"venue_id": venue_id, "date": {"$lt": today}},
+        {"_id": 0, "date": 1, "bands": 1, "band_name": 1, "artist_name": 1},
+    ).sort("date", -1).to_list(2000)
+
+    played = {}
+    for c in concerts:
+        entries = [b for b in (c.get("bands") or []) if isinstance(b, dict) and b.get("name")]
+        entries += [{"name": c[k]} for k in ("band_name", "artist_name") if c.get(k)]
+        for b in entries:
+            key = b["name"].strip().lower()
+            row = played.setdefault(key, {"band_name": b["name"].strip(), "last_played": c.get("date"), "times_played": 0, "entry": b})
+            row["times_played"] += 1
+
+    names = [r["band_name"] for r in played.values()]
+    profiles = {}
+    if names:
+        async for m in db.musicians.find(
+            {"bands.name": {"$in": names}}, {"_id": 0, "id": 1, "user_id": 1, "bands": 1}
+        ):
+            for b in m.get("bands") or []:
+                k = (b.get("name") or "").strip().lower()
+                if k in played and k not in profiles:
+                    profiles[k] = (m, b)
+
+    result = []
+    for k, r in played.items():
+        m, b = profiles.get(k, (None, r["entry"]))
+        result.append({
+            "id": (b or {}).get("id") or k,
+            "band_name": r["band_name"],
+            "photo": b.get("photo"),
+            "description": b.get("description"),
+            "music_styles": b.get("music_styles") or [],
+            "members_count": b.get("members_count"),
+            "facebook": b.get("facebook"),
+            "instagram": b.get("instagram"),
+            "youtube": b.get("youtube"),
+            "website": b.get("website"),
+            "bandcamp": b.get("bandcamp"),
+            "last_played": r["last_played"],
+            "times_played": r["times_played"],
+            "musician_id": (m or {}).get("id") or b.get("musician_id"),
+            "user_id": (m or {}).get("user_id"),
+        })
+    return result
 
 
 

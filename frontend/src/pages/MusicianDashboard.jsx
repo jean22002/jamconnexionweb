@@ -243,6 +243,7 @@ export default function MusicianDashboard() {
   
   // Band selection modal states
   const [showBandSelectionModal, setShowBandSelectionModal] = useState(false);
+  const [pendingSlot, setPendingSlot] = useState(null);
   const [pendingSlotId, setPendingSlotId] = useState(null);
   
   // Guide modal state
@@ -1212,7 +1213,12 @@ export default function MusicianDashboard() {
   const applyToSlot = async (slotId) => {
     // Afficher la modale de sélection de groupe
     setPendingSlotId(slotId);
+    setPendingSlot(null);
     setShowBandSelectionModal(true);
+    try {
+      const r = await axios.get(`${API}/planning/${slotId}`);
+      setPendingSlot(r.data);
+    } catch { /* la vérification serveur reste active */ }
   };
 
   const handleBandSelection = async (bandId) => {
@@ -3282,6 +3288,7 @@ export default function MusicianDashboard() {
         onSelectBand={handleBandSelection}
         artistName={profile?.pseudo}
         artistType={profile?.artist_type}
+        slot={pendingSlot}
       />
 
       {/* Pub interstitielle pour les musiciens NON-PRO avant envoi du message */}

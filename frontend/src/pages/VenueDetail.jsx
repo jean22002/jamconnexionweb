@@ -24,7 +24,7 @@ import UserBadges from "../components/UserBadges";
 import ReportProfileDialog from "../components/ReportProfileDialog";
 import { buildImageUrl } from "../utils/urlBuilder";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../utils/eventUtils";
-import { detectFormationType, isProjectCompatible, formationLabel } from "../utils/formationCompatibility";
+import { detectFormationType, formationLabel, checkSlotCompat } from "../utils/formationCompatibility";
 import AdInterstitial from "../components/AdInterstitial";
 import { useAdConsent } from "../hooks/useAdConsent";
 
@@ -1678,73 +1678,61 @@ export default function VenueDetail() {
               <DialogContent className="glassmorphism border-white/10 max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Postuler pour le {selectedSlot?.date}</DialogTitle></DialogHeader>
                 <div className="space-y-4 mt-4">
-                  {/* 🆕 Build 91 — Indicateur de formation recherchée */}
                   {(() => {
-                    const ft = detectFormationType(selectedSlot);
-                    if (ft === 'any') {
+                    const cats = selectedSlot?.artist_categories || [];
+                    if (!cats.length && detectFormationType(selectedSlot) === 'any') {
                       return (
-                        <div className="p-3 rounded-md bg-blue-500/10 border border-blue-500/30 text-sm">
+                        <div className="p-3 rounded-md bg-blue-500/10 border border-blue-500/30 text-sm" data-testid="apply-formation-info">
                           🎵 Ce créneau accepte toutes les formations
                         </div>
                       );
                     }
                     return (
-                      <div className="p-3 rounded-md bg-yellow-500/10 border border-yellow-500/30 text-sm">
-                        {formationLabel(ft)} — l&apos;établissement recherche cette formation. Les projets incompatibles seront verrouillés.
+                      <div className="p-3 rounded-md bg-yellow-500/10 border border-yellow-500/30 text-sm" data-testid="apply-formation-info">
+                        Formation recherchée : <strong>{cats.length ? cats.join(', ') : formationLabel(detectFormationType(selectedSlot))}</strong>. Les projets qui ne correspondent pas sont verrouillés.
                       </div>
                     );
                   })()}
 
                   <div className="space-y-2">
                     <Label>Sélectionnez votre groupe ou projet solo *</Label>
-                    <select 
-                      value={selectedBandOrSolo} 
-                      onChange={(e) => handleBandSelection(e.target.value)}
-                      className="w-full h-10 px-3 bg-black/20 border border-white/10 rounded-md text-white"
-                      data-testid="apply-band-select"
-                    >
-                      <option value="">-- Choisissez --</option>
-                      <option value="solo" data-testid="apply-option-solo">
-                        🎤 En mon nom : {musicianProfile?.pseudo || "Artiste"}{musicianProfile?.artist_type && musicianProfile.artist_type !== "Musicien" ? ` (${musicianProfile.artist_type})` : ""}
-                      </option>
-                      {(() => {
-                        const ft = detectFormationType(selectedSlot);
-                        const maxM = selectedSlot?.max_musicians;
-                        const bands = musicianProfile?.bands || [];
-                        // On utilise uniquement bands[] désormais (Solo est aussi un band)
-                        return bands.map((band, idx) => {
-                          const { compatible, reason } = isProjectCompatible(band, ft, maxM);
-                          const emoji = band.band_type === 'Solo' ? '🎤' : '🎸';
-                          return (
-                            <option
-                              key={band.id || idx}
-                              value={band.name}
-                              disabled={!compatible}
-                              title={reason || ''}
-                            >
-                              {compatible ? '' : '🔒 '}{emoji} {band.name}{band.band_type ? ` (${band.band_type})` : ''}{!compatible && reason ? ` — ${reason}` : ''}
-                            </option>
-                          );
-                        });
-                      })()}
-                    </select>
                     {(() => {
-                      const ft = detectFormationType(selectedSlot);
-                      const maxM = selectedSlot?.max_musicians;
+                      const artistType = musicianProfile?.artist_type;
+                      const selfCompat = checkSlotCompat(null, selectedSlot, artistType);
                       const bands = musicianProfile?.bands || [];
-                      const anyCompatible = bands.some(b => isProjectCompatible(b, ft, maxM).compatible);
-                      const selfOk = (selectedSlot?.artist_categories || []).includes(musicianProfile?.artist_type);
-                      if (!anyCompatible && !selfOk && ft !== 'any') {
-                        const ftLabel = formationLabel(ft).replace(/^[^\s]+\s/, '');
-                        return (
-                          <div className="mt-2 p-3 rounded-md bg-orange-500/10 border border-orange-500/30 text-sm">
-                            Aucun de vos projets ne correspond à <strong>{ftLabel}</strong>.
-                            <br />
-                            <a href="/musician" className="text-primary underline">Créer un projet {ftLabel}</a>
-                          </div>
-                        );
-                      }
-                      return null;
+                      const bandCompat = bands.map((b) => checkSlotCompat(b, selectedSlot, artistType));
+                      const anyCompatible = selfCompat.compatible || bandCompat.some((c) => c.compatible);
+                      return (
+                        <>
+                          <select
+                            value={selectedBandOrSolo}
+                            onChange={(e) => handleBandSelection(e.target.value)}
+                            className="w-full h-10 px-3 bg-black/20 border border-white/10 rounded-md text-white"
+                            data-testid="apply-band-select"
+                          >
+                            <option value="">-- Choisissez --</option>
+                            <option value="solo" disabled={!selfCompat.compatible} data-testid="apply-option-solo">
+                              {selfCompat.compatible ? '' : '🔒 '}🎤 En mon nom : {musicianProfile?.pseudo || "Artiste"}{artistType && artistType !== "Musicien" ? ` (${artistType})` : ""}{!selfCompat.compatible ? ` — ${selfCompat.reason}` : ''}
+                            </option>
+                            {bands.map((band, idx) => {
+                              const { compatible, reason } = bandCompat[idx];
+                              const emoji = band.band_type === 'Solo' ? '🎤' : '🎸';
+                              return (
+                                <option key={band.id || idx} value={band.name} disabled={!compatible} title={reason || ''}>
+                                  {compatible ? '' : '🔒 '}{emoji} {band.name}{band.band_type ? ` (${band.band_type})` : ''}{!compatible && reason ? ` — ${reason}` : ''}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          {!anyCompatible && (
+                            <div className="mt-2 p-3 rounded-md bg-orange-500/10 border border-orange-500/30 text-sm" data-testid="apply-no-compatible-project">
+                              Aucun de vos projets ne correspond à la formation recherchée.
+                              <br />
+                              <a href="/musician" className="text-primary underline">Créer ou compléter un projet</a>
+                            </div>
+                          )}
+                        </>
+                      );
                     })()}
                     <p className="text-xs text-muted-foreground">
                       Vous ne pouvez postuler qu&apos;avec vos propres groupes ou votre projet solo

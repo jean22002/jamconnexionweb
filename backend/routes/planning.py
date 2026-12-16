@@ -47,8 +47,8 @@ async def get_current_user(authorization: str = Header(None)):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
-def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str], band_id: Optional[str] = None):
-    """Build 242 — refuse si le type de projet ne fait pas partie des catégories recherchées ([] = tout)."""
+async def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str], band_id: Optional[str] = None):
+    """Build 291 — refuse si le type de projet ne fait pas partie des catégories recherchées ([] = tout)."""
     from utils.artist_categories import normalize_artist_categories
     cats = normalize_artist_categories(slot.get("artist_categories"))
     if not cats:
@@ -58,17 +58,21 @@ def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str],
         if (band_id and (b.get("id") == band_id or b.get("band_id") == band_id)) or (band_name and b.get("name") == band_name):
             band = b
             break
-    category = band.get("band_type") if band else "Solo"
-    if band and not category:
-        return  # groupe sans type renseigné : on ne bloque pas
-    artist_type = musician.get("artist_type")
-    if category == "Solo" and artist_type in cats:
-        return  # Build 288 — DJ / animateur / artiste spectacle postulant en son nom
-    if category not in cats:
+    if band is None and band_id:
+        band = await db.bands.find_one({"id": band_id}, {"_id": 0, "band_type": 1, "name": 1})
+    category = (band.get("band_type") if band else "Solo") or None
+    if category == "Solo" and musician.get("artist_type") in cats:
+        return  # DJ / animateur / artiste spectacle postulant en son nom
+    project_types = normalize_artist_categories([category]) if category else []
+    if not any(t in cats for t in project_types):
         raise HTTPException(
             status_code=400,
             detail={
-                "message": "Ce créneau ne recherche pas ce type de projet",
+                "message": (
+                    f"Ce créneau recherche : {', '.join(cats)}. Votre projet est « {category} »."
+                    if category else
+                    f"Ce créneau recherche : {', '.join(cats)}. Indiquez d'abord le type de votre groupe (duo, trio…) dans votre profil."
+                ),
                 "code": "ARTIST_CATEGORY_MISMATCH",
                 "project_category": category,
                 "accepted_categories": cats,
@@ -711,7 +715,7 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
     if existing:
         raise HTTPException(status_code=400, detail="Vous avez déjà postulé à ce créneau")
     
-    _check_artist_category(slot, musician, None, band_id if band_id and band_id != "solo" else None)
+    await _check_artist_category(slot, musician, None, band_id if band_id and band_id != "solo" else None)
 
     # Determine band name based on band_id or use solo profile
     band_name = musician.get("pseudo", current_user["name"])  # Default to solo
@@ -856,7 +860,7 @@ async def create_application(data: ConcertApplication, request: Request, current
     if data.plateau_id and not slot.get("accepts_plateaus"):
         raise HTTPException(status_code=400, detail="Ce créneau n'est pas ouvert aux plateaux")
     if not data.plateau_id:
-        _check_artist_category(slot, musician, band_name, data.band_id)
+        await _check_artist_category(slot, musician, band_name, data.band_id)
 
     # Build 152.12 — Check if already applied → HTTP 409 avec detail structuré
     # Pour les plateaux : on dédoublonne par (slot, plateau_id) au lieu de (slot, musician_id)

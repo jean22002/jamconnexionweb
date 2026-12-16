@@ -93,3 +93,17 @@ export function formationLabel(formationType) {
   const ft = FORMATION_TYPES.find((f) => f.key === formationType);
   return ft ? `${ft.emoji} ${ft.label}` : '🎵 Toute formation';
 }
+
+// Build 291 — les catégories cochées par l'établissement font foi (alignée avec le serveur)
+export function checkSlotCompat(band, slot, artistType = null) {
+  const cats = slot?.artist_categories || [];
+  if (!cats.length) return isProjectCompatible(band, detectFormationType(slot), slot?.max_musicians);
+  if (!band) {
+    if (cats.includes('Solo') || (artistType && cats.includes(artistType))) return { compatible: true, reason: null };
+    return { compatible: false, reason: `Recherche : ${cats.join(', ')}` };
+  }
+  if (!band.band_type) return { compatible: false, reason: 'Type de projet non renseigné' };
+  if (cats.includes(band.band_type)) return { compatible: true, reason: null };
+  if (band.band_type === 'Solo' && artistType && cats.includes(artistType)) return { compatible: true, reason: null };
+  return { compatible: false, reason: `Recherche : ${cats.join(', ')}` };
+}

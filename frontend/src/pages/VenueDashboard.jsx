@@ -1670,21 +1670,18 @@ export default function VenueDashboard() {
     setEditingPlanningSlotId(null);
     setSelectedDate(null);
     setPlanningForm((f) => ({ ...f, date: '', time: '' }));
-    setActiveTab('planning');
     setShowPlanningModal(true);
   };
   const openEditSlot = (slot) => {
     setEditingPlanningSlotId(slot.id);
     setPlanningForm(slotToForm(slot));
     setSelectedDate(new Date(`${slot.date}T12:00:00`));
-    setActiveTab('planning');
     setShowPlanningModal(true);
   };
   const openDuplicateSlot = (slot) => {
     setEditingPlanningSlotId(null);
     setSelectedDate(null);
     setPlanningForm({ ...slotToForm(slot), date: '' });
-    setActiveTab('planning');
     setShowPlanningModal(true);
     toast.info("Créneau dupliqué : choisissez la nouvelle date");
   };
@@ -3596,6 +3593,18 @@ export default function VenueDashboard() {
             <div className="mb-6">
               <ApplicationsSummary applications={allReceivedApplications} planningSlots={planningSlots} onCreate={openNewSlot} />
             </div>
+            <PlanningTab
+              modalOnly
+              planningSlots={planningSlots}
+              showPlanningModal={showPlanningModal}
+              setShowPlanningModal={setShowPlanningModal}
+              selectedDate={selectedDate}
+              planningForm={planningForm}
+              setPlanningForm={setPlanningForm}
+              handleCreatePlanningSlot={handleCreatePlanningSlot}
+              editingPlanningSlotId={editingPlanningSlotId}
+              onDateChange={handlePlanningDateChange}
+            />
             <CandidaturesTab
               planningSlots={planningSlots}
               applications={applications}

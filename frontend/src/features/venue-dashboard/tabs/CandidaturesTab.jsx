@@ -119,6 +119,13 @@ export default function CandidaturesTab({
                       <p className="text-sm text-muted-foreground mb-3">{slot.description}</p>
                     )}
                     
+                    <div className="flex flex-wrap items-center gap-1.5 mb-2" data-testid={`slot-categories-${slot.id}`}>
+                      <span className="text-sm text-muted-foreground">Formation recherchée :</span>
+                      {(slot.artist_categories || []).length ? slot.artist_categories.map((c) => (
+                        <span key={c} className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary border border-primary/30">{c}</span>
+                      )) : <span className="text-xs text-muted-foreground">Toutes formations</span>}
+                    </div>
+
                     {slot.expected_band_style && (
                       <p className="text-sm mb-2">
                         <span className="text-muted-foreground">Style recherché:</span>{' '}

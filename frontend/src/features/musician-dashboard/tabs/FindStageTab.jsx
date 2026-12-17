@@ -13,7 +13,7 @@ import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const ALL = "__all__";
-const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false };
+const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false, plateau_only: false };
 
 const formatDate = (d) => {
   try {
@@ -88,7 +88,7 @@ function StageAlertBar({ filters }) {
   const save = async () => {
     const f = {};
     Object.entries(filters).forEach(([k, v]) => {
-      if (k === "is_guso") { if (v) f.is_guso = true; } else if (v !== ALL) f[k] = v;
+      if (k === "is_guso" || k === "plateau_only") { if (v) f[k] = true; } else if (v !== ALL) f[k] = v;
     });
     try {
       const r = await axios.put(`${API}/musicians/me/stage-alert`, { filters: f }, { headers: authHeader() });
@@ -151,7 +151,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
   const search = () => {
     const params = {};
     Object.entries(filters).forEach(([k, v]) => {
-      if (k === "is_guso") { if (v) params.is_guso = true; } else if (v !== ALL) params[k] = v;
+      if (k === "is_guso" || k === "plateau_only") { if (v) params[k] = true; } else if (v !== ALL) params[k] = v;
     });
     setLoading(true);
     setSearched(true);
@@ -194,6 +194,10 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
             <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
               <Switch checked={filters.is_guso} onCheckedChange={set("is_guso")} data-testid="find-stage-guso" />
               <Label className="text-sm">GUSO uniquement</Label>
+            </div>
+            <div className="flex items-center gap-2 p-3 ml-2 bg-amber-500/5 rounded-lg border border-amber-500/30">
+              <Switch checked={filters.plateau_only} onCheckedChange={set("plateau_only")} data-testid="find-stage-plateau-only" />
+              <Label className="text-sm">🎸 Plateau uniquement</Label>
             </div>
           </div>
           <div className="md:col-span-3 flex flex-wrap gap-3">

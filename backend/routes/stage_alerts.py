@@ -23,6 +23,7 @@ class StageAlertFilters(BaseModel):
     style: Optional[str] = None
     artist_category: Optional[str] = None
     is_guso: Optional[bool] = None
+    plateau_only: Optional[bool] = None
 
 
 class StageAlertPayload(BaseModel):
@@ -49,7 +50,7 @@ async def get_stage_alert(current_user: dict = Depends(get_current_user)):
 @router.put("/musicians/me/stage-alert")
 async def put_stage_alert(payload: StageAlertPayload, current_user: dict = Depends(get_current_user)):
     await _require_pro(current_user)
-    filters = {k: v for k, v in payload.filters.model_dump().items() if v not in (None, "")}
+    filters = {k: v for k, v in payload.filters.model_dump().items() if v not in (None, "", False) or k == "is_guso" and v is False}
     if "department" in filters:
         from utils.france_departments import department_code
         filters["department"] = department_code(filters["department"]) or filters["department"]
@@ -87,6 +88,8 @@ async def _run_stage_alerts(slot_id: str) -> int:
         if not _match_slot_filters(
             slot, f.get("country"), f.get("region"), f.get("department"), f.get("style"), f.get("is_guso"), f.get("artist_category")
         ):
+            continue
+        if f.get("plateau_only") and not slot.get("plateau_only"):
             continue
         user = await planning.db.users.find_one({"id": uid}, {"_id": 0, "id": 1, "role": 1})
         if not user or not await _is_musician_pro(user):

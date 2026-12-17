@@ -245,7 +245,7 @@ def _match_slot_filters(s: dict, country, region, department, style, is_guso, ar
         from utils.france_departments import department_code
         if s.get("venue_department") != (department_code(department) or department):
             return False
-    if style and style.lower() not in [m.lower() for m in (s.get("music_styles") or [])]:
+    if style and style.lower() not in [m.lower() for m in (s.get("music_styles") or []) + ([s["plateau_style"]] if s.get("plateau_style") else [])]:
         return False
     if is_guso is not None and bool(s.get("is_guso")) != is_guso:
         return False
@@ -268,6 +268,7 @@ async def list_planning_slots(
     style: Optional[str] = None,
     is_guso: Optional[bool] = None,
     artist_category: Optional[str] = None,
+    plateau_only: Optional[bool] = None,
     limit: int = 100,
 ):
     """List planning slots (only future slots by default)"""
@@ -278,6 +279,8 @@ async def list_planning_slots(
         query["venue_id"] = venue_id
     if accepts_plateaus is not None:
         query["accepts_plateaus"] = True if accepts_plateaus else {"$ne": True}
+    if plateau_only:
+        query["plateau_only"] = True
     
     # By default, only show future slots
     if not include_past:
@@ -478,6 +481,7 @@ async def find_stage(
     style: Optional[str] = None,
     is_guso: Optional[bool] = None,
     artist_category: Optional[str] = None,
+    plateau_only: Optional[bool] = None,
     current_user: dict = Depends(get_current_user),
 ):
     """Build 243 — « 🔎 Trouver une scène » : créneaux ouverts à venir, réservé aux musiciens PRO."""
@@ -488,7 +492,7 @@ async def find_stage(
         })
     return await list_planning_slots(
         is_open=True, country=country, region=region, department=department, style=style,
-        is_guso=is_guso, artist_category=artist_category, limit=300,
+        is_guso=is_guso, artist_category=artist_category, plateau_only=plateau_only, limit=300,
     )
 
 
@@ -876,6 +880,16 @@ async def create_application(data: ConcertApplication, request: Request, current
             "code": "PLATEAU_SIZE_MISMATCH",
             "message": f"Cet établissement recherche un plateau de {wanted} groupes (le vôtre en compte {len(plateau_members)}).",
         })
+    wanted_style = (slot.get("plateau_style") or "").strip().lower()
+    if data.plateau_id and slot.get("plateau_only") and wanted_style:
+        off = [m.get("project_name") or "?" for m in plateau_members
+               if wanted_style not in [x.lower() for x in (m.get("music_styles") or [])]]
+        if off:
+            raise HTTPException(status_code=400, detail={
+                "code": "PLATEAU_STYLE_MISMATCH",
+                "message": f"Cet établissement recherche un plateau « {slot['plateau_style']} » : {', '.join(off)} ne joue{'nt' if len(off) > 1 else ''} pas ce style.",
+                "projects": off,
+            })
     if not data.plateau_id:
         await _check_artist_category(slot, musician, band_name, data.band_id)
 

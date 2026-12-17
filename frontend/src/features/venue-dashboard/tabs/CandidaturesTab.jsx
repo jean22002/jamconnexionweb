@@ -97,7 +97,9 @@ export default function CandidaturesTab({
                       </span>
                       {slot.accepts_plateaus && (
                         <span className="px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs rounded-full font-semibold" data-testid={`slot-accepts-plateaus-badge-${slot.id}`}>
-                          🎸 Ouvert aux plateaux
+                          {slot.plateau_only
+                            ? `🎸 Plateau uniquement${slot.plateau_bands_count ? ` · ${slot.plateau_bands_count} groupes` : ""}${slot.plateau_style ? ` · ${slot.plateau_style}` : ""}`
+                            : "🎸 Ouvert aux plateaux"}
                         </span>
                       )}
                       {/* Build 220 — Badge si le slot a reçu au moins 1 candidature plateau */}
@@ -119,12 +121,14 @@ export default function CandidaturesTab({
                       <p className="text-sm text-muted-foreground mb-3">{slot.description}</p>
                     )}
                     
+                    {!slot.plateau_only && (
                     <div className="flex flex-wrap items-center gap-1.5 mb-2" data-testid={`slot-categories-${slot.id}`}>
                       <span className="text-sm text-muted-foreground">Formation recherchée :</span>
                       {(slot.artist_categories || []).length ? slot.artist_categories.map((c) => (
                         <span key={c} className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary border border-primary/30">{c}</span>
                       )) : <span className="text-xs text-muted-foreground">Toutes formations</span>}
                     </div>
+                    )}
 
                     {slot.expected_band_style && (
                       <p className="text-sm mb-2">

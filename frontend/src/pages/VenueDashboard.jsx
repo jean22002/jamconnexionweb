@@ -1665,6 +1665,8 @@ export default function VenueDashboard() {
     has_accommodation: s.has_accommodation || false, accommodation_capacity: s.accommodation_capacity || 0,
     accommodation_tbd: s.accommodation_tbd || false, is_guso: s.is_guso || false,
     accepts_plateaus: s.accepts_plateaus || false,
+    plateau_only: s.plateau_only || false, plateau_bands_count: s.plateau_bands_count || null,
+    plateau_style: s.plateau_style || null,
   });
   const openNewSlot = () => {
     setEditingPlanningSlotId(null);
@@ -1835,7 +1837,10 @@ export default function VenueDashboard() {
           accommodation_capacity: planningSlot.accommodation_capacity || 0,
           accommodation_tbd: planningSlot.accommodation_tbd || false,
           is_guso: planningSlot.is_guso || false,
-          accepts_plateaus: planningSlot.accepts_plateaus || false
+          accepts_plateaus: planningSlot.accepts_plateaus || false,
+          plateau_only: planningSlot.plateau_only || false,
+          plateau_bands_count: planningSlot.plateau_bands_count || null,
+          plateau_style: planningSlot.plateau_style || null
         });
         setSelectedDate(dateObj);
         setShowPlanningModal(true);
@@ -1883,7 +1888,10 @@ export default function VenueDashboard() {
           num_bands_needed: planningForm.num_bands_needed || 1,
           application_type: planningForm.application_type || 'bands',
           is_guso: planningForm.is_guso || false,
-          accepts_plateaus: planningForm.accepts_plateaus || false,
+          accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
+          plateau_only: planningForm.plateau_only || false,
+          plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,
+          plateau_style: planningForm.plateau_only ? (planningForm.plateau_style || null) : null,
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
           catering_respect: planningForm.catering_respect || false,
@@ -1891,7 +1899,6 @@ export default function VenueDashboard() {
           has_accommodation: planningForm.has_accommodation || false,
           accommodation_capacity: planningForm.accommodation_capacity || 0,
           accommodation_tbd: planningForm.accommodation_tbd || false,
-          // 🆕 Build 91 — Formation recherchée (Solo/Duo/Trio/Quatuor/Quintet/Groupe)
           formation_type: planningForm.formation_type || null,
           max_musicians: planningForm.max_musicians || null
         },
@@ -2009,7 +2016,10 @@ export default function VenueDashboard() {
           accommodation_capacity: planningForm.accommodation_capacity || 0,
           accommodation_tbd: planningForm.accommodation_tbd || false,
           is_guso: planningForm.is_guso || false,
-          accepts_plateaus: planningForm.accepts_plateaus || false
+          accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
+          plateau_only: planningForm.plateau_only || false,
+          plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,
+          plateau_style: planningForm.plateau_only ? (planningForm.plateau_style || null) : null
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );

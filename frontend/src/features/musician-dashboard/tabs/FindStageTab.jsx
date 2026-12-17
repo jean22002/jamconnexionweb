@@ -57,7 +57,11 @@ function StageCard({ slot, onOpen, onApply, applied }) {
       {slot.title && <p className="text-sm font-medium">{slot.title}</p>}
       <div className="flex flex-wrap gap-1">
         {slot.is_guso && <span className="px-2 py-0.5 rounded-full text-xs bg-purple-500/20 text-purple-300">💼 GUSO</span>}
-        {slot.accepts_plateaus && <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-400">🎸 Plateaux</span>}
+        {slot.accepts_plateaus && (
+          <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-400" data-testid={`find-stage-plateau-badge-${slot.id}`}>
+            {slot.plateau_only ? `🎸 Plateau uniquement${slot.plateau_bands_count ? ` · ${slot.plateau_bands_count} groupes` : ""}${slot.plateau_style ? ` · ${slot.plateau_style}` : ""}` : "🎸 Plateaux"}
+          </span>
+        )}
         {(slot.music_styles || []).slice(0, 3).map((s) => <span key={s} className="px-2 py-0.5 bg-primary/20 text-primary text-xs rounded-full">{s}</span>)}
       </div>
       <p className="text-xs text-muted-foreground">

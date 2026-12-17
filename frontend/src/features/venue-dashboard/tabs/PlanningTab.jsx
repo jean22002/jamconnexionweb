@@ -1,3 +1,4 @@
+import { PlateauModeField } from "./PlateauModeField";
 import { useState } from "react";
 import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 import { Loader2 } from "lucide-react";
@@ -187,7 +188,7 @@ export default function PlanningTab({
             </div>
 
             {/* Catégories d&apos;artistes recherchés */}
-            <div className="space-y-2">
+            {!planningForm.plateau_only && <div className="space-y-2">
               <Label>Catégories d&apos;artistes recherchés</Label>
               <p className="text-xs text-muted-foreground">Aucune case cochée = toutes les catégories acceptées</p>
               <div className="flex flex-wrap gap-3 p-3 bg-black/20 rounded-lg border border-white/10" data-testid="planning-artist-categories">
@@ -213,58 +214,10 @@ export default function PlanningTab({
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* 🆕 Build 91 — Formation recherchée (unique) : auto-remplit max_musicians et préfixe description */}
-            <div className="space-y-2">
-              <Label>Formation recherchée</Label>
-              <p className="text-xs text-muted-foreground">
-                Filtrera automatiquement les candidatures par taille de projet
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { key: 'any', label: '🎵 Tout', max: null },
-                  { key: 'Solo', label: '🎤 Solo', max: 1 },
-                  { key: 'Duo', label: '🎸 Duo', max: 2 },
-                  { key: 'Trio', label: '🎶 Trio', max: 3 },
-                  { key: 'Quatuor', label: '🎻 Quatuor', max: 4 },
-                  { key: 'Quintet', label: '🥁 Quintet', max: 5 },
-                  { key: 'Groupe', label: '🎷 Groupe 6+', max: 8 },
-                ].map((f) => {
-                  const active = (planningForm.formation_type || 'any') === f.key;
-                  return (
-                    <button
-                      key={f.key}
-                      type="button"
-                      data-testid={`formation-chip-${f.key}`}
-                      onClick={() => {
-                        // Préfixer la description avec [Tag] (et nettoyer si on change)
-                        const prevDesc = (planningForm.description || '').replace(/^\[[A-Za-zÀ-ÿ\s+]+\]\s*/, '');
-                        const newDesc = f.key !== 'any'
-                          ? `[${f.key}] ${prevDesc}`.trim()
-                          : prevDesc.trim();
-                        setPlanningForm({
-                          ...planningForm,
-                          formation_type: f.key,
-                          max_musicians: f.max,
-                          description: newDesc,
-                        });
-                      }}
-                      className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                        active
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-black/20 border-white/10 hover:border-primary/40'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            </div>}
 
             {/* Nombre de groupes recherchés */}
-            <div className="space-y-2">
+            {!planningForm.plateau_only && <div className="space-y-2">
               <Label>Nombre de groupes recherchés</Label>
               <Input
                 type="number"
@@ -274,10 +227,10 @@ export default function PlanningTab({
                 onChange={(e) => setPlanningForm({ ...planningForm, num_bands_needed: parseInt(e.target.value) || 1 })}
                 className="bg-black/20 border-white/10"
               />
-            </div>
+            </div>}
 
             {/* Type de candidature */}
-            <div className="space-y-2">
+            {!planningForm.plateau_only && <div className="space-y-2">
               <Label>Type de candidature</Label>
               <Select
                 value={planningForm.application_type || 'bands'}
@@ -291,7 +244,7 @@ export default function PlanningTab({
                   <SelectItem value="solo">Solo uniquement</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </div>}
 
             {/* GUSO - Contrat GUSO */}
             <div className="space-y-3 p-4 bg-purple-500/5 rounded-lg border border-purple-500/20">
@@ -308,19 +261,8 @@ export default function PlanningTab({
               </div>
             </div>
 
-            {/* Build 233 — Appel à candidatures ouvert aux plateaux */}
-            <div className="flex items-center justify-between gap-3 p-4 bg-amber-500/5 rounded-lg border border-amber-500/30">
-              <label htmlFor="accepts_plateaus" className="text-sm font-semibold cursor-pointer">
-                🎸 Ouvert aux plateaux
-                <span className="block text-xs text-muted-foreground font-normal">Les plateaux multi-artistes pourront candidater sur ce créneau</span>
-              </label>
-              <Switch
-                id="accepts_plateaus"
-                checked={planningForm.accepts_plateaus || false}
-                onCheckedChange={(checked) => setPlanningForm({ ...planningForm, accepts_plateaus: checked })}
-                data-testid="planning-accepts-plateaus-switch"
-              />
-            </div>
+            {/* Build 297 — Plateaux : non / ouvert / uniquement */}
+            <PlateauModeField planningForm={planningForm} setPlanningForm={setPlanningForm} />
 
             {/* Restauration (Catering) */}
             <div className="space-y-3 p-4 bg-primary/5 rounded-lg border border-primary/20">

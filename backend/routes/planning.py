@@ -49,6 +49,11 @@ async def get_current_user(authorization: str = Header(None)):
 
 async def _check_artist_category(slot: dict, musician: dict, band_name: Optional[str], band_id: Optional[str] = None):
     """Build 291 — refuse si le type de projet ne fait pas partie des catégories recherchées ([] = tout)."""
+    if slot.get("plateau_only"):
+        raise HTTPException(status_code=400, detail={
+            "code": "PLATEAU_ONLY",
+            "message": "Cet établissement recherche uniquement un plateau : candidatez avec un plateau depuis l'onglet Plateaux.",
+        })
     from utils.artist_categories import normalize_artist_categories
     cats = normalize_artist_categories(slot.get("artist_categories"))
     if not cats:
@@ -154,6 +159,8 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     data_dict = data.model_dump(exclude={"venue_id"})
     from utils.artist_categories import normalize_artist_categories
     data_dict["artist_categories"] = normalize_artist_categories(data_dict.get("artist_categories"))
+    if data_dict.get("plateau_only"):
+        data_dict["accepts_plateaus"] = True
     slot_doc = {
         "id": slot_id,
         "venue_id": venue["id"],
@@ -611,6 +618,8 @@ _PLANNING_PATCH_WHITELIST = {
     "is_open",
     # Build 233 — ouvert aux plateaux
     "accepts_plateaus",
+    # Build 297 — plateau uniquement
+    "plateau_only", "plateau_bands_count", "plateau_style",
 }
 
 
@@ -636,6 +645,8 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         updates["artist_categories"] = normalize_artist_categories(updates["artist_categories"])
     if not updates:
         raise HTTPException(status_code=400, detail="No updatable field provided")
+    if updates.get("plateau_only"):
+        updates["accepts_plateaus"] = True
     # Build 285 — mêmes types que le modèle (le site envoie un nombre pour l'affluence)
     for k in ("expected_attendance", "payment"):
         if k in updates and updates[k] is not None and not isinstance(updates[k], str):
@@ -859,6 +870,12 @@ async def create_application(data: ConcertApplication, request: Request, current
         raise HTTPException(status_code=404, detail="Planning slot not found or closed")
     if data.plateau_id and not slot.get("accepts_plateaus"):
         raise HTTPException(status_code=400, detail="Ce créneau n'est pas ouvert aux plateaux")
+    wanted = slot.get("plateau_bands_count")
+    if data.plateau_id and slot.get("plateau_only") and wanted and len(plateau_members) != int(wanted):
+        raise HTTPException(status_code=400, detail={
+            "code": "PLATEAU_SIZE_MISMATCH",
+            "message": f"Cet établissement recherche un plateau de {wanted} groupes (le vôtre en compte {len(plateau_members)}).",
+        })
     if not data.plateau_id:
         await _check_artist_category(slot, musician, band_name, data.band_id)
 

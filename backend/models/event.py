@@ -320,6 +320,9 @@ class PlanningSlot(BaseModel):
     is_guso: bool = False  # GUSO contract
     is_open: bool = True  # Slot ouvert aux candidatures par défaut
     accepts_plateaus: bool = False  # Build 233 — appel à candidatures ouvert aux plateaux
+    plateau_only: bool = False  # Build 297 — seuls les plateaux peuvent candidater
+    plateau_bands_count: Optional[int] = None
+    plateau_style: Optional[str] = None
     # Catering (boissons)
     has_catering: bool = False
     catering_drinks: int = 0
@@ -371,6 +374,9 @@ class PlanningSlotResponse(BaseModel):
     accepted_bands_count: int = 0
     is_open: bool = True
     accepts_plateaus: bool = False
+    plateau_only: bool = False
+    plateau_bands_count: Optional[int] = None
+    plateau_style: Optional[str] = None
     # Catering (boissons)
     has_catering: bool = False
     catering_drinks: int = 0

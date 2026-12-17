@@ -317,7 +317,7 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
             onSaved={(p) => { setFresh(p); setEditing(false); onDeleted && onDeleted(); }}
           />
         ) : plateau.description && (
-          <p className="text-sm text-muted-foreground">{plateau.description}</p>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{plateau.description}</p>
         )}
 
         <div className="space-y-2 mt-2">
@@ -834,7 +834,7 @@ function MyPlateausList({ profile, refreshKey, onDeleted }) {
     }
   };
 
-  if (loading) {
+  if (loading && plateaus.length === 0) {
     return <div className="text-center py-6 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Chargement…</div>;
   }
 

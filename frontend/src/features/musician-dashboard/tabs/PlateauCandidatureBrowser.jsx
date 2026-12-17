@@ -209,9 +209,9 @@ function ApplyPlateauDialog({ slot, plateaus, onClose, onApplied }) {
   );
 }
 
-function SlotFilters({ filters, onChange, onSearch, loading }) {
+function SlotFilters({ filters, onChange, onSearch, onReset, loading, resetKey }) {
   return (
-    <div className="glassmorphism rounded-2xl p-6">
+    <div className="glassmorphism rounded-2xl p-6" key={resetKey}>
       <h2 className="font-heading font-semibold text-xl mb-4">📨 Candidature plateau</h2>
       <p className="text-sm text-muted-foreground mb-4">
         Créneaux dont l'établissement accepte les plateaux multi-artistes. Proposez un de vos plateaux complets.
@@ -254,7 +254,7 @@ function SlotFilters({ filters, onChange, onSearch, loading }) {
         <Button onClick={onSearch} disabled={loading} className="rounded-full gap-2" data-testid="plateau-candidature-search-btn">
           <Search className="w-4 h-4" /> Rechercher
         </Button>
-        <Button variant="outline" onClick={() => onChange(EMPTY_FILTERS)} className="rounded-full gap-2" data-testid="plateau-filter-reset">
+        <Button variant="outline" onClick={onReset} className="rounded-full gap-2" data-testid="plateau-filter-reset">
           <X className="w-4 h-4" /> Réinitialiser les filtres
         </Button>
       </div>
@@ -277,6 +277,13 @@ export default function PlateauCandidatureBrowser({ profile }) {
       .then((p) => setPlateaus((p.data || []).filter((x) => x.status === "active" && x.admin_user_id === profile?.user_id)))
       .catch(() => setPlateaus([]));
   }, [profile?.user_id]);
+
+  const [resetKey, setResetKey] = useState(0);
+  const reset = () => {
+    setFilters(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
+    setResetKey((k) => k + 1);
+  };
 
   const search = async () => {
     setLoading(true);
@@ -307,7 +314,7 @@ export default function PlateauCandidatureBrowser({ profile }) {
 
   return (
     <div className="space-y-6" data-testid="plateau-candidature-browser">
-      <SlotFilters filters={filters} onChange={setFilters} onSearch={search} loading={loading} />
+      <SlotFilters filters={filters} onChange={setFilters} onSearch={search} onReset={reset} loading={loading} resetKey={resetKey} />
       {!searched && !loading ? (
         <div className="text-center py-12 text-muted-foreground" data-testid="plateau-candidature-hint">
           <Search className="w-10 h-10 mx-auto mb-3 opacity-50" />

@@ -1,0 +1,42 @@
+{
+  "summary": "Frontend-only test (desktop 1920x1080) of the musician dashboard as test@gmail.com. All 4 requested features work at the basic level. Two bugs found: (1) after saving a plateau edit, the detail modal unmounts/flickers and comes back showing the OLD description, even though the save worked and the card shows the new one; (2) in Candidature plateau, 'Réinitialiser les filtres' clears the filter state but the Style and Formation dropdowns still display the old values (e.g. 'Rock' / 'Duo').",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PlateauxTab.jsx MyPlateausList + PlateauDetailModal", "issue": "After clicking plateau-edit-save, the toast 'Plateau modifié' appears and the PATCH saves (the card text updates, reopening shows the new description). But the modal is unmounted: onSaved -> onDeleted -> fetchMine() sets loading=true, and MyPlateausList then early-returns a spinner, which unmounts PlateauDetailModal and loses its 'fresh' state. When it remounts, detail is the stale card object, so the modal showed the OLD description (run 1). In run 3 the modal had disappeared 2.5s after saving. Fix: don't early-return the spinner when plateaus are already loaded (only show it on the first load), and/or call setDetail(updatedPlateau) in onSaved.", "selector": "[data-testid=plateau-edit-save], [data-testid=plateau-detail-modal]", "priority": "HIGH"},
+      {"component": "PlateauCandidatureBrowser.jsx SlotFilters", "issue": "plateau-filter-reset sets filters to EMPTY_FILTERS, but the Style and Formation Selects use value={filters.x || undefined}. Going back to undefined makes Radix Select uncontrolled, so the old values ('Rock', 'Duo') stay displayed. City and GUSO reset correctly. Use value={filters.musicStyle} with an 'all' sentinel item, or set a key to remount the Selects on reset.", "selector": "[data-testid=plateau-filter-style], [data-testid=plateau-filter-formation]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Candidature plateau reset", "issue": "After reset, the results stay filtered (Tous (0)) until the user clicks Rechercher again. Possibly intended, but confusing; consider re-running the search on reset.", "affected_selectors": ["[data-testid=plateau-filter-reset]", "[data-testid=plateau-loc-all]"]}
+    ],
+    "design_issues": [
+      {"screen": "Plateau detail modal / card", "issues": ["Multi-line descriptions are shown on one line (newlines are lost). Add whitespace-pre-line to the description <p>.", "The Intégrer un plateau style filter is a free-text Input, while Candidature plateau uses a Select. This is inconsistent."]}
+    ]
+  },
+  "passed_tests": [
+    "No 'Candidatures' tab trigger; 'Mes Cand.' and musician-tab-find-stage are present",
+    "localStorage musician_activeTab='candidatures' + reload -> find-stage is active",
+    "Mes plateaux is the default mode; 3 own cards show plateau-card-edit-hint 'Cliquez pour modifier'",
+    "Card click opens plateau-detail-modal; plateau-edit-btn shows the edit form with title/desc/max prefilled; cancel closes the form",
+    "Save -> toast 'Plateau modifié'; the card and the reopened modal show the new description; original description restored",
+    "Intégrer un plateau: no /api/plateaus/open request until Rechercher; hint shown; after the click the 'Aucun plateau avec places vacantes' message appears; filters are passed as params",
+    "Candidature plateau: no /api/planning request and no tabs until Rechercher; after the click 'Tous (9)' with 9 slot cards",
+    "City/GUSO/style/formation filters apply only after Rechercher (city 'zzzville' -> Tous (0)); reset + Rechercher -> Tous (9); France/Région/Département tabs render zones"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Fix the plateau edit modal losing state / showing the stale description after save (MyPlateausList loading early-return)",
+    "Fix the Style/Formation Select display not clearing on 'Réinitialiser les filtres'",
+    "Optional: whitespace-pre-line on plateau descriptions; re-run the search on reset"
+  ],
+  "critical_code_review_comments": [
+    "MyPlateausList: `if (loading) return spinner` unmounts dialogs on every refresh. Use the spinner only for the first load.",
+    "PlateauxTab.jsx is 930 lines (>700); consider splitting (PlateauDetailModal, CreatePlateauForm, JoinPlateauBrowser)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~85% (2 bugs out of ~14 checks)"},
+  "seed_data_creation": "None. Plateau 8cd6c36f description was temporarily changed to 'TEST_desc modifiée par agent' and restored to the original 'Jejeje\\nBoum boum shaker\\nTikaka' (verified).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via the home 'Connexion' button. Do NOT remove [data-sonner-toaster] from the DOM manually: it causes a React 'removeChild' runtime error overlay (a test artifact, not an app bug). Use the 'Fermer' button to close modals."
+}

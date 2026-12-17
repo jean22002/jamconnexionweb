@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Badge } from "../../../components/ui/badge";
 import { Card } from "../../../components/ui/card";
-import { Users, Plus, Trash2, UserPlus, Eye, Loader2 } from "lucide-react";
+import { Users, Plus, Trash2, UserPlus, Eye, Loader2, Pencil, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PlateauCandidatureBrowser from "./PlateauCandidatureBrowser";
 
@@ -27,7 +27,7 @@ function authHeader() {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
-function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false }) {
+function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false, isAdmin = false }) {
   const vacant = plateau.vacant_slots ?? 0;
   const accepted = (plateau.members || []).filter((m) => m.status === "accepted");
   return (
@@ -40,6 +40,11 @@ function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false }) {
         <div className="flex-1 min-w-0">
           <h3 className="font-heading font-bold text-lg truncate">{plateau.title}</h3>
           <p className="text-xs text-muted-foreground">Admin : {plateau.admin_name}</p>
+          {isAdmin && (
+            <p className="text-xs text-primary flex items-center gap-1 mt-1" data-testid={`plateau-card-edit-hint-${plateau.id}`}>
+              <Pencil className="w-3 h-3" /> Cliquez pour modifier
+            </p>
+          )}
         </div>
         {vacant > 0 && (
           <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 shrink-0">
@@ -216,9 +221,58 @@ function PlateauActivitySection({ plateauId, enabled }) {
   );
 }
 
+// Build 294 — l'admin modifie son plateau depuis la carte
+function PlateauEditForm({ plateau, onSaved, onCancel }) {
+  const accepted = (plateau.members || []).filter((m) => m.status === "accepted").length;
+  const [form, setForm] = useState({ title: plateau.title || "", description: plateau.description || "", max_members: plateau.max_members || 4 });
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!form.title.trim()) return toast.error("Le titre est requis");
+    setSaving(true);
+    try {
+      const r = await axios.patch(`${API}/plateaus/${plateau.id}`, { ...form, title: form.title.trim(), description: form.description.trim() }, { headers: authHeader() });
+      toast.success("Plateau modifié");
+      onSaved(r.data);
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur lors de la modification");
+    }
+    setSaving(false);
+  };
+  return (
+    <div className="space-y-3 p-4 border border-primary/30 rounded-lg bg-primary/5" data-testid="plateau-edit-form">
+      <div>
+        <Label>Titre du plateau *</Label>
+        <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} data-testid="plateau-edit-title" />
+      </div>
+      <div>
+        <Label>Description</Label>
+        <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} data-testid="plateau-edit-desc" />
+      </div>
+      <div>
+        <Label>Nombre max de projets</Label>
+        <Select value={String(form.max_members)} onValueChange={(v) => setForm({ ...form, max_members: Number(v) })}>
+          <SelectTrigger data-testid="plateau-edit-max"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {[2, 3, 4, 5, 6].filter((n) => n >= Math.max(2, accepted)).map((n) => <SelectItem key={n} value={String(n)}>{n} projets</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={onCancel} data-testid="plateau-edit-cancel">Annuler</Button>
+        <Button size="sm" onClick={save} disabled={saving} data-testid="plateau-edit-save">
+          {saving && <Loader2 className="w-4 h-4 animate-spin mr-1" />}Enregistrer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUserId, onDeleted }) {
   const navigate = useNavigate();
   const [fresh, setFresh] = useState(null);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { setEditing(false); }, [initialPlateau?.id, open]);
   const plateau = fresh && fresh.id === initialPlateau?.id ? fresh : initialPlateau;
   if (!plateau) return null;
 
@@ -256,7 +310,13 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
           </DialogDescription>
         </DialogHeader>
 
-        {plateau.description && (
+        {editing ? (
+          <PlateauEditForm
+            plateau={plateau}
+            onCancel={() => setEditing(false)}
+            onSaved={(p) => { setFresh(p); setEditing(false); onDeleted && onDeleted(); }}
+          />
+        ) : plateau.description && (
           <p className="text-sm text-muted-foreground">{plateau.description}</p>
         )}
 
@@ -317,6 +377,11 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
         )}
 
         <DialogFooter className="mt-4 gap-2">
+          {isAdmin && !editing && (
+            <Button variant="outline" onClick={() => setEditing(true)} data-testid="plateau-edit-btn">
+              <Pencil className="w-4 h-4 mr-1" /> Modifier
+            </Button>
+          )}
           {isAdmin && (
             <Button variant="destructive" onClick={handleDelete} data-testid="plateau-delete-btn">
               <Trash2 className="w-4 h-4 mr-1" /> Supprimer le plateau
@@ -564,6 +629,7 @@ function CreatePlateauForm({ profile, onCreated }) {
 function JoinPlateauBrowser({ profile }) {
   const [plateaus, setPlateaus] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [filters, setFilters] = useState({ country: "", region: "", department: "", music_style: "" });
   const [detail, setDetail] = useState(null);
   const [joinTarget, setJoinTarget] = useState(null);
@@ -579,10 +645,9 @@ function JoinPlateauBrowser({ profile }) {
     } catch {
       setPlateaus([]);
     }
+    setSearched(true);
     setLoading(false);
   };
-
-  useEffect(() => { fetchOpen(); }, []); // eslint-disable-line
 
   useEffect(() => {
     // Charge mes projets (solo + bands) depuis le profil
@@ -625,7 +690,7 @@ function JoinPlateauBrowser({ profile }) {
       );
       toast.success("Demande envoyée à l'admin du plateau 📨");
       setJoinTarget(null);
-      fetchOpen();
+      if (searched) fetchOpen();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors de la demande");
     }
@@ -660,11 +725,15 @@ function JoinPlateauBrowser({ profile }) {
           data-testid="plateau-filter-style"
         />
       </div>
-      <Button variant="outline" size="sm" onClick={fetchOpen} data-testid="plateau-apply-filters">
-        Appliquer les filtres
+      <Button onClick={fetchOpen} disabled={loading} className="rounded-full gap-2" data-testid="plateau-search-btn">
+        <Search className="w-4 h-4" /> Rechercher
       </Button>
 
-      {loading ? (
+      {!searched && !loading ? (
+        <div className="text-center py-10 text-muted-foreground" data-testid="plateau-search-hint">
+          Choisissez vos filtres (ou laissez vide) puis cliquez sur « Rechercher ».
+        </div>
+      ) : loading ? (
         <div className="text-center py-10 text-muted-foreground">
           <Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Chargement…
         </div>
@@ -780,7 +849,7 @@ function MyPlateausList({ profile, refreshKey, onDeleted }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {plateaus.map((p) => (
-            <PlateauCard key={p.id} plateau={p} onOpenDetail={setDetail} />
+            <PlateauCard key={p.id} plateau={p} onOpenDetail={setDetail} isAdmin={p.admin_user_id === profile?.user_id} />
           ))}
         </div>
       )}

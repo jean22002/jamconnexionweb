@@ -58,7 +58,6 @@ import { DEPARTEMENTS_FRANCE, REGIONS_FRANCE } from "../data/france-locations";
 import { MUSIC_STYLES_LIST } from "../data/music-styles";
 import { BAND_MEMBER_PROFILES } from "../data/musician-constants";
 import DashboardNotification from "../components/DashboardNotification";
-import CandidaturesTab from "../components/candidatures/CandidaturesTab";
 import BandSelectionModal from "../components/candidatures/BandSelectionModal";
 import VenuesTab from "../components/venues/VenuesTab";
 import BandsTab from "../components/bands/BandsTab";
@@ -194,11 +193,11 @@ export default function MusicianDashboard() {
     try {
       const params = new URLSearchParams(window.location.search);
       const t = params.get("tab");
-      if (t) return t;
+      if (t) return t === "candidatures" ? "find-stage" : t;
     } catch { /* ignore */ }
     // Restaurer le dernier onglet depuis localStorage
     const savedTab = localStorage.getItem('musician_activeTab');
-    return savedTab || "map";
+    return savedTab === "candidatures" ? "find-stage" : (savedTab || "map");
   });
   
   // PRO Subscription state
@@ -2643,7 +2642,6 @@ export default function MusicianDashboard() {
                 </TabsTrigger>
               </>
             )}
-            <TabsTrigger value="candidatures" className="rounded-full whitespace-nowrap flex-shrink-0 px-2 sm:px-4 text-xs sm:text-sm snap-center min-w-[95px] sm:min-w-auto">Candidatures</TabsTrigger>
             <TabsTrigger value="my-applications" className="rounded-full whitespace-nowrap flex-shrink-0 px-2 sm:px-4 text-xs sm:text-sm snap-center min-w-[110px] sm:min-w-auto">Mes Cand.</TabsTrigger>
             <TabsTrigger value="participations" className="rounded-full whitespace-nowrap flex-shrink-0 px-2 sm:px-4 text-xs sm:text-sm snap-center min-w-[120px] sm:min-w-auto">
               <span className="hidden sm:inline">Mes Participations ({participations.length})</span>
@@ -2749,27 +2747,6 @@ export default function MusicianDashboard() {
           </TabsContent>
 
 
-          {/* Candidatures Tab */}
-          <TabsContent value="candidatures">
-            <CandidaturesTab
-              candidatures={candidatures}
-              loadingCandidatures={loadingCandidatures}
-              candidatureFilters={candidatureFilters}
-              onFiltersChange={setCandidatureFilters}
-              onSearch={searchCandidatures}
-              onReset={() => {
-                setCandidatureFilters({
-                  dateFrom: '',
-                  dateTo: '',
-                  region: '',
-                  department: '',
-                  musicStyle: ''
-                });
-                setCandidatures([]);
-              }}
-              onApply={applyToSlot}
-            />
-          </TabsContent>
 
           {/* My Applications Tab */}
           <TabsContent value="my-applications">

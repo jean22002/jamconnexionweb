@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { ArrowLeft, Calendar, Loader2, MapPin, MapPinOff, Music, Send, X } from "lucide-react";
+import { ArrowLeft, Calendar, Loader2, MapPin, MapPinOff, Music, Search, Send, X } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -209,7 +209,7 @@ function ApplyPlateauDialog({ slot, plateaus, onClose, onApplied }) {
   );
 }
 
-function SlotFilters({ filters, onChange }) {
+function SlotFilters({ filters, onChange, onSearch, loading }) {
   return (
     <div className="glassmorphism rounded-2xl p-6">
       <h2 className="font-heading font-semibold text-xl mb-4">📨 Candidature plateau</h2>
@@ -251,6 +251,9 @@ function SlotFilters({ filters, onChange }) {
           <Switch checked={filters.gusoOnly} onCheckedChange={(c) => onChange({ ...filters, gusoOnly: c })} data-testid="plateau-filter-guso" />
           <Label className="cursor-pointer text-sm">GUSO uniquement</Label>
         </div>
+        <Button onClick={onSearch} disabled={loading} className="rounded-full gap-2" data-testid="plateau-candidature-search-btn">
+          <Search className="w-4 h-4" /> Rechercher
+        </Button>
         <Button variant="outline" onClick={() => onChange(EMPTY_FILTERS)} className="rounded-full gap-2" data-testid="plateau-filter-reset">
           <X className="w-4 h-4" /> Réinitialiser les filtres
         </Button>
@@ -262,35 +265,40 @@ function SlotFilters({ filters, onChange }) {
 export default function PlateauCandidatureBrowser({ profile }) {
   const [slots, setSlots] = useState([]);
   const [plateaus, setPlateaus] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [applied, setApplied] = useState(EMPTY_FILTERS);
   const [applySlot, setApplySlot] = useState(null);
   const [appliedIds, setAppliedIds] = useState(new Set());
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const [s, p] = await Promise.all([
-          axios.get(`${API}/planning`, { headers: authHeader(), params: { is_open: true, accepts_plateaus: true } }),
-          axios.get(`${API}/plateaus/my`, { headers: authHeader() }),
-        ]);
-        setSlots((s.data || []).filter((x) => x.is_open && x.accepts_plateaus));
-        setPlateaus((p.data || []).filter((x) => x.status === "active" && x.admin_user_id === profile?.user_id));
-      } catch {
-        setSlots([]);
-      }
-      setLoading(false);
-    })();
+    axios.get(`${API}/plateaus/my`, { headers: authHeader() })
+      .then((p) => setPlateaus((p.data || []).filter((x) => x.status === "active" && x.admin_user_id === profile?.user_id)))
+      .catch(() => setPlateaus([]));
   }, [profile?.user_id]);
 
+  const search = async () => {
+    setLoading(true);
+    try {
+      const s = await axios.get(`${API}/planning`, { headers: authHeader(), params: { is_open: true, accepts_plateaus: true } });
+      setSlots((s.data || []).filter((x) => x.is_open && x.accepts_plateaus));
+    } catch {
+      setSlots([]);
+    }
+    setApplied(filters);
+    setSearched(true);
+    setLoading(false);
+  };
+
   const filtered = useMemo(() => slots.filter((s) => {
+    const filters = applied;
     if (filters.musicStyle && !(s.music_styles || []).includes(filters.musicStyle)) return false;
     if (filters.formation && s.formation_type && s.formation_type !== filters.formation) return false;
     if (filters.gusoOnly && !s.is_guso) return false;
     if (filters.city && !(s.venue_city || "").toLowerCase().includes(filters.city.toLowerCase())) return false;
     return true;
-  }), [slots, filters]);
+  }), [slots, applied]);
 
   const france = filtered.filter(isFrance);
   const gridProps = { appliedIds, onApply: setApplySlot, emptyText: "Aucun créneau ouvert aux plateaux" };
@@ -299,8 +307,13 @@ export default function PlateauCandidatureBrowser({ profile }) {
 
   return (
     <div className="space-y-6" data-testid="plateau-candidature-browser">
-      <SlotFilters filters={filters} onChange={setFilters} />
-      {loading ? (
+      <SlotFilters filters={filters} onChange={setFilters} onSearch={search} loading={loading} />
+      {!searched && !loading ? (
+        <div className="text-center py-12 text-muted-foreground" data-testid="plateau-candidature-hint">
+          <Search className="w-10 h-10 mx-auto mb-3 opacity-50" />
+          <p>Choisissez vos filtres (ou laissez vide) puis cliquez sur « Rechercher ».</p>
+        </div>
+      ) : loading ? (
         <div className="text-center py-12">
           <Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" />
           <p className="text-muted-foreground">Chargement des créneaux...</p>

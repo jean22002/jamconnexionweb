@@ -1662,6 +1662,7 @@ export default function VenueDashboard() {
     max_musicians: s.max_musicians || null,
     has_catering: s.has_catering || false, catering_drinks: s.catering_drinks || 0,
     catering_respect: s.catering_respect || false, catering_tbd: s.catering_tbd || false,
+    catering_drinks_tbd: s.catering_drinks_tbd || false,
     has_accommodation: s.has_accommodation || false, accommodation_capacity: s.accommodation_capacity || 0,
     accommodation_tbd: s.accommodation_tbd || false, is_guso: s.is_guso || false,
     accepts_plateaus: s.accepts_plateaus || false,
@@ -1832,6 +1833,7 @@ export default function VenueDashboard() {
           has_catering: planningSlot.has_catering || false,
           catering_drinks: planningSlot.catering_drinks || 0,
           catering_respect: planningSlot.catering_respect || false,
+          catering_drinks_tbd: planningSlot.catering_drinks_tbd || false,
           catering_tbd: planningSlot.catering_tbd || false,
           has_accommodation: planningSlot.has_accommodation || false,
           accommodation_capacity: planningSlot.accommodation_capacity || 0,
@@ -1895,6 +1897,7 @@ export default function VenueDashboard() {
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
           catering_respect: planningForm.catering_respect || false,
+          catering_drinks_tbd: planningForm.catering_drinks_tbd || false,
           catering_tbd: planningForm.catering_tbd || false,
           has_accommodation: planningForm.has_accommodation || false,
           accommodation_capacity: planningForm.accommodation_capacity || 0,
@@ -2011,6 +2014,7 @@ export default function VenueDashboard() {
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
           catering_respect: planningForm.catering_respect || false,
+          catering_drinks_tbd: planningForm.catering_drinks_tbd || false,
           catering_tbd: planningForm.catering_tbd || false,
           has_accommodation: planningForm.has_accommodation || false,
           accommodation_capacity: planningForm.accommodation_capacity || 0,
@@ -3436,7 +3440,7 @@ export default function VenueDashboard() {
                                 checked={spectacleForm.catering_respect}
                                 onCheckedChange={(checked) => setSpectacleForm({ ...spectacleForm, catering_respect: checked })}
                               />
-                              <Label className="text-sm">Repas respectueux (végétarien/vegan)</Label>
+                              <Label className="text-sm">Repas</Label>
                             </div>
                             <div className="flex items-center gap-2">
                               <Switch

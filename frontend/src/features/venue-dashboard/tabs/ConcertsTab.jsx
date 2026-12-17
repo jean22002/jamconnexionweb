@@ -444,7 +444,7 @@ export default function ConcertsTab({
                         checked={concertForm.catering_respect}
                         onCheckedChange={(checked) => setConcertForm({ ...concertForm, catering_respect: checked })}
                       />
-                      <Label className="text-sm">Repas respectueux (végétarien/vegan)</Label>
+                      <Label className="text-sm">Repas</Label>
                     </div>
                     <div className="flex items-center gap-2">
                       <Switch

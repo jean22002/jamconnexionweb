@@ -614,7 +614,7 @@ _PLANNING_PATCH_WHITELIST = {
     # Paiement
     "payment", "payment_type",
     # Catering (boissons)
-    "has_catering", "catering_drinks", "catering_respect", "catering_tbd",
+    "has_catering", "catering_drinks", "catering_respect", "catering_tbd", "catering_drinks_tbd",
     "has_meals", "meals_count", "meals_tbd",
     # Hébergement
     "has_accommodation", "accommodation_capacity", "accommodation_tbd",
@@ -1255,6 +1255,7 @@ async def ensure_application_concert(app: dict, slot: dict, venue: dict):
             "is_guso": slot.get("is_guso", False),
             "has_catering": slot.get("has_catering"),
             "catering_drinks": slot.get("catering_drinks"),
+            "catering_drinks_tbd": slot.get("catering_drinks_tbd", False),
             "catering_respect": slot.get("catering_respect"),
             "catering_tbd": slot.get("catering_tbd"),
             "has_meals": slot.get("has_meals"),

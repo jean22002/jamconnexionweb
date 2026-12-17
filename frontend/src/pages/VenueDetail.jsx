@@ -1,3 +1,4 @@
+import { cateringLabel } from "../utils/catering";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -1380,7 +1381,7 @@ export default function VenueDetail() {
                                 <p className="text-green-400 font-semibold">💰 {selectedSlotForPreview.payment}</p>
                               )}
                               {selectedSlotForPreview.has_catering && (
-                                <p className="text-muted-foreground">🍽️ Catering disponible</p>
+                                <p className="text-muted-foreground">{cateringLabel(selectedSlotForPreview)}</p>
                               )}
                               {selectedSlotForPreview.has_accommodation && (
                                 <p className="text-muted-foreground">🛏️ Hébergement disponible</p>
@@ -1475,7 +1476,7 @@ export default function VenueDetail() {
                                 <p className="text-green-400">💰 {slot.payment}</p>
                               )}
                               {slot.has_catering && (
-                                <p className="text-muted-foreground">🍽️ Catering disponible</p>
+                                <p className="text-muted-foreground" data-testid={`slot-catering-${slot.id}`}>{cateringLabel(slot)}</p>
                               )}
                               {slot.has_accommodation && (
                                 <p className="text-muted-foreground">🛏️ Hébergement disponible</p>

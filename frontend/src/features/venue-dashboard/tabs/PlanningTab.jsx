@@ -280,15 +280,24 @@ export default function PlanningTab({
               {planningForm.has_catering && (
                 <div className="space-y-3 pl-6">
                   <div className="space-y-2">
-                    <Label className="text-xs">Nombre de boissons offertes</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      placeholder="Ex: 2, 3..."
-                      value={planningForm.catering_drinks || ''}
-                      onChange={(e) => setPlanningForm({ ...planningForm, catering_drinks: parseInt(e.target.value) || 0 })}
-                      className="bg-black/20 border-white/10"
-                    />
+                    <Label className="text-xs">Boissons offertes par membre</Label>
+                    <Select
+                      value={planningForm.catering_drinks_tbd ? "tbd" : String(planningForm.catering_drinks || 0)}
+                      onValueChange={(v) => setPlanningForm({
+                        ...planningForm,
+                        catering_drinks_tbd: v === "tbd",
+                        catering_drinks: v === "tbd" ? 0 : Number(v),
+                      })}
+                    >
+                      <SelectTrigger className="bg-black/20 border-white/10" data-testid="planning-catering-drinks"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="tbd">À définir</SelectItem>
+                        <SelectItem value="0">Aucune</SelectItem>
+                        {[1, 2, 3, 4, 5, 6].map((n) => (
+                          <SelectItem key={n} value={String(n)}>{n} boisson{n > 1 ? "s" : ""} par membre</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="flex items-center space-x-2">
@@ -298,7 +307,7 @@ export default function PlanningTab({
                       onCheckedChange={(checked) => setPlanningForm({ ...planningForm, catering_respect: checked })}
                     />
                     <label htmlFor="catering_respect" className="text-sm cursor-pointer">
-                      Repas respectueux (végétarien/vegan)
+                      Repas
                     </label>
                   </div>
 

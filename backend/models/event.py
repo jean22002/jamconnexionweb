@@ -111,6 +111,7 @@ class ConcertEvent(BaseModel, PaymentValidationMixin):
     catering_drinks: int = 0
     catering_respect: bool = False
     catering_tbd: bool = False
+    catering_drinks_tbd: bool = False
     # Accommodation
     has_accommodation: bool = False
     accommodation_capacity: int = 0
@@ -154,6 +155,7 @@ class ConcertEventResponse(BaseModel):
     catering_drinks: int = 0
     catering_respect: bool = False
     catering_tbd: bool = False
+    catering_drinks_tbd: bool = False
     # Accommodation
     has_accommodation: bool = False
     accommodation_capacity: int = 0
@@ -328,6 +330,7 @@ class PlanningSlot(BaseModel):
     catering_drinks: int = 0
     catering_respect: bool = False
     catering_tbd: bool = False
+    catering_drinks_tbd: bool = False
     # Meals (repas) — nouveau (mobile)
     has_meals: bool = False
     meals_count: int = 0
@@ -382,6 +385,7 @@ class PlanningSlotResponse(BaseModel):
     catering_drinks: int = 0
     catering_respect: bool = False
     catering_tbd: bool = False
+    catering_drinks_tbd: bool = False
     # Meals (repas) — nouveau (mobile)
     has_meals: bool = False
     meals_count: int = 0

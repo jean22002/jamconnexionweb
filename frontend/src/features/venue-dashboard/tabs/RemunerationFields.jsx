@@ -108,7 +108,7 @@ export const AttendanceField = ({ planningForm: f, setPlanningForm: set }) => {
       <Label>Affluence estimée</Label>
       <div className="flex flex-wrap gap-2">
         {ATTENDANCE_OPTIONS.map((o) => (
-          <Pill key={o} active={f.expected_attendance === o} testId={`planning-attendance-${o.replace(/[^0-9a-z+]+/gi, "") || "lt20"}`}
+          <Pill key={o} active={f.expected_attendance === o} testId={`planning-attendance-${o === "< 20" ? "lt20" : o.replace(/[^0-9a-z+]+/gi, "")}`}
             onClick={() => set({ ...f, expected_attendance: f.expected_attendance === o ? null : o })}>{o}</Pill>
         ))}
       </div>

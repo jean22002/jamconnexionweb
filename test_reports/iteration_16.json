@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only test of the aligned 'Créer un appel à candidatures' form (Rémunération + Public attendu), logged in as venue bar@gmail.com. All requested flows pass: the modal opens from Candidatures; the planning-remuneration and planning-attendance sections show; #is_guso is gone. The 3 shortcuts fill the input and a second click clears it. The Promotion shortcut selects promotion and hides the cachet block. Method pills toggle; GUSO help text and Promotion green text show; mode pills appear only for Facture/GUSO. The planning-mode-required warning toggles correctly. Saving without a mode shows the error toast and keeps the modal open. Attendance pills are single-choice toggles. Create (2027-04-10, 'TEST alignement', 200€, GUSO + Virement, 50-100, Repas) -> POST 200 with payment_method=guso, payment_mode=virement, is_guso=true, expected_attendance='50-100', has_meals=true; success toast; card shows 'Cachet : 200€ 💼 GUSO' and '👥 50-100'. Edit is prefilled correctly; switching to Promotion -> PATCH 200 with payment=null, payment_mode=null, is_guso=false; card shows '🎁 Promotion'. Deleted via delete-slot/confirm -> 'Créneau supprimé'. Fixed one testid mismatch (see below) and found one minor state bug.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AttendanceField (RemunerationFields.jsx)", "issue": "The '< 20' pill had data-testid 'planning-attendance-20', not the specified 'planning-attendance-lt20'. The `|| \"lt20\"` fallback never ran because the regex result was '20'. FIXED by the testing agent.", "selector": "[data-testid='planning-attendance-lt20']", "priority": "LOW"},
+      {"component": "VenueDashboard openNewSlot", "issue": "openNewSlot does setPlanningForm(f => ({...f, date:'', time:''})). Opening 'Modifier' on a slot, closing with Esc/X, then clicking 'Créer un appel à candidatures' gives a new form prefilled with the edited slot's title, payment_method=promotion, attendance 50-100, etc. Reproduced. openNewSlot should reset to an empty form (payment_method/payment_mode/expected_attendance null).", "selector": "[data-testid='applications-create-call']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Reset planningForm to a clean default in openNewSlot (and on modal close after an edit) so values from the edited slot don't carry over into a new slot.",
+    "Optional: the reset object after save (handleCreatePlanningSlot) lacks payment_method, payment_mode and expected_attendance keys. They end up undefined, which works but is inconsistent."
+  ],
+  "critical_code_review_comments": [
+    "VenueDashboard.jsx: the payload builder at ~1880 and ~2010 is duplicated (two near-identical handlers). Extract a buildPlanningPayload(form) helper.",
+    "VenueDashboard.jsx is very large (>3000 lines). Keep splitting it.",
+    "Legacy slots with payment='GUSO' show 'Cachet : GUSO 💼 GUSO' (redundant). This is data, not a bug in the new code."
+  ],
+  "updated_files": ["/app/frontend/src/features/venue-dashboard/tabs/RemunerationFields.jsx"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested flows (1 extra minor state bug found)"},
+  "seed_data_creation": "Created slot 44df4363-c72e-4b74-825d-1d065934417c ('TEST alignement') and deleted it via the UI. No other data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: home page 'Connexion' -> bar@gmail.com/test -> /venue. Tab 'Candidatures' -> [data-testid=applications-create-call]. Don't remove [data-sonner-toaster] from the DOM: that triggers a React 'removeChild' crash. Use CSS pointer-events:none instead. Submit buttons: 'Créer le créneau' / 'Enregistrer les modifications'. Title input placeholder: 'Ex: Soirée Rock, Concert acoustique...'."
+}

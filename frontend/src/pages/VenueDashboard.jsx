@@ -1674,7 +1674,7 @@ export default function VenueDashboard() {
   const openNewSlot = () => {
     setEditingPlanningSlotId(null);
     setSelectedDate(null);
-    setPlanningForm((f) => ({ ...f, date: '', time: '' }));
+    setPlanningForm({ ...slotToForm({}), date: '', time: '' });
     setShowPlanningModal(true);
   };
   const openEditSlot = (slot) => {
@@ -1857,7 +1857,7 @@ export default function VenueDashboard() {
         setEditingPlanningSlotId(null); // Pas d'édition
         setSelectedDate(dateObj);
         setPlanningForm({
-          ...planningForm,
+          ...slotToForm({}),
           date: dateStr,
           time: ''
         });

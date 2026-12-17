@@ -1,3 +1,4 @@
+import { attendanceLabel, paymentLabel } from "../../../utils/catering";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -67,7 +68,8 @@ function StageCard({ slot, onOpen, onApply, applied }) {
       <p className="text-xs text-muted-foreground">
         🎤 {(slot.artist_categories || []).length ? slot.artist_categories.join(", ") : "Toutes catégories"}
       </p>
-      {slot.payment && <p className="text-xs text-muted-foreground">💰 {slot.payment}</p>}
+      {paymentLabel(slot) && <p className="text-xs text-muted-foreground">💰 {paymentLabel(slot)}</p>}
+      {attendanceLabel(slot) && <p className="text-xs text-muted-foreground">{attendanceLabel(slot)}</p>}
       <div className="flex gap-2 mt-auto">
         {applied ? (
           <span className="flex-1 text-center text-sm py-2 rounded-full bg-green-500/15 text-green-400" data-testid={`find-stage-applied-${slot.id}`}>✓ Candidature envoyée</span>

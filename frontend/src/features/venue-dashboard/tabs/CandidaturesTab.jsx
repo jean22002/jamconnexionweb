@@ -1,3 +1,4 @@
+import { attendanceLabel, paymentLabel } from "../../../utils/catering";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { Label } from "../../../components/ui/label";
@@ -137,17 +138,15 @@ export default function CandidaturesTab({
                       </p>
                     )}
                     
-                    {slot.expected_attendance > 0 && (
-                      <p className="text-sm mb-2">
-                        <span className="text-muted-foreground">Affluence estimée:</span>{' '}
-                        <span className="font-medium">{slot.expected_attendance} personnes</span>
-                      </p>
+                    {attendanceLabel(slot) && (
+                      <p className="text-sm mb-2 font-medium" data-testid={`slot-attendance-${slot.id}`}>{attendanceLabel(slot)}</p>
                     )}
                     
-                    {slot.payment && (
+                    {paymentLabel(slot) && (
                       <p className="text-sm mb-2">
-                        <span className="text-muted-foreground">Rémunération:</span>{' '}
-                        <span className="text-green-400 font-medium">{slot.payment}</span>
+                        <span className="text-muted-foreground">Cachet :</span>{' '}
+                        <span className="text-green-400 font-medium" data-testid={`slot-payment-${slot.id}`}>{paymentLabel(slot)}</span>
+                        {slot.is_guso && <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-purple-500/20 text-purple-300">💼 GUSO</span>}
                       </p>
                     )}
                   </div>

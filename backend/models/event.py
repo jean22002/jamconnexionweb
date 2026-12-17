@@ -316,6 +316,8 @@ class PlanningSlot(BaseModel):
     def _attendance_str(cls, v):
         return str(v) if isinstance(v, (int, float)) else v
     payment: Optional[str] = None
+    payment_method: Optional[str] = None  # Build 300 — facture | guso | promotion
+    payment_mode: Optional[str] = None  # especes | cheque | virement
     artist_categories: List[str] = []
     num_bands_needed: int = 1
     application_type: str = "bands"  # "bands" or "solo"
@@ -370,6 +372,8 @@ class PlanningSlotResponse(BaseModel):
     def _attendance_str(cls, v):
         return str(v) if isinstance(v, (int, float)) else v
     payment: Optional[str] = None
+    payment_method: Optional[str] = None  # Build 300 — facture | guso | promotion
+    payment_mode: Optional[str] = None  # especes | cheque | virement
     artist_categories: List[str] = []
     num_bands_needed: int = 1
     application_type: str = "bands"

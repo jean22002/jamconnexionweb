@@ -1,4 +1,5 @@
 import { PlateauModeField } from "./PlateauModeField";
+import { RemunerationFields, AttendanceField } from "./RemunerationFields";
 import { useState } from "react";
 import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 import { Loader2 } from "lucide-react";
@@ -156,36 +157,9 @@ export default function PlanningTab({
               }} />
             </div>
 
-            {/* Rémunération proposée */}
-            <div className="space-y-2">
-              <Label>Rémunération proposée (optionnelle)</Label>
-              <Input
-                type="text"
-                placeholder="Ex: 50€, 100€, Au chapeau, Gratuit, À négocier..."
-                value={planningForm.payment || ''}
-                onChange={(e) => setPlanningForm({ ...planningForm, payment: e.target.value })}
-                className="bg-black/20 border-white/10"
-              />
-            </div>
-
-            {/* Fréquentation attendue */}
-            <div className="space-y-2">
-              <Label>Fréquentation attendue (optionnelle)</Label>
-              <Select
-                value={planningForm.expected_attendance || ''}
-                onValueChange={(value) => setPlanningForm({ ...planningForm, expected_attendance: value })}
-              >
-                <SelectTrigger className="bg-black/20 border-white/10">
-                  <SelectValue placeholder="Sélectionnez..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="< 50 personnes">Moins de 50 personnes</SelectItem>
-                  <SelectItem value="50-100">50-100 personnes</SelectItem>
-                  <SelectItem value="100-200">100-200 personnes</SelectItem>
-                  <SelectItem value="> 200">Plus de 200 personnes</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Build 300 — aligné sur l'app mobile */}
+            <RemunerationFields planningForm={planningForm} setPlanningForm={setPlanningForm} />
+            <AttendanceField planningForm={planningForm} setPlanningForm={setPlanningForm} />
 
             {/* Catégories d&apos;artistes recherchés */}
             {!planningForm.plateau_only && <div className="space-y-2">
@@ -246,21 +220,6 @@ export default function PlanningTab({
               </Select>
             </div>}
 
-            {/* GUSO - Contrat GUSO */}
-            <div className="space-y-3 p-4 bg-purple-500/5 rounded-lg border border-purple-500/20">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="is_guso"
-                  checked={planningForm.is_guso || false}
-                  onCheckedChange={(checked) => setPlanningForm({ ...planningForm, is_guso: checked })}
-                />
-                <label htmlFor="is_guso" className="text-sm font-semibold cursor-pointer flex items-center gap-2">
-                  💼 Concert avec contrat GUSO
-                  <span className="text-xs text-muted-foreground font-normal">(affiché sur la carte)</span>
-                </label>
-              </div>
-            </div>
-
             {/* Build 297 — Plateaux : non / ouvert / uniquement */}
             <PlateauModeField planningForm={planningForm} setPlanningForm={setPlanningForm} />
 
@@ -304,7 +263,7 @@ export default function PlanningTab({
                     <Checkbox
                       id="catering_respect"
                       checked={planningForm.catering_respect || false}
-                      onCheckedChange={(checked) => setPlanningForm({ ...planningForm, catering_respect: checked })}
+                      onCheckedChange={(checked) => setPlanningForm({ ...planningForm, catering_respect: checked, has_meals: checked })}
                     />
                     <label htmlFor="catering_respect" className="text-sm cursor-pointer">
                       Repas

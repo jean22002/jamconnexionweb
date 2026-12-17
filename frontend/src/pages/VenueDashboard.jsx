@@ -1657,11 +1657,13 @@ export default function VenueDashboard() {
     date: s.date, time: s.time || '', title: s.title || '', music_styles: s.music_styles || [],
     description: s.description || '', expectedBandStyle: s.expected_band_style || '',
     expectedAttendance: s.expected_attendance || '', payment: s.payment || '',
+    expected_attendance: s.expected_attendance || null,
+    payment_method: s.payment_method || (s.is_guso ? 'guso' : null), payment_mode: s.payment_mode || null,
     artist_categories: s.artist_categories || [], num_bands_needed: s.num_bands_needed || 1,
     application_type: s.application_type || 'bands', formation_type: s.formation_type || null,
     max_musicians: s.max_musicians || null,
     has_catering: s.has_catering || false, catering_drinks: s.catering_drinks || 0,
-    catering_respect: s.catering_respect || false, catering_tbd: s.catering_tbd || false,
+    catering_respect: s.catering_respect || s.has_meals || false, catering_tbd: s.catering_tbd || false,
     catering_drinks_tbd: s.catering_drinks_tbd || false,
     has_accommodation: s.has_accommodation || false, accommodation_capacity: s.accommodation_capacity || 0,
     accommodation_tbd: s.accommodation_tbd || false, is_guso: s.is_guso || false,
@@ -1832,7 +1834,7 @@ export default function VenueDashboard() {
           num_bands_needed: planningSlot.num_bands_needed || 1,
           has_catering: planningSlot.has_catering || false,
           catering_drinks: planningSlot.catering_drinks || 0,
-          catering_respect: planningSlot.catering_respect || false,
+          catering_respect: planningSlot.catering_respect || planningSlot.has_meals || false,
           catering_drinks_tbd: planningSlot.catering_drinks_tbd || false,
           catering_tbd: planningSlot.catering_tbd || false,
           has_accommodation: planningSlot.has_accommodation || false,
@@ -1871,6 +1873,10 @@ export default function VenueDashboard() {
       toast.error("Choisissez la date du créneau");
       return;
     }
+    if (['facture', 'guso'].includes(planningForm.payment_method) && !planningForm.payment_mode) {
+      toast.error("Le mode de paiement est obligatoire avec Facture ou GUSO.");
+      return;
+    }
     
     setCreatingSlot(true);
     try {
@@ -1885,11 +1891,14 @@ export default function VenueDashboard() {
           music_styles: planningForm.music_styles || [],
           artist_categories: planningForm.artist_categories || [],
           expected_band_style: planningForm.expectedBandStyle,
-          expected_attendance: parseInt(planningForm.expectedAttendance) || 0,
-          payment: planningForm.payment,
+          expected_attendance: planningForm.expected_attendance ? String(planningForm.expected_attendance) : null,
+          payment: planningForm.payment_method === 'promotion' ? null : (planningForm.payment || null),
+          payment_method: planningForm.payment_method || null,
+          payment_mode: ['facture', 'guso'].includes(planningForm.payment_method) ? planningForm.payment_mode : null,
+          has_meals: !!planningForm.catering_respect,
           num_bands_needed: planningForm.num_bands_needed || 1,
           application_type: planningForm.application_type || 'bands',
-          is_guso: planningForm.is_guso || false,
+          is_guso: planningForm.payment_method === 'guso' || (!planningForm.payment_method && !!planningForm.is_guso),
           accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
           plateau_only: planningForm.plateau_only || false,
           plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,
@@ -1996,6 +2005,10 @@ export default function VenueDashboard() {
 
   const handleUpdatePlanningSlot = async () => {
     if (!editingPlanningSlotId) return;
+    if (['facture', 'guso'].includes(planningForm.payment_method) && !planningForm.payment_mode) {
+      toast.error("Le mode de paiement est obligatoire avec Facture ou GUSO.");
+      return;
+    }
     
     try {
       await axios.put(
@@ -2008,8 +2021,11 @@ export default function VenueDashboard() {
           music_styles: planningForm.music_styles || [],
           artist_categories: planningForm.artist_categories || [],
           expected_band_style: planningForm.expectedBandStyle,
-          expected_attendance: parseInt(planningForm.expectedAttendance) || 0,
-          payment: planningForm.payment,
+          expected_attendance: planningForm.expected_attendance ? String(planningForm.expected_attendance) : null,
+          payment: planningForm.payment_method === 'promotion' ? null : (planningForm.payment || null),
+          payment_method: planningForm.payment_method || null,
+          payment_mode: ['facture', 'guso'].includes(planningForm.payment_method) ? planningForm.payment_mode : null,
+          has_meals: !!planningForm.catering_respect,
           num_bands_needed: planningForm.num_bands_needed || 1,
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
@@ -2019,7 +2035,7 @@ export default function VenueDashboard() {
           has_accommodation: planningForm.has_accommodation || false,
           accommodation_capacity: planningForm.accommodation_capacity || 0,
           accommodation_tbd: planningForm.accommodation_tbd || false,
-          is_guso: planningForm.is_guso || false,
+          is_guso: planningForm.payment_method === 'guso' || (!planningForm.payment_method && !!planningForm.is_guso),
           accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
           plateau_only: planningForm.plateau_only || false,
           plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,

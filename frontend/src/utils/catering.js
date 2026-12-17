@@ -7,3 +7,11 @@ export const cateringLabel = (s) => {
   if (s.catering_tbd) parts.push("À définir avec l'artiste");
   return `🍽️ ${parts.length ? parts.join(" · ") : "Restauration proposée"}`;
 };
+
+export const attendanceLabel = (s) => {
+  const v = s?.expected_attendance;
+  if (v === null || v === undefined || v === "" || v === "0" || v === 0) return "";
+  return /^\d+$/.test(String(v)) ? `👥 ${v} personnes` : `👥 ${v}`;
+};
+
+export const paymentLabel = (s) => (s?.payment_method === "promotion" ? "🎁 Promotion" : s?.payment || "");

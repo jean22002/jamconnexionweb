@@ -161,6 +161,10 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     data_dict["artist_categories"] = normalize_artist_categories(data_dict.get("artist_categories"))
     if data_dict.get("plateau_only"):
         data_dict["accepts_plateaus"] = True
+    if data_dict.get("payment_method"):
+        _normalize_payment(data_dict)
+    if data_dict.get("payment_method") in ("facture", "guso") and not data_dict.get("payment_mode"):
+        raise HTTPException(status_code=400, detail={"code": "PAYMENT_MODE_REQUIRED", "message": "Le mode de paiement est obligatoire avec Facture ou GUSO."})
     slot_doc = {
         "id": slot_id,
         "venue_id": venue["id"],
@@ -574,6 +578,9 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
         "venue_name": venue["name"]
     }
     update_data["artist_categories"] = normalize_artist_categories(update_data.get("artist_categories"))
+    _normalize_payment(update_data)
+    if update_data.get("plateau_only"):
+        update_data["accepts_plateaus"] = True
     
     await db.planning_slots.update_one(
         {"id": slot_id, "venue_id": venue["id"]},
@@ -624,7 +631,31 @@ _PLANNING_PATCH_WHITELIST = {
     "accepts_plateaus",
     # Build 297 — plateau uniquement
     "plateau_only", "plateau_bands_count", "plateau_style",
+    # Build 300 — rémunération alignée app
+    "payment_method", "payment_mode",
 }
+
+
+def _normalize_payment(d: dict) -> None:
+    """Build 300 — facture|guso|promotion ; mode especes|cheque|virement."""
+    from models.event import VALID_PAYMENT_METHODS, VALID_PAYMENT_MODES
+    if "payment_method" in d:
+        m = d.get("payment_method") or None
+        if m is not None and m not in VALID_PAYMENT_METHODS:
+            raise HTTPException(status_code=400, detail={"code": "INVALID_PAYMENT_METHOD", "message": "Type de revenu invalide"})
+        d["payment_method"] = m
+        if m == "promotion":
+            d["payment"] = None
+            d["payment_mode"] = None
+        if m == "guso":
+            d["is_guso"] = True
+        elif "is_guso" not in d or m in ("facture", "promotion"):
+            d["is_guso"] = False
+    if "payment_mode" in d:
+        mode = d.get("payment_mode") or None
+        if mode is not None and mode not in VALID_PAYMENT_MODES:
+            raise HTTPException(status_code=400, detail={"code": "INVALID_PAYMENT_MODE", "message": "Mode de paiement invalide"})
+        d["payment_mode"] = mode
 
 
 @router.patch("/planning/{slot_id}", response_model=PlanningSlotResponse)
@@ -651,6 +682,7 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         raise HTTPException(status_code=400, detail="No updatable field provided")
     if updates.get("plateau_only"):
         updates["accepts_plateaus"] = True
+    _normalize_payment(updates)
     # Build 285 — mêmes types que le modèle (le site envoie un nombre pour l'affluence)
     for k in ("expected_attendance", "payment"):
         if k in updates and updates[k] is not None and not isinstance(updates[k], str):

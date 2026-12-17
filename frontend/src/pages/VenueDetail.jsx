@@ -1,4 +1,4 @@
-import { cateringLabel } from "../utils/catering";
+import { cateringLabel, attendanceLabel, paymentLabel } from "../utils/catering";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -1374,11 +1374,11 @@ export default function VenueDetail() {
                               {selectedSlotForPreview.expected_band_style && (
                                 <p className="text-muted-foreground">🎸 Style recherché: {selectedSlotForPreview.expected_band_style}</p>
                               )}
-                              {selectedSlotForPreview.expected_attendance > 0 && (
-                                <p className="text-muted-foreground">👥 Affluence attendue: ~{selectedSlotForPreview.expected_attendance} personnes</p>
+                              {attendanceLabel(selectedSlotForPreview) && (
+                                <p className="text-muted-foreground">{attendanceLabel(selectedSlotForPreview)}</p>
                               )}
-                              {selectedSlotForPreview.payment && (
-                                <p className="text-green-400 font-semibold">💰 {selectedSlotForPreview.payment}</p>
+                              {paymentLabel(selectedSlotForPreview) && (
+                                <p className="text-green-400 font-semibold">💰 {paymentLabel(selectedSlotForPreview)}</p>
                               )}
                               {selectedSlotForPreview.has_catering && (
                                 <p className="text-muted-foreground">{cateringLabel(selectedSlotForPreview)}</p>
@@ -1469,11 +1469,11 @@ export default function VenueDetail() {
                               {slot.expected_band_style && (
                                 <p className="text-muted-foreground">🎸 Style recherché: {slot.expected_band_style}</p>
                               )}
-                              {slot.expected_attendance > 0 && (
-                                <p className="text-muted-foreground">👥 Affluence: ~{slot.expected_attendance} personnes</p>
+                              {attendanceLabel(slot) && (
+                                <p className="text-muted-foreground">{attendanceLabel(slot)}</p>
                               )}
-                              {slot.payment && (
-                                <p className="text-green-400">💰 {slot.payment}</p>
+                              {paymentLabel(slot) && (
+                                <p className="text-green-400">💰 {paymentLabel(slot)}</p>
                               )}
                               {slot.has_catering && (
                                 <p className="text-muted-foreground" data-testid={`slot-catering-${slot.id}`}>{cateringLabel(slot)}</p>

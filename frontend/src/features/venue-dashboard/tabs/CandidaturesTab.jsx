@@ -19,14 +19,16 @@ export default function CandidaturesTab({
   // Build 220 — Switch "Afficher uniquement les créneaux avec plateaux"
   const [onlyPlateau, setOnlyPlateau] = useState(false);
 
+  // Build 301 — créneaux ouverts aux plateaux / plateau uniquement / ayant reçu un plateau
+  const isPlateauSlot = (s) => s.plateau_only || s.accepts_plateaus || (s.plateau_count ?? 0) > 0;
   const visibleSlots = useMemo(() => {
     if (!onlyPlateau) return planningSlots;
-    return (planningSlots || []).filter((s) => (s.plateau_count ?? 0) > 0);
-  }, [planningSlots, onlyPlateau]);
+    return (planningSlots || []).filter(isPlateauSlot);
+  }, [planningSlots, onlyPlateau]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalPlateauSlots = useMemo(
-    () => (planningSlots || []).filter((s) => (s.plateau_count ?? 0) > 0).length,
-    [planningSlots]
+    () => (planningSlots || []).filter(isPlateauSlot).length,
+    [planningSlots] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -56,7 +58,7 @@ export default function CandidaturesTab({
             <CalendarIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
             {onlyPlateau ? (
               <>
-                <p>Aucun créneau n'a reçu de candidature plateau pour le moment</p>
+                <p>Aucun créneau ouvert aux plateaux pour le moment</p>
                 <p className="text-sm mt-2">Décoche le filtre pour voir tous les créneaux ouverts</p>
               </>
             ) : (

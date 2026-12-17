@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PasswordInput } from "../components/ui/password-input";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { CheckCircle, Loader2 } from "lucide-react";
@@ -59,13 +60,13 @@ export default function ResetPassword() {
         <form onSubmit={submit} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="new-password">Nouveau mot de passe</Label>
-            <Input id="new-password" type="password" required placeholder="••••••••" value={password}
+            <PasswordInput id="new-password" required placeholder="••••••••" value={password}
               onChange={(e) => setPassword(e.target.value)} className="h-12 bg-black/20 border-white/10"
               data-testid="reset-password-input" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm-new-password">Confirmer le mot de passe</Label>
-            <Input id="confirm-new-password" type="password" required placeholder="••••••••" value={confirm}
+            <PasswordInput id="confirm-new-password" required placeholder="••••••••" value={confirm}
               onChange={(e) => setConfirm(e.target.value)} className="h-12 bg-black/20 border-white/10"
               data-testid="reset-password-confirm-input" />
           </div>

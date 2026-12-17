@@ -1,4 +1,5 @@
 import { Label } from "../../../components/ui/label";
+import { PasswordInput } from "../../../components/ui/password-input";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { toast } from "sonner";
@@ -12,8 +13,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
         <div className="space-y-3">
           <div className="space-y-2">
             <Label>Ancien mot de passe</Label>
-            <Input
-              type="password"
+            <PasswordInput
               value={passwordForm.old_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
               className="bg-black/20 border-white/10"
@@ -21,8 +21,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
           </div>
           <div className="space-y-2">
             <Label>Nouveau mot de passe</Label>
-            <Input
-              type="password"
+            <PasswordInput
               value={passwordForm.new_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
               className="bg-black/20 border-white/10"
@@ -30,8 +29,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
           </div>
           <div className="space-y-2">
             <Label>Confirmer le mot de passe</Label>
-            <Input
-              type="password"
+            <PasswordInput
               value={passwordForm.confirm_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
               className="bg-black/20 border-white/10"

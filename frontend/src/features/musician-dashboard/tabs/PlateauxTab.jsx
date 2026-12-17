@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Badge } from "../../../components/ui/badge";
 import { Card } from "../../../components/ui/card";
-import { Users, Plus, Trash2, UserPlus, Eye, Loader2, Pencil, Search } from "lucide-react";
+import { Users, Plus, Trash2, UserPlus, Eye, Loader2, Pencil, Search, UserMinus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PlateauCandidatureBrowser from "./PlateauCandidatureBrowser";
+import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -221,6 +222,119 @@ function PlateauActivitySection({ plateauId, enabled }) {
   );
 }
 
+// Build 295 — annuaire des projets (solo + groupes) partagé création / invitation
+function useProjectDirectory(currentUserId, search, enabled = true) {
+  const [musicians, setMusicians] = useState([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    (async () => {
+      setLoading(true);
+      try {
+        // Backend plafonne limit à 100 → pagination (max 5 pages)
+        const list = [];
+        for (let page = 1; page <= 5; page++) {
+          const r = await axios.get(`${API}/musicians`, { headers: authHeader(), params: { limit: 100, page } });
+          const chunk = Array.isArray(r.data) ? r.data : [];
+          list.push(...chunk);
+          if (chunk.length < 100) break;
+        }
+        // Exclut l'utilisateur courant (il est déjà admin)
+        setMusicians(list.filter((m) => m.user_id !== currentUserId));
+      } catch {
+        setMusicians([]);
+      }
+      setLoading(false);
+    })();
+  }, [currentUserId, enabled]);
+
+  const availableProjects = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const projects = [];
+    musicians.forEach((m) => {
+      const pseudo = m.pseudo || m.stage_name || "Musicien";
+      // Projet solo
+      projects.push({
+        musician_id: m.id,
+        project_kind: "solo",
+        band_id: null,
+        label: pseudo,
+        sub: `${(m.music_styles || []).slice(0, 2).join(", ") || "Solo"} · ${m.city || ""}`,
+      });
+      // Groupes/projets inline
+      (m.bands || []).forEach((b) => {
+        const bid = b.id || b.band_id;
+        if (!bid) return;
+        projects.push({
+          musician_id: m.id,
+          project_kind: "band",
+          band_id: bid,
+          label: b.name || "Groupe",
+          sub: `${(b.music_styles || []).slice(0, 2).join(", ") || "Groupe"} · ${m.city || ""}`,
+        });
+      });
+    });
+    if (!q) return projects.slice(0, 50);
+    return projects
+      .filter((p) => p.label.toLowerCase().includes(q) || (p.sub || "").toLowerCase().includes(q))
+      .slice(0, 50);
+  }, [musicians, search]);
+
+  return { loading, availableProjects };
+}
+
+function InviteMembersSection({ plateau, onChanged }) {
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(null);
+  const { loading, availableProjects } = useProjectDirectory(plateau.admin_user_id, search);
+  const taken = new Set((plateau.members || []).map((m) => `${m.musician_id}-${m.band_id || "solo"}`));
+  const used = (plateau.members || []).filter((m) => m.status !== "rejected").length;
+  const free = (plateau.max_members || 4) - used;
+  const candidates = availableProjects.filter((p) => !taken.has(`${p.musician_id}-${p.band_id || "solo"}`)).slice(0, 30);
+  const invite = async (p) => {
+    const key = `${p.musician_id}-${p.band_id || "solo"}`;
+    setBusy(key);
+    try {
+      const r = await axios.post(`${API}/plateaus/${plateau.id}/invite`, { members: [{ musician_id: p.musician_id, project_kind: p.project_kind, band_id: p.band_id }] }, { headers: authHeader() });
+      toast.success(`Invitation envoyée à ${p.label} 📨`);
+      onChanged(r.data);
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur");
+    }
+    setBusy(null);
+  };
+  if (free <= 0) {
+    return <p className="text-xs text-muted-foreground mt-3" data-testid="plateau-invite-full">Plateau complet : augmentez le nombre max de projets (Modifier) ou retirez un membre pour inviter.</p>;
+  }
+  return (
+    <div className="space-y-2 mt-4" data-testid="plateau-invite-section">
+      <h4 className="font-semibold text-sm">Inviter un projet ({free} place{free > 1 ? "s" : ""} libre{free > 1 ? "s" : ""})</h4>
+      <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un musicien, groupe, ville, style…" data-testid="plateau-invite-search" />
+      <div className="max-h-56 overflow-y-auto border rounded-lg">
+        {loading ? (
+          <div className="p-4 text-center text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Chargement…</div>
+        ) : candidates.length === 0 ? (
+          <div className="p-4 text-center text-sm text-muted-foreground" data-testid="plateau-invite-empty">Aucun projet trouvé</div>
+        ) : candidates.map((p) => {
+          const key = `${p.musician_id}-${p.band_id || "solo"}`;
+          return (
+            <div key={key} className="flex items-center justify-between gap-2 p-2.5 border-b last:border-b-0">
+              <div className="min-w-0">
+                <p className="text-sm font-medium truncate">{p.label} <span className="text-xs text-muted-foreground">· {p.project_kind === "solo" ? "Solo" : "Groupe"}</span></p>
+                <p className="text-xs text-muted-foreground truncate">{p.sub}</p>
+              </div>
+              <Button size="sm" variant="outline" disabled={busy === key} onClick={() => invite(p)} data-testid={`plateau-invite-${key}`}>
+                <UserPlus className="w-3.5 h-3.5 mr-1" /> Inviter
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // Build 294 — l'admin modifie son plateau depuis la carte
 function PlateauEditForm({ plateau, onSaved, onCancel }) {
   const accepted = (plateau.members || []).filter((m) => m.status === "accepted").length;
@@ -286,6 +400,18 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
     onDeleted && onDeleted();
   };
   const isAdmin = plateau.admin_user_id === currentUserId;
+  const removeMember = async (m) => {
+    if (!window.confirm(`Retirer ${m.project_name} du plateau ? Il sera prévenu par notification.`)) return;
+    try {
+      const r = await axios.delete(`${API}/plateaus/${plateau.id}/members/${m.musician_id}`, { headers: authHeader(), params: m.band_id ? { band_id: m.band_id } : {} });
+      toast.success(`${m.project_name} a été retiré du plateau`);
+      setFresh(r.data);
+      onDeleted && onDeleted();
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur");
+    }
+  };
   const canApply = isAdmin && plateau.status === "active";
 
   const handleDelete = async () => {
@@ -349,17 +475,34 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
                   </p>
                 )}
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                data-testid={`plateau-view-profile-${m.musician_id}`}
-                onClick={() => navigate(`/musician/${m.musician_id}`)}
-              >
-                <Eye className="w-4 h-4 mr-1" /> Voir profil
-              </Button>
+              <div className="flex gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid={`plateau-view-profile-${m.musician_id}`}
+                  onClick={() => navigate(`/musician/${m.musician_id}`)}
+                >
+                  <Eye className="w-4 h-4 mr-1" /> Voir profil
+                </Button>
+                {isAdmin && m.user_id !== currentUserId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-red-500/40 text-red-400 hover:bg-red-500/10"
+                    data-testid={`plateau-remove-member-${m.musician_id}-${m.band_id || "solo"}`}
+                    onClick={() => removeMember(m)}
+                  >
+                    <UserMinus className="w-4 h-4 mr-1" /> {m.status === "pending" ? "Annuler" : "Retirer"}
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>
+
+        {isAdmin && !editing && (
+          <InviteMembersSection plateau={plateau} onChanged={(p) => { setFresh(p); onDeleted && onDeleted(); }} />
+        )}
 
         {isAdmin && plateau.status !== "active" && (
           <JoinRequestsSection plateauId={plateau.id} onChanged={refreshPlateau} />
@@ -400,9 +543,7 @@ function CreatePlateauForm({ profile, onCreated }) {
   const [description, setDescription] = useState("");
   const [maxMembers, setMaxMembers] = useState(4);
   const [search, setSearch] = useState("");
-  const [musicians, setMusicians] = useState([]);
   const [selected, setSelected] = useState([]); // [{ musician_id, band_id?, project_kind, label }]
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [adminProject, setAdminProject] = useState("solo"); // Build 229 — "solo" ou band_id
 
@@ -411,58 +552,7 @@ function CreatePlateauForm({ profile, onCreated }) {
     [profile]
   );
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        // Backend plafonne limit à 100 → pagination (max 5 pages)
-        const list = [];
-        for (let page = 1; page <= 5; page++) {
-          const r = await axios.get(`${API}/musicians`, { headers: authHeader(), params: { limit: 100, page } });
-          const chunk = Array.isArray(r.data) ? r.data : [];
-          list.push(...chunk);
-          if (chunk.length < 100) break;
-        }
-        // Exclut l'utilisateur courant (il est déjà admin)
-        setMusicians(list.filter((m) => m.user_id !== profile?.user_id));
-      } catch {
-        setMusicians([]);
-      }
-      setLoading(false);
-    })();
-  }, [profile?.user_id]);
-
-  const availableProjects = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const projects = [];
-    musicians.forEach((m) => {
-      const pseudo = m.pseudo || m.stage_name || "Musicien";
-      // Projet solo
-      projects.push({
-        musician_id: m.id,
-        project_kind: "solo",
-        band_id: null,
-        label: pseudo,
-        sub: `${(m.music_styles || []).slice(0, 2).join(", ") || "Solo"} · ${m.city || ""}`,
-      });
-      // Groupes/projets inline
-      (m.bands || []).forEach((b) => {
-        const bid = b.id || b.band_id;
-        if (!bid) return;
-        projects.push({
-          musician_id: m.id,
-          project_kind: "band",
-          band_id: bid,
-          label: b.name || "Groupe",
-          sub: `${(b.music_styles || []).slice(0, 2).join(", ") || "Groupe"} · ${m.city || ""}`,
-        });
-      });
-    });
-    if (!q) return projects.slice(0, 50);
-    return projects
-      .filter((p) => p.label.toLowerCase().includes(q) || (p.sub || "").toLowerCase().includes(q))
-      .slice(0, 50);
-  }, [musicians, search]);
+  const { loading, availableProjects } = useProjectDirectory(profile?.user_id, search);
 
   const toggleSelect = (p) => {
     const key = `${p.musician_id}-${p.band_id || "solo"}`;
@@ -718,12 +808,13 @@ function JoinPlateauBrowser({ profile }) {
           onChange={(e) => setFilters((f) => ({ ...f, department: e.target.value }))}
           data-testid="plateau-filter-department"
         />
-        <Input
-          placeholder="Style musical"
-          value={filters.music_style}
-          onChange={(e) => setFilters((f) => ({ ...f, music_style: e.target.value }))}
-          data-testid="plateau-filter-style"
-        />
+        <Select value={filters.music_style || "all"} onValueChange={(v) => setFilters((f) => ({ ...f, music_style: v === "all" ? "" : v }))}>
+          <SelectTrigger data-testid="plateau-filter-style"><SelectValue placeholder="Tous les styles" /></SelectTrigger>
+          <SelectContent className="max-h-[300px]">
+            <SelectItem value="all">Tous les styles</SelectItem>
+            {MUSIC_STYLES_LIST.map((st) => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
       <Button onClick={fetchOpen} disabled={loading} className="rounded-full gap-2" data-testid="plateau-search-btn">
         <Search className="w-4 h-4" /> Rechercher

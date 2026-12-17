@@ -681,6 +681,33 @@ async def invite_members(plateau_id: str, payload: PlateauInviteInput, current_u
     return plateau
 
 
+@router.delete("/{plateau_id}/members/{musician_id}")
+async def remove_member(plateau_id: str, musician_id: str, band_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    """Build 295 — l'admin retire un membre (ou annule une invitation)."""
+    plateau = await _get_plateau_or_404(plateau_id)
+    _require_admin(plateau, current_user["id"])
+    members = plateau.get("members", [])
+    target = next((m for m in members if m.get("musician_id") == musician_id and (m.get("band_id") or None) == (band_id or None)), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Membre introuvable dans ce plateau")
+    if target.get("user_id") == current_user["id"]:
+        raise HTTPException(status_code=400, detail="L'admin ne peut pas se retirer : supprimez le plateau")
+    members = [m for m in members if m is not target]
+    plateau["members"] = members
+    now = now_iso()
+    new_status = _recompute_status(plateau)
+    await db.plateaus.update_one({"id": plateau_id}, {"$set": {"members": members, "status": new_status, "updated_at": now}})
+    if target.get("user_id"):
+        await _notify(
+            user_id=target["user_id"],
+            notif_type="plateau_member_removed",
+            title="🎸 Retiré d'un plateau",
+            message=f'{target.get("project_name", "Votre projet")} a été retiré du plateau "{plateau["title"]}"',
+            data={"plateau_id": plateau_id},
+        )
+    return await db.plateaus.find_one({"id": plateau_id}, {"_id": 0})
+
+
 @router.post("/{plateau_id}/respond")
 async def respond_invitation(plateau_id: str, payload: PlateauRespondInput, current_user: dict = Depends(get_current_user)):
     """Un membre invité accepte ou refuse."""

@@ -4,6 +4,9 @@ import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { toast } from "sonner";
 import AdConsentPreferences from "../../../components/AdConsentPreferences";
+import OnlineStatusSelector from "../../../components/OnlineStatusSelector";
+import BackgroundSyncSettings from "../../../components/BackgroundSyncSettings";
+import { AccountManagement } from "../../../components/AccountManagement";
 
 export default function SettingsTab({ passwordForm, setPasswordForm, handleChangePassword }) {
   return (
@@ -37,6 +40,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
           </div>
           <Button
             onClick={handleChangePassword}
+            data-testid="change-password-btn"
             className="w-full bg-orange-500 hover:bg-orange-600 rounded-full"
           >
             Changer le mot de passe
@@ -44,8 +48,11 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
         </div>
       </div>
 
+      <OnlineStatusSelector />
+      <BackgroundSyncSettings />
       {/* Build 95.3 — Préférences publicitaires RGPD */}
       <AdConsentPreferences />
+      <AccountManagement />
     </div>
   );
 }

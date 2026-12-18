@@ -133,18 +133,17 @@ export default function InfoTab({
         </div>
       )}
       
-      <div className="space-y-2">
-        <Label>Ville</Label>
+      <div className="space-y-2" data-testid="musician-city-field">
         <CityAutocomplete
           value={profileForm.city}
-          onSelect={(city, postalCode, department, departmentName, region, latitude, longitude) => {
+          onSelect={(c) => {
             setProfileForm({
               ...profileForm,
-              city,
-              postal_code: postalCode,
-              department,
-              department_name: departmentName,
-              region
+              city: c.city,
+              postal_code: c.postalCode,
+              department: c.department,
+              department_name: c.departmentName,
+              region: c.region
             });
           }}
           placeholder="Recherchez votre ville..."

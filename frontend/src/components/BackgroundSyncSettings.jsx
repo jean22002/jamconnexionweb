@@ -27,9 +27,13 @@ export default function BackgroundSyncSettings() {
         return;
       }
 
-      const registration = await navigator.serviceWorker.ready;
+      // Sans service worker actif, `ready` ne se résout jamais : on abandonne après 3 s
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
       
-      if ('periodicSync' in registration) {
+      if (registration && 'periodicSync' in registration) {
         setIsSupported(true);
         
         // Vérifier si déjà enregistré

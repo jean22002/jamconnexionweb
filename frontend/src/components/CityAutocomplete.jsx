@@ -34,6 +34,7 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [loading, setLoading] = useState(false);
   const wrapperRef = useRef(null);
+  const typed = useRef(false); // recherche seulement quand l'utilisateur tape
 
   // Synchroniser query avec value quand value change de l'extérieur
   useEffect(() => {
@@ -77,7 +78,7 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
   // Debounce pour éviter trop de requêtes
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (query) {
+      if (query && typed.current) {
         searchCities(query);
       } else {
         setSuggestions([]);
@@ -99,7 +100,9 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
       longitude: city.centre?.coordinates?.[0] || 0
     };
     
+    typed.current = false;
     setQuery(city.nom);
+    setSuggestions([]);
     setShowSuggestions(false);
     onSelect(cityData);
   };
@@ -110,7 +113,7 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
       <div className="relative">
         <Input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { typed.current = true; setQuery(e.target.value); }}
           onFocus={() => query && suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={placeholder}
           className="bg-black/20 border-white/10"

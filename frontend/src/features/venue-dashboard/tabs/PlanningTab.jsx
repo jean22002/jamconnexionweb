@@ -1,5 +1,5 @@
 import { PlateauModeField } from "./PlateauModeField";
-import { kindOf, toggleCategory, SpecialKindInfo, SpectacleGenresField } from "./SpecialKindFields";
+import { kindOf, toggleCategory, SpecialKindInfo, SpectacleGenresField, DJ_STYLES } from "./SpecialKindFields";
 import { RemunerationFields, AttendanceField } from "./RemunerationFields";
 import { useState } from "react";
 import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
@@ -28,9 +28,9 @@ const LEGACY_STYLES = [
 ];
 
 // Build 286 — liste complète + styles déjà présents sur le créneau + style libre
-const stylesFor = (selected) => {
+const stylesFor = (selected, isDj = false) => {
   const seen = new Set();
-  return [...MUSIC_STYLES_LIST, ...LEGACY_STYLES, ...(selected || [])].filter((s) => {
+  return [...(isDj ? DJ_STYLES : [...MUSIC_STYLES_LIST, ...LEGACY_STYLES]), ...(selected || [])].filter((s) => {
     const k = s.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
@@ -131,7 +131,7 @@ export default function PlanningTab({
             {!["karaoke", "spectacle"].includes(kindOf(planningForm.artist_categories)) && <div className="space-y-2">
               <Label>{kindOf(planningForm.artist_categories) === "dj" ? "Style du DJ (house, années 80, généraliste…)" : "Styles musicaux recherchés"}</Label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-black/20 rounded-lg border border-white/10 max-h-48 overflow-y-auto">
-                {stylesFor(planningForm.music_styles).map((style) => (
+                {stylesFor(planningForm.music_styles, kindOf(planningForm.artist_categories) === "dj").map((style) => (
                   <div key={style} className="flex items-center space-x-2">
                     <Checkbox
                       id={`style-${style}`}

@@ -547,9 +547,10 @@ async def backfill_artist_categories() -> int:
 async def get_artist_categories():
     """Build 242 — liste de référence partagée Web / mobile."""
     from utils.artist_categories import ARTIST_CATEGORIES, ARTIST_TYPES
-    from utils.artist_categories import SPECTACLE_GENRES, SPECIAL_KINDS
+    from utils.artist_categories import SPECTACLE_GENRES, SPECIAL_KINDS, DJ_STYLES
     return {"categories": ARTIST_CATEGORIES, "artist_types": ARTIST_TYPES,
-            "spectacle_genres": SPECTACLE_GENRES, "special_categories": list(SPECIAL_KINDS)}
+            "spectacle_genres": SPECTACLE_GENRES, "special_categories": list(SPECIAL_KINDS),
+            "dj_styles": DJ_STYLES}
 
 
 async def backfill_accepts_plateaus() -> int:

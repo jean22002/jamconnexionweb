@@ -1,4 +1,4 @@
-import { SPECTACLE_GENRES } from "../../venue-dashboard/tabs/SpecialKindFields";
+import { SPECTACLE_GENRES, DJ_STYLES } from "../../venue-dashboard/tabs/SpecialKindFields";
 import { attendanceLabel, paymentLabel } from "../../../utils/catering";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -184,6 +184,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
     ...f, [k]: v,
     ...(k === "region" ? { department: ALL } : {}),
     ...(k === "artist_category" && v !== "Artiste spectacle" ? { spectacle_genre: ALL } : {}),
+    ...(k === "artist_category" && (v === "DJ") !== (f.artist_category === "DJ") ? { style: ALL } : {}),
   }));
   const depts = DEPARTEMENTS_FRANCE.filter((d) => filters.region === ALL || d.region === filters.region);
 
@@ -196,7 +197,14 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           <FilterSelect label="Pays" value={filters.country} onChange={set("country")} options={[{ value: "France", label: "France" }]} testId="find-stage-country" placeholder="Tous les pays" />
           <FilterSelect label="Région" value={filters.region} onChange={set("region")} options={REGIONS_FRANCE.map((r) => ({ value: r, label: r }))} testId="find-stage-region" placeholder="Toutes les régions" />
           <FilterSelect label="Département" value={filters.department} onChange={set("department")} options={depts.map((d) => ({ value: d.code, label: `${d.code} - ${d.nom}` }))} testId="find-stage-department" placeholder="Tous les départements" />
-          <FilterSelect label="Style musical" value={filters.style} onChange={set("style")} options={MUSIC_STYLES_LIST.map((s) => ({ value: s, label: s }))} testId="find-stage-style" placeholder="Tous les styles" />
+          <FilterSelect
+            label={filters.artist_category === "DJ" ? "Style du DJ" : "Style musical"}
+            value={filters.style}
+            onChange={set("style")}
+            options={(filters.artist_category === "DJ" ? DJ_STYLES : MUSIC_STYLES_LIST).map((s) => ({ value: s, label: s }))}
+            testId="find-stage-style"
+            placeholder="Tous les styles"
+          />
           <FilterSelect label="Type d'artiste" value={filters.artist_category} onChange={set("artist_category")} options={categories.map((c) => ({ value: c, label: c }))} testId="find-stage-category" placeholder="Tous les types" />
           {filters.artist_category === "Artiste spectacle" && (
             <FilterSelect label="Genre de spectacle" value={filters.spectacle_genre} onChange={set("spectacle_genre")} options={SPECTACLE_GENRES.map((g) => ({ value: g, label: g }))} testId="find-stage-spectacle-genre" placeholder="Tous les genres" />

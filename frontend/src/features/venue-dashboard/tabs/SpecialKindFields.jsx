@@ -2,6 +2,8 @@ import { Label } from "../../../components/ui/label";
 
 // Build 304 — DJ / karaoké / spectacle : un seul type par créneau (aligné sur le serveur)
 export const SPECIAL_KINDS = { "DJ": "dj", "Animateur karaoké": "karaoke", "Artiste spectacle": "spectacle" };
+export const DJ_STYLES = ["Généraliste", "House", "Techno", "Électro", "Années 80", "Années 90", "Années 2000",
+  "Disco / Funk", "Hip-hop / R&B", "Latino / Reggaeton", "Dance / Pop", "Drum & bass"];
 export const SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / impro", "Cirque / jonglerie / feu", "Danse / cabaret"];
 const EVENT_LABEL = { dj: "un concert", karaoke: "un événement Karaoké", spectacle: "un événement Spectacle" };
 
@@ -14,7 +16,7 @@ export const toggleCategory = (form, category, checked) => {
     return {
       ...form, artist_categories: [category], num_bands_needed: 1, application_type: "solo",
       accepts_plateaus: false, allow_plateau: false, plateau_only: false,
-      music_styles: category === "DJ" ? form.music_styles || [] : [],
+      music_styles: category === "DJ" ? (form.music_styles || []).filter((s) => DJ_STYLES.includes(s)) : [],
       spectacle_genres: category === "Artiste spectacle" ? form.spectacle_genres || [] : [],
     };
   }

@@ -52,6 +52,8 @@ def normalize_artist_categories(values: Optional[List[str]]) -> List[str]:
 
 # Build 304 — créneaux pour artistes non musiciens : un seul type par créneau
 SPECIAL_KINDS = {"DJ": "dj", "Animateur karaoké": "karaoke", "Artiste spectacle": "spectacle"}
+DJ_STYLES = ["Généraliste", "House", "Techno", "Électro", "Années 80", "Années 90", "Années 2000",
+             "Disco / Funk", "Hip-hop / R&B", "Latino / Reggaeton", "Dance / Pop", "Drum & bass"]
 SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / impro",
                     "Cirque / jonglerie / feu", "Danse / cabaret"]
 

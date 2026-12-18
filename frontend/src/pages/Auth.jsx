@@ -45,7 +45,7 @@ export default function Auth() {
       if (mode === "login") {
         const user = await login(formData.email, formData.password);
         toast.success("Connexion réussie!");
-        navigate(user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane");
+        navigate(user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane");
       } else {
         if (!role) {
           toast.error("Veuillez sélectionner un type de compte");

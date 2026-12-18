@@ -82,7 +82,7 @@ const ProtectedRoute = ({ children, allowedRole }) => {
   }
   
   if (allowedRole && user.role !== allowedRole) {
-    return <Navigate to={user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane"} replace />;
+    return <Navigate to={user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane"} replace />;
   }
   
   return children;
@@ -100,7 +100,7 @@ const PublicRoute = ({ children }) => {
   }
   
   if (user) {
-    return <Navigate to={user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane"} replace />;
+    return <Navigate to={user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane"} replace />;
   }
   
   return children;

@@ -2954,7 +2954,7 @@ export default function VenueDashboard() {
                    user?.subscription_status === "trial" ? "Période d'essai" : "Abonnez-vous"}
                 </h3>
                 <p className="text-muted-foreground text-sm">
-                  {isSubscriptionExpired ? "Réabonnez-vous pour continuer à utiliser toutes les fonctionnalités" : "9,99€/mois pour être visible"}
+                  {isSubscriptionExpired ? "Réabonnez-vous pour continuer à utiliser toutes les fonctionnalités" : "9,99€/mois TVA incluse pour être visible"}
                 </p>
               </div>
               <Button onClick={handleSubscribe} className="bg-primary hover:bg-primary/90 rounded-full px-6 gap-2" data-testid="subscribe-btn">

@@ -58,7 +58,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center"><Crown className="w-5 h-5 text-white" /></div>
           <div>
             <h2 className="font-heading font-semibold text-lg">Offre PRO</h2>
-            <p className="text-xs text-muted-foreground">{trialEligible ? `${c.trial} d'essai gratuit puis ` : ''}{c.price}{c.per}</p>
+            <p className="text-xs text-muted-foreground">{trialEligible ? `${c.trial} d'essai gratuit puis ` : ''}{c.price}{c.per} <span data-testid="pro-offer-vat-compact">· TVA incluse</span></p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -97,6 +97,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
               ? <p className="text-3xl font-bold" data-testid="pro-offer-trial">{c.trial} <span className="text-primary">GRATUITS</span></p>
               : <p className="text-sm text-muted-foreground mb-1" data-testid="pro-offer-no-trial">Tu as déjà profité de l'essai gratuit</p>}
             <p className="text-muted-foreground mb-5">{trialEligible ? 'puis' : ''} <span className="text-foreground font-semibold">{c.price}</span>{c.per} · {c.note}</p>
+            <p className="text-xs text-muted-foreground -mt-4 mb-5" data-testid="pro-offer-vat">TVA incluse</p>
             <Button onClick={startTrial} disabled={loading} data-testid="pro-offer-start"
               className="w-full bg-gradient-to-r from-primary to-cyan-500 hover:opacity-90 text-white font-semibold py-7 text-lg rounded-full transition-transform hover:scale-[1.02]">
               {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Crown className="w-5 h-5 mr-2" />}

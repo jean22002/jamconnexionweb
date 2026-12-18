@@ -239,6 +239,7 @@ export default function Tarifs() {
                     </p>
                   </div>
                 )}
+                <p className="text-xs text-muted-foreground mt-1" data-testid="musician-pro-vat">TVA incluse</p>
               </div>
             </div>
 
@@ -327,6 +328,7 @@ export default function Tarifs() {
                     </p>
                   </div>
                 )}
+                <p className="text-xs text-muted-foreground mt-1" data-testid="venue-vat">TVA incluse</p>
               </div>
             </div>
 

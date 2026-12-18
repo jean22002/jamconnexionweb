@@ -1,0 +1,327 @@
+{
+ "mode": "SUPPRESSION",
+ "at": "2026-12-18T22:57:15.126017+00:00",
+ "keep_users": 4,
+ "emails_introuvables": [],
+ "collections": {
+  "apple_line_items": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "conservée"
+  },
+  "apple_notifications": {
+   "total": 1,
+   "supprimer": 0,
+   "garder": 1,
+   "regle": "conservée"
+  },
+  "apple_reports": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "conservée"
+  },
+  "apple_runs": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "conservée"
+  },
+  "applications": {
+   "total": 148,
+   "supprimer": 148,
+   "garder": 0
+  },
+  "audit_logs": {
+   "total": 2994,
+   "supprimer": 0,
+   "garder": 2994,
+   "regle": "conservée"
+  },
+  "badges": {
+   "total": 13,
+   "supprimer": 0,
+   "garder": 13,
+   "regle": "conservée"
+  },
+  "band_events": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "band_invite_codes": {
+   "total": 62,
+   "supprimer": 62,
+   "garder": 0
+  },
+  "band_join_requests": {
+   "total": 51,
+   "supprimer": 51,
+   "garder": 0
+  },
+  "band_reminders_sent": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "bands": {
+   "total": 162,
+   "supprimer": 162,
+   "garder": 0
+  },
+  "blocked_users": {
+   "total": 1,
+   "supprimer": 1,
+   "garder": 0
+  },
+  "blog_articles": {
+   "total": 17,
+   "supprimer": 0,
+   "garder": 17,
+   "regle": "conservée"
+  },
+  "broadcast_notifications": {
+   "total": 26,
+   "supprimer": 26,
+   "garder": 0
+  },
+  "checkout_locks": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "conservée"
+  },
+  "concerts": {
+   "total": 150,
+   "supprimer": 150,
+   "garder": 0
+  },
+  "conversations": {
+   "total": 6,
+   "supprimer": 6,
+   "garder": 0
+  },
+  "cron_runs": {
+   "total": 28,
+   "supprimer": 0,
+   "garder": 28,
+   "regle": "conservée"
+  },
+  "event_participations": {
+   "total": 300,
+   "supprimer": 300,
+   "garder": 0
+  },
+  "external_store_tokens": {
+   "total": 5,
+   "supprimer": 5,
+   "garder": 0
+  },
+  "firebase_devices": {
+   "total": 17,
+   "supprimer": 13,
+   "garder": 4
+  },
+  "friends": {
+   "total": 70,
+   "supprimer": 70,
+   "garder": 0
+  },
+  "gear_ads": {
+   "total": 17,
+   "supprimer": 17,
+   "garder": 0
+  },
+  "jams": {
+   "total": 68,
+   "supprimer": 68,
+   "garder": 0
+  },
+  "karaoke": {
+   "total": 15,
+   "supprimer": 15,
+   "garder": 0
+  },
+  "karaokes": {
+   "total": 3,
+   "supprimer": 3,
+   "garder": 0
+  },
+  "melomanes": {
+   "total": 27,
+   "supprimer": 25,
+   "garder": 2
+  },
+  "messages": {
+   "total": 20,
+   "supprimer": 20,
+   "garder": 0
+  },
+  "moderation_settings": {
+   "total": 1,
+   "supprimer": 0,
+   "garder": 1,
+   "regle": "conservée"
+  },
+  "musician_accounting": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "musician_ads": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "musicians": {
+   "total": 98,
+   "supprimer": 96,
+   "garder": 2
+  },
+  "musicians_history": {
+   "total": 74,
+   "supprimer": 74,
+   "garder": 0
+  },
+  "notifications": {
+   "total": 1735,
+   "supprimer": 1735,
+   "garder": 0
+  },
+  "password_reset_tokens": {
+   "total": 4,
+   "supprimer": 2,
+   "garder": 2
+  },
+  "payment_transactions": {
+   "total": 19,
+   "supprimer": 0,
+   "garder": 19,
+   "regle": "conservée"
+  },
+  "planning_slots": {
+   "total": 125,
+   "supprimer": 125,
+   "garder": 0
+  },
+  "plateau_join_requests": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "plateaus": {
+   "total": 4,
+   "supprimer": 4,
+   "garder": 0
+  },
+  "push_devices": {
+   "total": 3,
+   "supprimer": 2,
+   "garder": 1
+  },
+  "push_subscriptions": {
+   "total": 14,
+   "supprimer": 14,
+   "garder": 0
+  },
+  "reports": {
+   "total": 5,
+   "supprimer": 5,
+   "garder": 0
+  },
+  "reviews": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "settings": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "conservée"
+  },
+  "spectacle": {
+   "total": 18,
+   "supprimer": 18,
+   "garder": 0
+  },
+  "spectacles": {
+   "total": 1,
+   "supprimer": 1,
+   "garder": 0
+  },
+  "stage_alert_sent": {
+   "total": 1,
+   "supprimer": 1,
+   "garder": 0
+  },
+  "stage_alerts": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "test_collection": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "test_venues": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  },
+  "trial_history": {
+   "total": 1,
+   "supprimer": 1,
+   "garder": 0
+  },
+  "user_badges": {
+   "total": 26,
+   "supprimer": 26,
+   "garder": 0
+  },
+  "users": {
+   "total": 335,
+   "supprimer": 331,
+   "garder": 4
+  },
+  "venue_subscriptions": {
+   "total": 75,
+   "supprimer": 75,
+   "garder": 0
+  },
+  "venues": {
+   "total": 58,
+   "supprimer": 58,
+   "garder": 0
+  },
+  "venues_test": {
+   "total": 0,
+   "supprimer": 0,
+   "garder": 0,
+   "regle": "non liée (à vérifier)"
+  }
+ },
+ "profils_conserves": [
+  [
+   "musicians.concerts/groupes vidés",
+   "82bb81b0-ae5b-4421-81a7-cc190705f953",
+   62
+  ],
+  [
+   "musicians.concerts/groupes vidés",
+   "fc5c0e8c-2684-45f6-bd4e-505eb63213b8",
+   2
+  ]
+ ]
+}

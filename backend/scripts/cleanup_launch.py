@@ -66,6 +66,9 @@ def plan(db, keep_emails):
     for c in ("notifications", "push_subscriptions", "push_devices", "firebase_devices", "password_reset_tokens",
               "trial_history", "external_store_tokens"):
         q[c] = {"user_id": {"$nin": K}}
+    # Validé le 18/12 : groupes, plateaux, annonces, notifications, badges obtenus et historiques supprimés en totalité
+    for c in ("bands", "band_invite_codes", "band_join_requests", "plateaus", "gear_ads", "notifications", "user_badges", "musicians_history"):
+        q[c] = {}
     return {"keep_users": keep_u, "found_emails": found, "musicians": mus, "venues": ven, "bands": bands, "events": events,
             "queries": q}
 
@@ -73,12 +76,11 @@ def plan(db, keep_emails):
 def embedded_cleanup(db, p, execute):
     """Sur les profils conservés : concerts, membres et compteurs liés aux comptes supprimés."""
     out = []
-    for m in db.musicians.find({"id": {"$in": list(p["musicians"])}}, {"_id": 0, "id": 1, "concerts": 1, "friends_count": 1}):
-        conc = m.get("concerts") or []
-        keep = [c for c in conc if not c.get("venue_id") or c.get("venue_id") in p["venues"]]
-        out.append(("musicians.concerts", m["id"], len(conc) - len(keep)))
-        if execute and len(keep) != len(conc):
-            db.musicians.update_one({"id": m["id"]}, {"$set": {"concerts": keep}})
+    for m in db.musicians.find({"id": {"$in": list(p["musicians"])}}, {"_id": 0, "id": 1, "concerts": 1, "upcoming_concerts": 1, "bands": 1, "band": 1}):
+        out.append(("musicians.concerts/groupes vidés", m["id"], len(m.get("concerts") or []) + len(m.get("bands") or []) + len(m.get("upcoming_concerts") or [])))
+        if execute:
+            db.musicians.update_one({"id": m["id"]}, {"$set": {"concerts": [], "upcoming_concerts": [], "bands": [], "band": None, "has_band": False}})
+    return out
     for b in db.bands.find({"id": {"$in": list(p["bands"])}}, {"_id": 0, "id": 1, "members": 1}):
         mem = b.get("members") or []
         keep = [x for x in mem if x.get("id") in p["musicians"]]

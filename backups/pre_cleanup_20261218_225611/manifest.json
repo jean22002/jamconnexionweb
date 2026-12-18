@@ -1,0 +1,230 @@
+{
+ "apple_notifications": {
+  "count": 1,
+  "sha256": "b9e4b72d9fd1df5a130f4bafa1922b3f8529f43106813d28bb945245f4e059ca"
+ },
+ "stage_alerts": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "band_reminders_sent": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "venue_subscriptions": {
+  "count": 75,
+  "sha256": "75a3044b77a04c228977fef56ba442f05f6ad8e1ab25aee0c451d75d658b1698"
+ },
+ "users": {
+  "count": 335,
+  "sha256": "e28e56ad2af012f617dd7bedf141e31c52b1c950c39f922528db2805890d095b"
+ },
+ "conversations": {
+  "count": 6,
+  "sha256": "593fad0754e8070e218eca58e9b9e52c1b7cebcbeb91d3376a1c7ffa55c58901"
+ },
+ "reports": {
+  "count": 5,
+  "sha256": "7cefdf808a3b79c6f56bf48580a75ece1c558e4c43c7bb4db47a7403da95094d"
+ },
+ "venues": {
+  "count": 58,
+  "sha256": "2d13400cb42a44049e57cca70eb587fd336b534fdc815980d4f8482fc595674b"
+ },
+ "band_invite_codes": {
+  "count": 62,
+  "sha256": "9fea3914f5ecfd3efb3ba5e452ed7aec09002b9f1cd192217a4f68fa72c39083"
+ },
+ "spectacles": {
+  "count": 1,
+  "sha256": "6f92ce595211c2766059b422a25ec292947187744c4e8e297986bc7429b7ffe4"
+ },
+ "settings": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "test_collection": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "blocked_users": {
+  "count": 1,
+  "sha256": "f789b6ab8b86673f15a5b34a28b8867014ae020004159baed0846b189213313f"
+ },
+ "moderation_settings": {
+  "count": 1,
+  "sha256": "173e5495c3819bf34542f21c7003fc7361807a99bd2c74d23ea523a5ef2f11d7"
+ },
+ "karaokes": {
+  "count": 3,
+  "sha256": "b304edfaca74bbccb504e77d2048643fbeb7ca9a74ec50cd27c57192dea9ddad"
+ },
+ "musician_accounting": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "gear_ads": {
+  "count": 17,
+  "sha256": "7b3d2ec5dff020eda212f0539ba4487e899aedc6fefa382dc5fda72d623fb9d4"
+ },
+ "concerts": {
+  "count": 150,
+  "sha256": "6079650ecb7ff4d7ebdafe469257d67f0225b829b357016e049fe00708110602"
+ },
+ "karaoke": {
+  "count": 15,
+  "sha256": "c02bbe3aa6e3d0b052e72dd96f885511c1cd2724f058be68a1b9d23321c425a3"
+ },
+ "push_subscriptions": {
+  "count": 14,
+  "sha256": "1c1ff070b1b5da75132596a8026c844ff86d2ab24164eec164a097ef00ad62aa"
+ },
+ "stage_alert_sent": {
+  "count": 1,
+  "sha256": "e19a9cfac708e0a690e99eca916f392f5bf5a404eff0e15a6529e6880baa1ba1"
+ },
+ "test_venues": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "badges": {
+  "count": 13,
+  "sha256": "d237e6c687710d2c870656d7984afe0b15c9cb8ca5275011ba33c78d25cd579c"
+ },
+ "friends": {
+  "count": 70,
+  "sha256": "76602cb8a404c085214ed94caf718f02ce9dca76c61e74721e994928a98ab9eb"
+ },
+ "plateau_join_requests": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "band_events": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "planning_slots": {
+  "count": 125,
+  "sha256": "ccc1c23588c47fb281e78bf193fdb511cd6108cb9fa8dc6b3beb57f62e5c0731"
+ },
+ "reviews": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "apple_line_items": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "event_participations": {
+  "count": 300,
+  "sha256": "d7de5d5ffe373ac9fdc6cbc3433dabdfa47d2f6fe1f40cb6d39f512ce5796918"
+ },
+ "blog_articles": {
+  "count": 17,
+  "sha256": "518a60cdee6e5563c72ef3176147ed5a90a67a3a8116252823441b242d90b3fe"
+ },
+ "jams": {
+  "count": 68,
+  "sha256": "2bcde6677769318a9559cc69dd8053242bb9b57fef4f7a684e57e8e22990ebc2"
+ },
+ "push_devices": {
+  "count": 3,
+  "sha256": "d8e7d76ccae33aa9f1f61f98a7d4ec548573800ce6296ad0a5cf4c7d1458109e"
+ },
+ "melomanes": {
+  "count": 27,
+  "sha256": "383b7642b55cde1db64d8992f01fc7bfd58676b86698fb3abb4c1e1e930c33b7"
+ },
+ "external_store_tokens": {
+  "count": 5,
+  "sha256": "4509721ae1dcc490d501efc343d430e8fc1db39298461fff84b7b2b9120467c5"
+ },
+ "checkout_locks": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "venues_test": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "applications": {
+  "count": 148,
+  "sha256": "0ef72b8236803f624d13ca1c7214d555707cae775cac9de87668234456bea608"
+ },
+ "musician_ads": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "bands": {
+  "count": 162,
+  "sha256": "ea7e061c8bbed1d0f37791db57c7018376e46e0d10692be32c7442e80fedace8"
+ },
+ "user_badges": {
+  "count": 26,
+  "sha256": "5226e1b86129e4ee7cdbf471cc0860dfbb91992e7c74a54a6e54adbee0d602f3"
+ },
+ "trial_history": {
+  "count": 1,
+  "sha256": "b18d9210dfdd3ce0a1eebd7d4f27ce71c14bcc1bbb5c89869878c4835d6b5a71"
+ },
+ "musicians": {
+  "count": 98,
+  "sha256": "dc8ac8ea2991a4f4ce471b255b3faf72b3d888da4018530aa1b97a8b97994124"
+ },
+ "plateaus": {
+  "count": 4,
+  "sha256": "f518e7597712853da9a34945efb22e2e9167517082d39f327b2c9daf7069d36e"
+ },
+ "messages": {
+  "count": 20,
+  "sha256": "92295f0a49b53bbf71b37a2005b82ccb0894dd7060f05f269705ebff2dd642a4"
+ },
+ "band_join_requests": {
+  "count": 51,
+  "sha256": "039a1594f390e6d79e3debc0e56ab33eef800b3193f1b5d7442da63121d456bf"
+ },
+ "notifications": {
+  "count": 1735,
+  "sha256": "c943d21dc862a0faa41cc591f2cb80164fc297ad7819b1cb29a11e9e56c5826f"
+ },
+ "spectacle": {
+  "count": 18,
+  "sha256": "a7c1eadf4bb954f36f160f77cab284c7944dde11504639b93e569fb4b91c5cc3"
+ },
+ "cron_runs": {
+  "count": 28,
+  "sha256": "64a7486ca7bfe9fb8cabbd02a6090869c56fc5bafaa621a703014b8b1aa3aa6f"
+ },
+ "apple_runs": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "firebase_devices": {
+  "count": 17,
+  "sha256": "c9efb2cca1c11759225beb0b8e07378a908f09154f9b1462e042eac50325ac29"
+ },
+ "password_reset_tokens": {
+  "count": 4,
+  "sha256": "95ad4993ce47024a2fc0bb0a2a7d1cbb257b7d88818cb951e45a9c97bebc12b4"
+ },
+ "audit_logs": {
+  "count": 2994,
+  "sha256": "db0ec8341e3a4ce7a3af9fea9dc08a319ab4de68738d5eda19e7b0bf33e2383a"
+ },
+ "musicians_history": {
+  "count": 74,
+  "sha256": "42aed9a651b73c090b1b8dbad9feca48f6f6874ade36337282222f0465e82533"
+ },
+ "apple_reports": {
+  "count": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "broadcast_notifications": {
+  "count": 26,
+  "sha256": "00efbc650b4f67dd7f1ecad73e3bd81faefd92685cde5bd727ed4fa0cb03f76f"
+ },
+ "payment_transactions": {
+  "count": 19,
+  "sha256": "23a15c0bd90ea9d52e3d904af2277a049224757d2b0bd6b37e3e8f1354382e19"
+ }
+}

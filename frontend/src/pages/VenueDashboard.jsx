@@ -57,6 +57,7 @@ import DashboardNotification from "../components/DashboardNotification";
 import ConcertForm from "../features/venue-dashboard/components/tabs/ConcertForm";
 import WebSocketIndicator from "../components/WebSocketIndicator";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { handleCheckoutError } from "../utils/apiError";
 // NEW: Import custom hooks for refactored logic
 import { 
   useVenueProfile, 
@@ -1004,7 +1005,8 @@ export default function VenueDashboard() {
     try {
       const r = await axios.post(`${API}/payments/checkout`, { origin_url: window.location.origin, billing_cycle: "monthly" }, { headers: { Authorization: `Bearer ${token}` } });
       window.location.href = r.data.url;
-    } catch {
+    } catch (e) {
+      if (handleCheckoutError(e, toast.error)) return;
       const params = new URLSearchParams({ client_reference_id: user?.id || "", prefilled_email: user?.email || "" });
       window.location.href = `${STRIPE_PAYMENT_LINK}?${params}`;
     }

@@ -43,6 +43,8 @@ async def register(request: Request, data: UserRegister):
     
     if data.role not in ["musician", "venue", "melomane"]:
         raise HTTPException(status_code=400, detail="Le rôle doit être 'musician', 'venue' ou 'melomane'")
+    from utils.age import check_new_account
+    birth_date = check_new_account(data.birth_date, data.role)  # Build 302
     
     user_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
@@ -84,6 +86,7 @@ async def register(request: Request, data: UserRegister):
         "verification_resend_count": 0,
         "verification_last_resend": None,
         "auto_delete_if_unverified": True,
+        **({"birth_date": birth_date} if birth_date else {}),
         # Build 267/268 — email de bienvenue par catégorie : uniquement les nouveaux comptes
         **({eligibility_field(data.role): True} if eligibility_field(data.role) else {})
     }

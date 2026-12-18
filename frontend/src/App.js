@@ -13,6 +13,7 @@ import "./App.css";
 // Pages critiques (chargées immédiatement)
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
+import { BirthDatePrompt } from "./components/BirthDatePrompt";
 
 // Pages non-critiques (chargées à la demande)
 const MusicianDashboard = lazy(() => import("./pages/MusicianDashboard"));
@@ -119,6 +120,7 @@ function App() {
           <PushNotificationPrompt />
           <ChatPopupManager />
           <AdConsentBanner />
+          <BirthDatePrompt />
           <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<Landing />} />

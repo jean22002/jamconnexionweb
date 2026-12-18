@@ -7,6 +7,8 @@ import { Check, ArrowLeft, Guitar, Mic, Loader2 } from "lucide-react";
 import PromoCounter from "../components/PromoCounter";
 import { PRO_FEATURES } from "../components/ProSubscriptionCard";
 import { useAuth } from "../context/AuthContext";
+import { useAgeInfo } from "../hooks/useAgeInfo";
+import { handleCheckoutError } from "../utils/apiError";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -16,6 +18,7 @@ export default function Tarifs() {
   const { user, token } = useAuth();
   const [promo, setPromo] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
+  const ageInfo = useAgeInfo();
   // Build 283 — un seul essai gratuit par personne
   const [trialEligible, setTrialEligible] = useState(true);
   useEffect(() => {
@@ -36,6 +39,7 @@ export default function Tarifs() {
   const startCheckout = async (kind) => {
     if (!user) return navigate(kind === "musician" ? "/musician-register" : "/venue-register");
     if (role !== kind) return toast.error(kind === "musician" ? "Offre réservée aux comptes musicien" : "Offre réservée aux comptes établissement");
+    if (ageInfo?.is_adult === false) return toast.error("L'abonnement est réservé aux personnes majeures.");
     setCheckoutLoading(kind);
     try {
       const headers = { Authorization: `Bearer ${token}` };
@@ -44,8 +48,7 @@ export default function Tarifs() {
         : await axios.post(`${API}/payments/checkout`, { origin_url: window.location.origin, billing_cycle: billingCycle }, { headers });
       window.location.href = r.data.checkout_url || r.data.url;
     } catch (err) {
-      const d = err.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.");
+      handleCheckoutError(err, toast.error, "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.");
       setCheckoutLoading(null);
     }
   };
@@ -164,8 +167,14 @@ export default function Tarifs() {
           )}
         </div>
 
+        {ageInfo?.is_adult === false && (
+          <div className="max-w-xl mx-auto mb-8 p-6 rounded-2xl glassmorphism border border-white/10 text-center" data-testid="tarifs-minor-notice">
+            <p className="font-semibold">Les abonnements sont réservés aux personnes majeures.</p>
+            <p className="text-sm text-muted-foreground mt-2">Toutes les fonctionnalités gratuites de Jam Connexion restent accessibles avec votre compte.</p>
+          </div>
+        )}
         {/* Plans Grid */}
-        <div className={`grid gap-8 mx-auto ${!user ? "md:grid-cols-2 lg:grid-cols-3 max-w-6xl" : showMusician && showVenue ? "md:grid-cols-2 max-w-4xl" : "md:grid-cols-1 max-w-xl"}`} data-testid="tarifs-plans-grid">
+        <div className={`${ageInfo?.is_adult === false ? "hidden " : ""}grid gap-8 mx-auto ${!user ? "md:grid-cols-2 lg:grid-cols-3 max-w-6xl" : showMusician && showVenue ? "md:grid-cols-2 max-w-4xl" : "md:grid-cols-1 max-w-xl"}`} data-testid="tarifs-plans-grid">
           
           {/* Plan Musicien gratuit — visiteurs uniquement */}
           {!user && (

@@ -1,3 +1,4 @@
+import { PhonePublicToggle } from "../../../components/PhonePublicToggle";
 import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
@@ -120,6 +121,7 @@ export default function InfoTab({
           className="bg-black/20 border-white/10" 
         />
       </div>
+      <PhonePublicToggle />
 
       {isPro && (
         <div className="space-y-2" data-testid="guso-number-field">

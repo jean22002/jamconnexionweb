@@ -107,8 +107,8 @@ async def get_my_melomane_profile(current_user: dict = Depends(get_current_user_
     melomane_dict.setdefault('notification_radius_km', 50.0)
     melomane_dict.setdefault('events_attended', 0)
     melomane_dict.setdefault('favorite_count', 0)
-    
-    return MelomaneResponse(**melomane_dict)
+    from utils.age import age_info
+    return MelomaneResponse(**{**melomane_dict, **await age_info(db, user_id)})
 
 # Update melomane profile
 @router.put("/me", response_model=MelomaneResponse)
@@ -448,7 +448,9 @@ _MELOMANE_PATCH_WHITELIST = {
     "city", "postal_code", "department", "region", "country",
     "latitude", "longitude",
     # Contact
-    "phone",
+    "phone", "phone_public",
+    # Build 302 — date de naissance (une seule fois)
+    "birth_date",
     # Musical
     "favorite_styles", "favorite_venues",
     # Notifications
@@ -476,8 +478,10 @@ async def patch_my_melomane_profile(payload: dict, current_user: dict = Depends(
         canonical = _MELOMANE_FIELD_ALIASES.get(key, key)
         if canonical in _MELOMANE_PATCH_WHITELIST:
             updates[canonical] = value
+    from utils.age import apply_private_fields, age_info
+    touched = await apply_private_fields(db, current_user, updates)
 
-    if not updates:
+    if not updates and not touched:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
     # Normalisation URL images
@@ -503,4 +507,4 @@ async def patch_my_melomane_profile(payload: dict, current_user: dict = Depends(
     if "created_at" in updated and hasattr(updated["created_at"], "isoformat"):
         updated["created_at"] = updated["created_at"].isoformat()
 
-    return MelomaneResponse(**updated)
+    return MelomaneResponse(**{**updated, **await age_info(db, current_user["id"])})

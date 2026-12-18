@@ -37,6 +37,9 @@ class VenueProfile(BaseModel):
 
 class VenueProfileResponse(BaseModel):
     id: str
+    # Build 302 — âge : affichés seulement à l'utilisateur lui-même
+    is_adult: Optional[bool] = None
+    birth_date_missing: Optional[bool] = None
     user_id: str
     name: str
     description: Optional[str] = None

@@ -37,6 +37,9 @@ export default function CGU() {
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 2 – Accès à la plateforme</h2>
             <p>L'accès à Jam Connexion nécessite la création d'un compte utilisateur. L'utilisateur doit fournir des informations exactes et complètes lors de son inscription. Il est responsable de la confidentialité de ses identifiants de connexion.</p>
+            <p className="mt-3" data-testid="cgu-age">
+              <strong>Âge minimum.</strong> L'inscription à Jam Connexion est réservée aux personnes âgées de 15 ans ou plus. La souscription d'un abonnement payant est réservée aux personnes âgées de 18 ans ou plus, et l'inscription d'un établissement doit être effectuée par un représentant majeur. Les utilisateurs âgés de 15 à 17 ans peuvent utiliser les fonctionnalités gratuites ; leurs coordonnées (email, téléphone) ne sont jamais communiquées aux autres utilisateurs et les échanges se font uniquement par la messagerie Jam Connexion.
+            </p>
           </section>
 
           <section>
@@ -74,6 +77,9 @@ export default function CGU() {
             <p>Jam Connexion collecte et traite des données personnelles conformément au RGPD. Pour plus d'informations, consultez notre Politique de confidentialité.</p>
             <p className="mt-3" data-testid="cgu-trial-fingerprint">
               <strong>Prévention des essais gratuits en double.</strong> Afin que chaque personne ne bénéficie qu'une seule fois de l'essai gratuit, Jam Connexion conserve, lors du démarrage d'un essai, une empreinte chiffrée et irréversible de l'adresse email (l'adresse elle-même n'est pas lisible) ainsi que l'empreinte de la carte bancaire fournie par notre prestataire de paiement Stripe (Jam Connexion n'a jamais accès au numéro de carte). Ces empreintes servent uniquement à vérifier qu'un essai n'a pas déjà été utilisé, y compris après la suppression du compte. Elles sont conservées 3 ans après le dernier essai, sur la base de l'intérêt légitime de Jam Connexion à prévenir les abus. Vous pouvez exercer vos droits d'accès, d'opposition ou d'effacement en écrivant à contactjamconnexion@gmail.com.
+            </p>
+            <p className="mt-3" data-testid="cgu-birthdate">
+              <strong>Date de naissance et coordonnées.</strong> La date de naissance demandée à l'inscription sert uniquement à vérifier l'âge minimum et l'accès aux abonnements. Elle est strictement confidentielle : elle n'est jamais affichée sur les profils ni communiquée à d'autres utilisateurs. Elle ne peut être saisie qu'une fois ; pour la corriger, contactez le support. Le numéro de téléphone est masqué par défaut et n'est visible des autres utilisateurs que si un utilisateur majeur choisit de l'afficher ; l'adresse email d'un compte n'est jamais affichée.
             </p>
           </section>
 

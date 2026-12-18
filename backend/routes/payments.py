@@ -32,7 +32,12 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
     if current_user["role"] != "venue":
         raise HTTPException(status_code=403, detail="Only venue accounts can subscribe")
     if current_user.get("has_active_subscription") and current_user.get("stripe_subscription_id"):
-        raise HTTPException(status_code=400, detail="Votre établissement a déjà un abonnement actif")
+        raise HTTPException(status_code=400, detail={"code": "ALREADY_SUBSCRIBED", "message": "Votre établissement a déjà un abonnement actif"})
+    # Build 302 — représentant majeur + contexte paiement app (Apple / Google)
+    from utils.age import require_adult
+    from utils.store_tokens import checkout_store_context
+    await require_adult(db, current_user["id"])
+    store_meta = await checkout_store_context(db, current_user["id"], data.model_dump())
     
     try:
         # Build 270 — retour autorisé uniquement vers le site, la preview ou l'app (évite toute redirection externe)
@@ -68,7 +73,8 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
                     'trial_days': str(trial_days),
                     'billing_cycle': billing_cycle,
                     'venue_pro_count_at_subscribe': str(venue_pro_count),
-                    'user_id': current_user["id"]
+                    'user_id': current_user["id"],
+                    **store_meta,
                 }
             },
             success_url=success_url,
@@ -81,6 +87,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
                 "type": "venue_subscription",
                 "trial_days": str(trial_days),
                 "billing_cycle": billing_cycle,
+                **store_meta,
             }
         )
         
@@ -97,6 +104,8 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
             "payment_status": "pending",
             "trial_days": trial_days,
             "venue_pro_count_at_subscribe": venue_pro_count,
+            "store_platform": store_meta["store_platform"],
+            "external_txn_ref": store_meta.get("external_txn_ref"),
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.payment_transactions.insert_one(transaction_doc)

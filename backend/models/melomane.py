@@ -68,6 +68,10 @@ class MelomaneUpdate(BaseModel):
 
 class MelomaneResponse(BaseModel):
     id: str
+    phone_public: bool = False  # Build 302
+    # Build 302 — âge : affichés seulement à l'utilisateur lui-même
+    is_adult: Optional[bool] = None
+    birth_date_missing: Optional[bool] = None
     user_id: str
     pseudo: str
     bio: Optional[str] = None

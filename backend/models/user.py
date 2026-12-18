@@ -7,6 +7,7 @@ class UserRegister(BaseModel):
     name: str
     role: str
     artist_type: Optional[str] = None
+    birth_date: Optional[str] = None  # Build 302 — AAAA-MM-JJ, confidentielle
 
 class UserLogin(BaseModel):
     email: EmailStr

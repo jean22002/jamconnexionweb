@@ -488,8 +488,8 @@ export default function VenueDetail() {
           website: soloProfile.website || musicianProfile?.website || "",
           bandcamp: soloProfile.bandcamp || musicianProfile?.bandcamp || ""
         },
-        contact_email: musicianProfile?.email || "",
-        contact_phone: musicianProfile?.phone || ""
+        contact_email: "", // Build 302 — coordonnées privées par défaut (contact via la messagerie)
+        contact_phone: ""
       });
     } else {
       // Find selected band and fill form with band data
@@ -507,8 +507,8 @@ export default function VenueDetail() {
             website: selectedBand.website || "",
             bandcamp: selectedBand.bandcamp || ""
           },
-          contact_email: musicianProfile?.email || "",
-          contact_phone: musicianProfile?.phone || ""
+          contact_email: "", // Build 302 — coordonnées privées par défaut (contact via la messagerie)
+          contact_phone: ""
         });
       }
     }

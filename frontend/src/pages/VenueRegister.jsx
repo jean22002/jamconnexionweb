@@ -8,6 +8,8 @@ import { Checkbox } from '../components/ui/checkbox';
 import { ArrowLeft, Loader2, Check, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import { BirthDateField } from "../components/BirthDateField";
+import { apiErrorMessage } from "../utils/apiError";
 
 export default function VenueRegister() {
   const navigate = useNavigate();
@@ -19,7 +21,8 @@ export default function VenueRegister() {
     email: '',
     password: '',
     confirmPassword: '',
-    name: ''
+    name: '',
+    birth_date: ''
   });
 
   const [legalAcceptance, setLegalAcceptance] = useState({
@@ -64,11 +67,11 @@ export default function VenueRegister() {
 
     setLoading(true);
     try {
-      const user = await register(formData.email, formData.password, formData.name, 'venue');
+      const user = await register(formData.email, formData.password, formData.name, 'venue', { birth_date: formData.birth_date });
       toast.success("Compte créé ! Confirmez votre email pour l'activer.");
       navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Erreur lors de l\'inscription');
+      toast.error(apiErrorMessage(error, 'Erreur lors de l\'inscription'));
     } finally {
       setLoading(false);
     }
@@ -136,6 +139,7 @@ export default function VenueRegister() {
                   className="bg-black/20 border-white/10"
                 />
               </div>
+              <BirthDateField isVenue value={formData.birth_date} onChange={(v) => setFormData({ ...formData, birth_date: v })} />
 
               <div className="space-y-2">
                 <Label htmlFor="email">Email *</Label>

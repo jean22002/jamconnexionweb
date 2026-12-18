@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Music, Guitar, Mic2, Music2, ArrowLeft, Loader2, Check, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
+import { BirthDateField } from "../components/BirthDateField";
+import { apiErrorMessage } from "../utils/apiError";
 
 export default function Auth() {
   const [searchParams] = useSearchParams();
@@ -23,7 +25,8 @@ export default function Auth() {
     email: "",
     password: "",
     confirmPassword: "",
-    name: ""
+    name: "",
+    birth_date: ""
   });
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export default function Auth() {
           setLoading(false);
           return;
         }
-        const user = await register(formData.email, formData.password, formData.name, role);
+        const user = await register(formData.email, formData.password, formData.name, role, { birth_date: formData.birth_date });
         toast.success("Compte créé ! Confirmez votre email pour l'activer.");
         navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
       }
@@ -69,7 +72,7 @@ export default function Auth() {
         navigate(`/check-email?email=${encodeURIComponent(formData.email)}&from=login`);
         return;
       }
-      toast.error(error.response?.data?.detail || "Une erreur est survenue");
+      toast.error(apiErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -233,6 +236,11 @@ export default function Auth() {
                       data-testid="input-name"
                     />
                   </div>
+                  <BirthDateField
+                    value={formData.birth_date}
+                    onChange={(v) => setFormData({ ...formData, birth_date: v })}
+                    isVenue={role === "venue"}
+                  />
                 </TabsContent>
 
                 <div className="space-y-2">

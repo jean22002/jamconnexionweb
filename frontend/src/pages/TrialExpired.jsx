@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Clock, CreditCard, CheckCircle2, Music, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
+import { handleCheckoutError } from "../utils/apiError";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -26,7 +27,7 @@ export default function TrialExpired() {
       window.location.href = response.data.url;
     } catch (error) {
       console.error("Error creating checkout:", error);
-      toast.error("Erreur lors de la création de la session de paiement");
+      handleCheckoutError(error, toast.error, "Erreur lors de la création de la session de paiement");
       setLoading(false);
     }
   };

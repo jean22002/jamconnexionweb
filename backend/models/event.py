@@ -461,6 +461,7 @@ class ConcertApplicationResponse(BaseModel):
     musician_name: Optional[str] = None
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
+    contact_via_messages_only: bool = False  # Build 302
     message: Optional[str] = None
     status: str = "pending"  # pending, accepted, rejected, cancelled
     created_at: Optional[str] = None

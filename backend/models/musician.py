@@ -122,6 +122,10 @@ class MusicianProfile(BaseModel):
 
 class MusicianProfileResponse(BaseModel):
     id: str
+    phone_public: bool = False  # Build 302 — téléphone visible des autres seulement si true
+    # Build 302 — âge : affichés seulement à l'utilisateur lui-même
+    is_adult: Optional[bool] = None
+    birth_date_missing: Optional[bool] = None
     user_id: str
     pseudo: str
     artist_type: Optional[str] = "Musicien"

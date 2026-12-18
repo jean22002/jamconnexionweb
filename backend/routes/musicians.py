@@ -458,7 +458,8 @@ async def get_my_musician_profile(request: Request, current_user: dict = Depends
         "status": "accepted"
     })
     
-    return MusicianProfileResponse(**{**musician, "friends_count": friends_count})
+    from utils.age import age_info
+    return MusicianProfileResponse(**{**musician, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
 @router.get("/musicians/me/location-debug")
@@ -1891,7 +1892,17 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
     
     # Check if already PRO
     if musician.get("subscription_tier") == "pro" and musician.get("subscription_status") in ("active", "trialing"):
-        raise HTTPException(status_code=400, detail="Vous êtes déjà abonné à Musicien PRO")
+        raise HTTPException(status_code=400, detail={"code": "ALREADY_SUBSCRIBED", "message": "Vous êtes déjà abonné à Musicien PRO"})
+
+    # Build 302 — abonnement réservé aux majeurs + contexte paiement app (Apple / Google)
+    from utils.age import require_adult
+    from utils.store_tokens import checkout_store_context
+    await require_adult(db, current_user["id"])
+    try:
+        _store_body = await request.json()
+    except Exception:
+        _store_body = {}
+    store_meta = await checkout_store_context(db, current_user["id"], _store_body if isinstance(_store_body, dict) else {})
     
     import stripe
     from utils.stripe_config import get_stripe_key
@@ -1952,7 +1963,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
                 'metadata': {
                     'trial_duration': f'{trial_days}_days',
                     'billing_cycle': billing_cycle,
-                    'user_id': current_user["id"]
+                    'user_id': current_user["id"],
+                    **store_meta,
                 }
             },
             success_url=success_url,
@@ -1962,6 +1974,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
                 "musician_id": musician["id"],
                 "subscription_type": "musician_pro",
                 "billing_cycle": billing_cycle,
+                **store_meta,
             }
         )
         
@@ -3379,7 +3392,9 @@ _MUSICIAN_PATCH_WHITELIST = {
     # Localisation
     "city", "postal_code", "department", "region", "latitude", "longitude",
     # Contact
-    "phone",
+    "phone", "phone_public",
+    # Build 302 — date de naissance (une seule fois)
+    "birth_date",
     # GUSO
     "guso_number", "is_guso_member",
     # Musical
@@ -3404,10 +3419,12 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
         raise HTTPException(status_code=404, detail="Musician profile not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _MUSICIAN_PATCH_WHITELIST}
+    from utils.age import apply_private_fields, age_info
+    touched = await apply_private_fields(db, current_user, updates)
     if "artist_type" in updates:
         from utils.artist_categories import normalize_artist_type
         updates["artist_type"] = normalize_artist_type(updates["artist_type"])
-    if not updates:
+    if not updates and not touched:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
     # Normalisation légère des URL d'images (mêmes conventions que le PUT)
@@ -3427,4 +3444,4 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     updated.setdefault("bands", [])
     updated.setdefault("concerts", [])
     updated.setdefault("upcoming_concerts", [])
-    return MusicianProfileResponse(**updated)
+    return MusicianProfileResponse(**{**updated, **await age_info(db, current_user["id"])})

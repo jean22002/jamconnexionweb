@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { Crown, Loader2, Sparkles, ChevronDown, ChevronUp, Search, Bell, Landmark, Mic, BadgeCheck, FileText, BarChart3, Filter } from 'lucide-react';
 import { Button } from './ui/button';
+import { useAgeInfo } from "../hooks/useAgeInfo";
+import { handleCheckoutError } from "../utils/apiError";
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const CYCLES = {
@@ -23,6 +25,7 @@ export const PRO_FEATURES = [
 const ProSubscriptionCard = ({ token, currentTier, profile }) => {
   const [loading, setLoading] = useState(false);
   const [cycle, setCycle] = useState("monthly");
+  const ageInfo = useAgeInfo();
   const [trialEligible, setTrialEligible] = useState(true);
   useEffect(() => {
     if (!token) return;
@@ -41,12 +44,12 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
       window.location.href = r.data.checkout_url;
     } catch (e) {
       // Build 283 — plus de lien de paiement de secours (il contournait les règles d'essai)
-      toast.error(e.response?.data?.detail || "Paiement indisponible, réessayez dans un instant");
+      handleCheckoutError(e, toast.error, "Paiement indisponible, réessayez dans un instant");
       setLoading(false);
     }
   };
 
-  if (currentTier === 'pro') return null;
+  if (currentTier === 'pro' || ageInfo?.is_adult === false) return null;
 
   return (
     <div className="mb-6" data-testid="pro-offer">

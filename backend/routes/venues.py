@@ -243,12 +243,14 @@ async def get_my_venue(request: Request, current_user: dict = Depends(get_curren
     # Remove duplicate fields from venue dict before merging
     venue_data = {k: v for k, v in venue.items() if k not in ["subscription_status", "trial_end", "trial_days_left", "subscribers_count"]}
     
+    from utils.age import age_info
     return VenueProfileResponse(
         **venue_data,
         subscription_status=subscription_status,
         trial_end=trial_end,
         trial_days_left=trial_days_left,
-        subscribers_count=subscribers_count
+        subscribers_count=subscribers_count,
+        **await age_info(db, current_user["id"]),
     )
 
 
@@ -2067,6 +2069,7 @@ _VENUE_PATCH_WHITELIST = {
     "opening_hours",
     "show_reviews", "allow_messages_from",
     "is_guso",
+    "birth_date",  # Build 302 — date de naissance du représentant (une seule fois)
     # NB : is_verified volontairement absent (admin only).
     # NB : notification_preferences absent (endpoint dédié /venues/me/notification-preferences).
 }
@@ -2083,7 +2086,9 @@ async def patch_my_venue_profile(payload: dict, current_user: dict = Depends(get
         raise HTTPException(status_code=404, detail="Venue profile not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _VENUE_PATCH_WHITELIST}
-    if not updates:
+    from utils.age import apply_private_fields, age_info
+    touched = await apply_private_fields(db, current_user, updates)
+    if not updates and not touched:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -2091,4 +2096,4 @@ async def patch_my_venue_profile(payload: dict, current_user: dict = Depends(get
     await db.venues.update_one({"user_id": current_user["id"]}, {"$set": updates})
 
     updated = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
-    return VenueProfileResponse(**updated)
+    return VenueProfileResponse(**{**updated, **await age_info(db, current_user["id"])})

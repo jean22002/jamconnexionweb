@@ -805,8 +805,8 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
         "band_id": band_id if band_id and band_id != "solo" else None,
         "band_name": band_name,
         "message": custom_message or f"Candidature de {band_name}",
-        "contact_email": str(body.get("contact_email") or current_user.get("email") or "")[:200],
-        "contact_phone": str(body.get("contact_phone") or musician.get("phone") or "")[:50],
+        # Build 302 — coordonnées saisies volontairement ; aucune pour un mineur (contact via la messagerie)
+        **(await _application_contact(current_user["id"], body.get("contact_email"), body.get("contact_phone"))),
         "status": "pending",
         "created_at": now
     }
@@ -837,6 +837,16 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
         logger.warning(f"Could not send WebSocket notification: {e}")
     
     return {"message": "Candidature envoyée avec succès", "application_id": app_id}
+
+
+async def _application_contact(user_id: str, email, phone) -> dict:
+    """Build 302 — mineur : jamais de coordonnées transmises à l'établissement."""
+    from utils.age import is_minor
+    if await is_minor(db, user_id):
+        return {"contact_email": None, "contact_phone": None, "contact_via_messages_only": True}
+    email = (str(email).strip()[:200] or None) if email else None
+    phone = (str(phone).strip()[:50] or None) if phone else None
+    return {"contact_email": email, "contact_phone": phone, "contact_via_messages_only": not (email or phone)}
 
 
 @router.post("/applications", response_model=ConcertApplicationResponse)
@@ -958,6 +968,7 @@ async def create_application(data: ConcertApplication, request: Request, current
         payload_dump["plateau_members"] = plateau_members
         payload_dump["band_type"] = "plateau"
 
+    payload_dump.update(await _application_contact(current_user["id"], payload_dump.get("contact_email"), payload_dump.get("contact_phone")))
     app_doc = {
         "id": app_id,
         "musician_id": musician["id"],

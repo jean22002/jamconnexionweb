@@ -116,6 +116,10 @@ except Exception as e:
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
+# Build 302 — coordonnées privées : ajouté avant Gzip = au plus près des routes (corps non compressé)
+from middleware.privacy import PrivacyMiddleware
+app.add_middleware(PrivacyMiddleware)
+
 # PERFORMANCE OPTIMIZATION MIDDLEWARES (Order matters!)
 # 1. Gzip Compression - Compress responses (must be first for compression)
 app.add_middleware(
@@ -289,6 +293,8 @@ api_router.include_router(blog_routes.router)
 from routes import files
 from routes import contact as contact_routes
 api_router.include_router(contact_routes.router)
+from routes import store as store_routes  # Build 302
+api_router.include_router(store_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page

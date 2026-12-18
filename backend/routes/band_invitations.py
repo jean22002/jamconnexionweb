@@ -78,6 +78,8 @@ async def invite_member(
             status_code=404, 
             detail="Musicien non trouvé. Vérifiez l'email ou le pseudo."
         )
+    from utils.blocks import ensure_not_blocked
+    await ensure_not_blocked(db, current_user["id"], invited_user["id"])  # Build 303
     
     # Check if musician is already a member
     existing_member = next(

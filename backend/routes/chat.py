@@ -183,6 +183,8 @@ async def create_conversation(
                     if not sub:
                         raise HTTPException(status_code=403, detail="Ce lieu n'accepte que les messages de ses Jacks")
         
+        from utils.blocks import ensure_not_blocked
+        await ensure_not_blocked(db, user["id"], participant["id"])  # Build 303
         # Récupérer avatars
         avatar_current = await get_user_avatar(db, user["id"], user["role"])
         avatar_participant = await get_user_avatar(db, participant["id"], participant["role"])
@@ -600,6 +602,12 @@ async def send_message_internal(
     Returns:
         dict: Le message créé
     """
+    # Build 303 — conversation à deux : refus si l'un a bloqué l'autre (avant le try qui masquerait l'erreur)
+    conv = await db.conversations.find_one({"id": conversation_id}, {"_id": 0, "participants": 1})
+    others = [p.get("user_id") for p in (conv or {}).get("participants", []) if p.get("user_id") != sender_id]
+    if len(others) == 1:
+        from utils.blocks import ensure_not_blocked
+        await ensure_not_blocked(db, sender_id, others[0])
     try:
         message_id = f"msg_{uuid4().hex[:12]}"
         now = datetime.now(timezone.utc)

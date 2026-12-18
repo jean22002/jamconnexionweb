@@ -21,6 +21,7 @@ def _scrub(obj, contacts=True):
             out["phone"] = None
         if "email" in out:
             out["email"] = None
+        out.pop("age", None)  # Build 303 — âge déclaré retiré des profils publics
     return out
 
 
@@ -59,7 +60,7 @@ class PrivacyMiddleware:
             if message.get("more_body"):
                 return
             body = b"".join(chunks)
-            if b'"birth_date"' in body or b'"phone"' in body or b'"email"' in body:
+            if b'"birth_date"' in body or b'"phone"' in body or b'"email"' in body or b'"age"' in body:
                 try:
                     admin = scope.get("path", "").startswith("/api/admin")
                     body = json.dumps(_scrub(json.loads(body), contacts=not admin), ensure_ascii=False).encode()

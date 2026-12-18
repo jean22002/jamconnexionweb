@@ -29,6 +29,8 @@ async def send_message(request: Request, data: MessageCreate, current_user: dict
     recipient = await db.users.find_one({"id": data.recipient_id}, {"_id": 0})
     if not recipient:
         raise HTTPException(status_code=404, detail="Recipient not found")
+    from utils.blocks import ensure_not_blocked
+    await ensure_not_blocked(db, current_user["id"], recipient["id"])  # Build 303
     
     # ============================================
     # CHECK MESSAGING PREFERENCES (venue recipient + musician sender)

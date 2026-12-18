@@ -3,7 +3,6 @@ import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { MusicianImageUpload } from "../../../components/ui/image-upload";
 import { CityAutocomplete } from "../../../components/CityAutocomplete";
 import { X } from "lucide-react";
@@ -38,34 +37,14 @@ export default function InfoTab({
         testIdPrefix="profile-artist-type"
       />
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Pseudo</Label>
-          <Input 
-            value={profileForm.pseudo} 
-            onChange={(e) => setProfileForm({ ...profileForm, pseudo: e.target.value })} 
-            className="bg-black/20 border-white/10" 
-            data-testid="profile-pseudo" 
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>Âge</Label>
-          <Select 
-            value={profileForm.age?.toString() || ""} 
-            onValueChange={(value) => setProfileForm({ ...profileForm, age: parseInt(value) })}
-          >
-            <SelectTrigger className="bg-black/20 border-white/10">
-              <SelectValue placeholder="Sélectionnez votre âge" />
-            </SelectTrigger>
-            <SelectContent className="bg-background border-white/10 max-h-[300px]">
-              {Array.from({ length: 91 }, (_, i) => i + 10).map((age) => (
-                <SelectItem key={age} value={age.toString()}>
-                  {age} ans
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="space-y-2">
+        <Label>Pseudo</Label>
+        <Input 
+          value={profileForm.pseudo} 
+          onChange={(e) => setProfileForm({ ...profileForm, pseudo: e.target.value })} 
+          className="bg-black/20 border-white/10" 
+          data-testid="profile-pseudo" 
+        />
       </div>
       
       <div className="space-y-2">

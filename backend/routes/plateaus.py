@@ -32,6 +32,7 @@ from models.plateau import (
 )
 
 logger = logging.getLogger(__name__)
+from utils.blocks import ensure_not_blocked
 router = APIRouter(prefix="/plateaus", tags=["plateaus"])
 
 
@@ -450,6 +451,7 @@ async def create_plateau(payload: PlateauCreateInput, current_user: dict = Depen
             raise HTTPException(status_code=400, detail="Doublon dans les projets invités")
         seen_keys.add(key)
         resolved = await _resolve_project(mi)
+        await ensure_not_blocked(db, current_user["id"], resolved.get("user_id"))  # Build 303
         members.append({
             **resolved,
             "status": "pending",
@@ -649,6 +651,7 @@ async def invite_members(plateau_id: str, payload: PlateauInviteInput, current_u
         if (mi.musician_id, mi.band_id) in existing_keys:
             continue  # évite les doublons silencieusement
         resolved = await _resolve_project(mi)
+        await ensure_not_blocked(db, current_user["id"], resolved.get("user_id"))  # Build 303
         new_member = {
             **resolved,
             "status": "pending",
@@ -772,6 +775,7 @@ async def request_join(plateau_id: str, payload: PlateauJoinRequestInput, curren
     # Résout le projet proposé
     mi = PlateauMemberInput(**payload.model_dump())
     resolved = await _resolve_project(mi)
+    await ensure_not_blocked(db, current_user["id"], plateau.get("admin_user_id"))  # Build 303
     if resolved["user_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Ce projet ne vous appartient pas")
 

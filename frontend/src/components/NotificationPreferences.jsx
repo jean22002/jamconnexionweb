@@ -7,14 +7,36 @@ import { toast } from "sonner";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export default function NotificationPreferences({ token }) {
-  const [preferences, setPreferences] = useState({
-    new_participants: true,
-    new_applications: true,
-    application_cancellation: true,
-    new_messages: true,
-    new_followers: true
-  });
+const TYPES = {
+  venue: [
+    ["new_participants", "Nouveaux participants", "Lorsqu'un utilisateur marque sa participation à un de vos événements"],
+    ["new_applications", "Candidatures reçues", "Lorsqu'un musicien postule à un de vos événements"],
+    ["application_cancellation", "Annulation de candidature", "Lorsqu'un musicien annule sa candidature"],
+    ["new_messages", "Messages", "Lorsque vous recevez un nouveau message"],
+    ["new_followers", "Nouveaux abonnés", "Lorsqu'un utilisateur suit votre établissement"],
+  ],
+  musician: [
+    ["new_messages", "Messages", "Lorsque vous recevez un nouveau message"],
+    ["friend_requests", "Demandes d'amis", "Nouvelles demandes d'amis et demandes acceptées"],
+    ["application_response", "Réponses à mes candidatures", "Candidature acceptée, refusée ou annulée par l'établissement"],
+    ["upcoming_events", "Rappels de concerts", "Rappels de vos concerts et événements à venir"],
+    ["new_event_match", "Nouvelles scènes près de chez moi", "Bœufs, concerts et alertes « Trouver une scène » correspondant à vos critères"],
+    ["plateaus", "Plateaux", "Invitations, réponses et demandes liées à vos plateaux"],
+    ["badges_unlocked", "Badges", "Lorsque vous débloquez un nouveau badge"],
+    ["subscription_expiring", "Abonnement PRO", "Fin de votre essai gratuit ou de votre abonnement"],
+  ],
+  melomane: [
+    ["new_messages", "Messages", "Lorsque vous recevez un nouveau message"],
+    ["friend_requests", "Demandes d'amis", "Nouvelles demandes d'amis et demandes acceptées"],
+    ["upcoming_events", "Rappels d'événements", "Rappels des événements auxquels vous participez"],
+    ["new_event_match", "Nouveaux événements près de chez moi", "Bœufs et concerts dans votre ville"],
+  ],
+};
+
+export default function NotificationPreferences({ token, role = "venue" }) {
+  const types = TYPES[role];
+  const endpoint = `${API}/${role}s/me/notification-preferences`;
+  const [preferences, setPreferences] = useState(Object.fromEntries(types.map(([k]) => [k, true])));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -24,10 +46,10 @@ export default function NotificationPreferences({ token }) {
 
   const fetchPreferences = async () => {
     try {
-      const response = await axios.get(`${API}/venues/me/notification-preferences`, {
+      const response = await axios.get(endpoint, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setPreferences(response.data.notification_preferences);
+      setPreferences({ ...Object.fromEntries(types.map(([k]) => [k, true])), ...response.data.notification_preferences });
     } catch (error) {
       console.error("Error fetching notification preferences:", error);
       toast.error("Erreur lors du chargement des préférences");
@@ -47,7 +69,7 @@ export default function NotificationPreferences({ token }) {
 
     try {
       await axios.put(
-        `${API}/venues/me/notification-preferences`,
+        endpoint,
         newPreferences,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -72,36 +94,10 @@ export default function NotificationPreferences({ token }) {
     );
   }
 
-  const notificationTypes = [
-    {
-      key: "new_participants",
-      label: "Nouveaux participants",
-      description: "Lorsqu'un utilisateur marque sa participation à un de vos événements"
-    },
-    {
-      key: "new_applications",
-      label: "Candidatures reçues",
-      description: "Lorsqu'un musicien postule à un de vos événements"
-    },
-    {
-      key: "application_cancellation",
-      label: "Annulation de candidature",
-      description: "Lorsqu'un musicien annule sa candidature"
-    },
-    {
-      key: "new_messages",
-      label: "Messages",
-      description: "Lorsque vous recevez un nouveau message"
-    },
-    {
-      key: "new_followers",
-      label: "Nouveaux abonnés",
-      description: "Lorsqu'un utilisateur suit votre établissement"
-    }
-  ];
+  const notificationTypes = types.map(([key, label, description]) => ({ key, label, description }));
 
   return (
-    <div className="glassmorphism rounded-2xl p-6">
+    <div className="glassmorphism rounded-2xl p-6" data-testid="notification-preferences">
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
           <Bell className="w-5 h-5 text-primary" />
@@ -140,6 +136,7 @@ export default function NotificationPreferences({ token }) {
                 checked={preferences[type.key]}
                 onCheckedChange={() => handleToggle(type.key)}
                 disabled={saving}
+                data-testid={`notif-pref-${type.key}`}
               />
             </div>
           </div>
@@ -151,8 +148,8 @@ export default function NotificationPreferences({ token }) {
         <div className="text-sm">
           <p className="font-medium text-primary mb-1">À propos des notifications</p>
           <p className="text-muted-foreground">
-            Ces paramètres s'appliquent aux notifications sur la plateforme. 
-            Les notifications push mobiles peuvent être configurées séparément dans l'application mobile.
+            Une notification désactivée ne vous est plus envoyée sur votre téléphone ni dans votre navigateur.
+            Ces choix sont les mêmes sur le site et dans l'application.
           </p>
         </div>
       </div>

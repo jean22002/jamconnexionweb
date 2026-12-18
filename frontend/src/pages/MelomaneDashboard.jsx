@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Sheet, SheetContent, SheetTrigger } from "../components/ui/sheet";
 import LazyImage from "../components/LazyImage";
+import NotificationPreferences from "../components/NotificationPreferences";
 import OnlineStatusSelector from "../components/OnlineStatusSelector";
 import BackgroundSyncSettings from "../components/BackgroundSyncSettings";
 import { 
@@ -1366,6 +1367,7 @@ export default function MelomaneDashboard() {
             <div className="glassmorphism rounded-2xl p-6">
               <h2 className="font-heading font-semibold text-xl mb-6">Paramètres</h2>
               <div className="space-y-6">
+                <NotificationPreferences token={token} role="melomane" />
                 <OnlineStatusSelector />
                 <BackgroundSyncSettings />
                 <AdConsentPreferences />

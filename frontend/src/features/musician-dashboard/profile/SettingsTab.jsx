@@ -7,8 +7,11 @@ import AdConsentPreferences from "../../../components/AdConsentPreferences";
 import OnlineStatusSelector from "../../../components/OnlineStatusSelector";
 import BackgroundSyncSettings from "../../../components/BackgroundSyncSettings";
 import { AccountManagement } from "../../../components/AccountManagement";
+import NotificationPreferences from "../../../components/NotificationPreferences";
+import { useAuth } from "../../../context/AuthContext";
 
 export default function SettingsTab({ passwordForm, setPasswordForm, handleChangePassword }) {
+  const { token } = useAuth();
   return (
     <div className="space-y-4">
       <div className="p-4 bg-orange-500/10 border border-orange-500/30 rounded-xl">
@@ -48,6 +51,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
         </div>
       </div>
 
+      <NotificationPreferences token={token} role="musician" />
       <OnlineStatusSelector />
       <BackgroundSyncSettings />
       {/* Build 95.3 — Préférences publicitaires RGPD */}

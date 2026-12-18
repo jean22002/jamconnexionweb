@@ -9,6 +9,7 @@ import GusoAccountingTab from './GusoAccountingTab';
 import InvoiceUpload from './InvoiceUpload';
 import MusicianAccountingEditModal from './MusicianAccountingEditModal';
 import { musicianAccountingApi } from '../../services/musicianAccounting';
+import { AccountingDisclaimer } from "./AccountingDisclaimer";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -147,6 +148,7 @@ const AccountingTab = ({ token }) => {
 
   return (
     <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
+      <AccountingDisclaimer className="mb-4" />
       <TabsList className="grid w-full grid-cols-2 mb-6">
         <TabsTrigger value="general">Comptabilité Générale</TabsTrigger>
         <TabsTrigger value="guso">Comptabilité GUSO</TabsTrigger>

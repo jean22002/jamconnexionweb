@@ -7,6 +7,7 @@ import { Calendar, DollarSign, FileText, Download, Upload, Filter } from 'lucide
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
+import { AccountingDisclaimer } from "../components/accounting/AccountingDisclaimer";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const invoiceUrl = (f) => `${f.startsWith("/api") ? process.env.REACT_APP_BACKEND_URL : API}${f}?token=${encodeURIComponent(localStorage.getItem("token") || "")}`;
@@ -116,6 +117,7 @@ export default function VenueAccounting() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
+        <AccountingDisclaimer className="mb-6" />
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">💰 Comptabilité</h1>
           <p className="text-gray-300">Gestion des paiements et factures</p>

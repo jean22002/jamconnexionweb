@@ -37,6 +37,9 @@ export default function CGU() {
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 2 – Accès à la plateforme</h2>
             <p>L'accès à Jam Connexion nécessite la création d'un compte utilisateur. L'utilisateur doit fournir des informations exactes et complètes lors de son inscription. Il est responsable de la confidentialité de ses identifiants de connexion.</p>
+            <p className="mt-3" data-testid="cgu-accounting">
+              <strong>Espace comptabilité.</strong> Les outils de comptabilité et de suivi des factures proposés par Jam Connexion sont fournis à titre informatif, pour faciliter le suivi des événements et des paiements. Ils ne constituent ni une comptabilité officielle, ni un logiciel de facturation certifié, ni un conseil comptable ou fiscal. Chaque utilisateur reste responsable de l'établissement, de la conservation (y compris en double, hors de Jam Connexion) et de la déclaration de ses factures et justificatifs.
+            </p>
             <p className="mt-3" data-testid="cgu-age">
               <strong>Âge minimum.</strong> L'inscription à Jam Connexion est réservée aux personnes âgées de 15 ans ou plus. La souscription d'un abonnement payant est réservée aux personnes âgées de 18 ans ou plus, et l'inscription d'un établissement doit être effectuée par un représentant majeur. Les utilisateurs âgés de 15 à 17 ans peuvent utiliser les fonctionnalités gratuites ; leurs coordonnées (email, téléphone) ne sont jamais communiquées aux autres utilisateurs et les échanges se font uniquement par la messagerie Jam Connexion.
             </p>

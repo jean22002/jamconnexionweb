@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { toast } from "sonner";
 import axios from "axios";
+import { AccountingDisclaimer } from "../../../components/accounting/AccountingDisclaimer";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -214,6 +215,7 @@ export default function AccountingTab({
 
   return (
     <div className="glassmorphism rounded-2xl p-6">
+      <AccountingDisclaimer className="mb-6" />
       {/* Header */}
       <div className="mb-6">
         <h2 className="font-heading font-semibold text-xl mb-2 flex items-center gap-2">

@@ -101,6 +101,11 @@ def decrypt_token(record: dict) -> str:
 async def checkout_store_context(db, user_id: str, body: dict) -> dict:
     """Lit store_platform / external_purchase_token / external_token_type d'une demande de paiement.
     Renvoie les métadonnées Stripe à ajouter (vide pour le site)."""
+    from utils.stripe_config import stripe_mode, TEST_ACCOUNT_DOMAIN
+    if stripe_mode() == "test":
+        u = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1, "is_test_account": 1}) or {}
+        if not (u.get("is_test_account") or (u.get("email") or "").lower().endswith(TEST_ACCOUNT_DOMAIN)):
+            raise _err("TEST_MODE_RESTRICTED", "Paiement de test réservé aux comptes de test.", 403)
     platform = (body or {}).get("store_platform") or "web"
     if platform not in PLATFORMS:
         raise _err("INVALID_EXTERNAL_TOKEN", "store_platform doit valoir ios, android ou web.")

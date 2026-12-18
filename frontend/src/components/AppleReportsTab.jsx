@@ -12,6 +12,7 @@ const eur = (milli) => `${(milli / 1000).toFixed(2).replace('.', ',')} €`;
 const date = (ms) => (ms ? new Date(ms).toLocaleDateString('fr-FR') : '—');
 const MODES = { off: 'Désactivé', sandbox: 'Test Apple (bac à sable)', production: 'Production' };
 const CHANNELS = { api: 'API (iOS 26.4+)', manual: 'Manuel (iOS 26.2–26.3)', review: 'Version iOS à vérifier' };
+const TOKEN_STATUS = { unused: 'Non utilisé', checkout_started: 'Paiement commencé', purchased: 'Acheté', no_purchase: 'Sans achat', unrecognized: 'Non reconnu' };
 const STATES = { pending: 'En attente', sent: 'Déclaré', failed: 'Refusé', retry: 'Nouvel essai', uncertain: 'À vérifier' };
 
 const Stat = ({ label, value, testid, warn }) => (
@@ -29,7 +30,7 @@ const TokensTable = ({ tokens, onChannel }) => (
         <tbody>{tokens.map((t) => (
           <tr key={t.ref} className="border-t border-white/5" data-testid={`apple-token-${t.ref}`}>
             <td>{new Date(t.created_at).toLocaleDateString('fr-FR')}</td><td>{t.token_type}</td><td>{t.os_version || '—'}</td>
-            <td>{t.status}</td>
+            <td>{TOKEN_STATUS[t.status] || t.status}</td>
             <td>{t.channel === 'review'
               ? <span className="flex gap-1">
                   <Button size="sm" variant="outline" onClick={() => onChannel(t.ref, 'api')} data-testid={`apple-token-api-${t.ref}`}>API</Button>

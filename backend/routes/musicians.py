@@ -1930,7 +1930,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
             )
         
         # Build 241 — billing_cycle monthly|yearly (essai 60 / 90 jours)
-        from utils.stripe_config import MUSICIAN_TRIAL_DAYS, PRICE_IDS, get_vat_rate_id
+        from utils.stripe_config import MUSICIAN_TRIAL_DAYS, PRICE_IDS, get_vat_rate_id, price_id
         try:
             body = await request.json()
         except Exception:
@@ -1954,7 +1954,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         checkout_session = stripe.checkout.Session.create(
             customer=stripe_customer_id,
             payment_method_types=['card'],
-            line_items=[{'price': PRICE_IDS['musician'][billing_cycle], 'quantity': 1}],
+            line_items=[{'price': price_id('musician', billing_cycle), 'quantity': 1}],
             mode='subscription',
             subscription_data={
                 **({'trial_period_days': trial_days} if trial_days else {}),
@@ -2067,8 +2067,8 @@ async def musician_billing_portal(request: Request, current_user: dict = Depends
     stripe.api_key = get_stripe_key()
     origin = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
     try:
-        from utils.stripe_config import PORTAL_CONFIGS
-        session = stripe.billing_portal.Session.create(customer=customer, configuration=PORTAL_CONFIGS["musician"], return_url=f"{origin}/musician")
+        from utils.stripe_config import PORTAL_CONFIGS, portal_config
+        session = stripe.billing_portal.Session.create(customer=customer, **({"configuration": portal_config("musician")} if portal_config("musician") else {}), return_url=f"{origin}/musician")
     except Exception as e:
         logger.error(f"Billing portal error: {e}")
         raise HTTPException(status_code=503, detail={"code": "PORTAL_UNAVAILABLE", "message": "Espace abonnement momentanément indisponible"})

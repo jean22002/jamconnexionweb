@@ -63,3 +63,35 @@ def backfill_subscriptions_vat() -> int:
         if ensure_subscription_vat(s):
             n += 1
     return n
+
+
+# Build 313c — mode test Stripe (preview) : prix de test identiques, comptes de test uniquement
+TEST_PRICES = {"musician": {"monthly": (499, "month"), "yearly": (4990, "year")}, "venue": {"monthly": (999, "month"), "yearly": (9999, "year")}}
+TEST_ACCOUNT_DOMAIN = "@jamconnexion-test.fr"
+_test_price_ids = {}
+
+
+def stripe_mode() -> str:
+    return "test" if get_stripe_key().startswith(("sk_test_", "rk_test_")) else "live"
+
+
+def price_id(role: str, cycle: str) -> str:
+    if stripe_mode() == "live":
+        return PRICE_IDS[role][cycle]
+    lookup = f"jc_{role}_{cycle}"
+    if lookup in _test_price_ids:
+        return _test_price_ids[lookup]
+    import stripe
+    key = get_stripe_key()
+    found = stripe.Price.list(lookup_keys=[lookup], active=True, limit=1, api_key=key).data
+    if not found:
+        amount, interval = TEST_PRICES[role][cycle]
+        product = stripe.Product.create(name=f"[TEST] {'Musicien PRO' if role == 'musician' else 'Établissement PRO'}", api_key=key)
+        found = [stripe.Price.create(product=product.id, unit_amount=amount, currency="eur", recurring={"interval": interval},
+                                     lookup_key=lookup, api_key=key)]
+    _test_price_ids[lookup] = found[0].id
+    return found[0].id
+
+
+def portal_config(role: str) -> str | None:
+    return PORTAL_CONFIGS[role] if stripe_mode() == "live" else None

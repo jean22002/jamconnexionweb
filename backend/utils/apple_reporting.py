@@ -20,6 +20,7 @@ BUNDLE_ID = "com.jamconnexion.mobile"
 COMMISSION_WINDOW_MS = 7 * 86400 * 1000
 NO_PURCHASE_DELAY_MS = 10 * 86400 * 1000
 PRODUCT_IDS = {pid: f"jc.{role}_pro.{cycle}" for role, c in PRICE_IDS.items() for cycle, pid in c.items()}
+PRODUCT_LOOKUPS = {f"jc_{role}_{cycle}": f"jc.{role}_pro.{cycle}" for role, c in PRICE_IDS.items() for cycle in c}
 PRODUCT_TITLES = {"musician": "Musicien PRO", "venue": "Établissement PRO"}
 EVENTS = {"subscription_create": "SUBSCRIPTION_START", "subscription_cycle": "RENEWAL", "subscription_update": "SUBSCRIPTION_CHANGE"}
 
@@ -121,13 +122,13 @@ async def record_invoice(db, invoice) -> dict | None:
     commissionable = start["commissionable"] if start else (created_ms - (tap_ms or created_ms)) <= COMMISSION_WINDOW_MS
     doc = {
         "id": str(uuid.uuid4()), "kind": "buy", "token_ref": token["ref"], "external_purchase_id": token["external_purchase_id"],
-        "sandbox": bool(token.get("sandbox")), "user_id": token["user_id"], "stripe_invoice_id": invoice["id"],
+        "sandbox": bool(token.get("sandbox")) or invoice.get("livemode") is False, "user_id": token["user_id"], "stripe_invoice_id": invoice["id"],
         "stripe_subscription_id": sub_id, "stripe_payment_intent": _payment_intent(invoice),
         "subscription_event": event, "reference_line_item_id": start["id"] if start else None,
         "creation_ms": created_ms, "period_start_ms": p_start, "period_end_ms": p_end,
         "days_of_paid_service": days_before, "paid_days": round((p_end - p_start) / 86400000) if paid > 0 else 0,
         "amount_incl_milli": paid * 10, "tax_milli": tax * 10, "amount_excl_milli": (paid - tax) * 10,
-        "refunded_excl_milli": 0, "product_id": PRODUCT_IDS.get(_price_id(line), _price_id(line) or "jc.unknown"),
+        "refunded_excl_milli": 0, "product_id": PRODUCT_IDS.get(_price_id(line)) or PRODUCT_LOOKUPS.get(((line.get("price") or {}).get("lookup_key")) or "", _price_id(line) or "jc.unknown"),
         "commissionable": commissionable, "month": datetime.fromtimestamp(created_ms / 1000, timezone.utc).strftime("%Y-%m"),
         "status": "pending", "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -451,7 +452,9 @@ async def process_notification(db, payload) -> str:
     uid = payload.notificationUUID
     try:
         await db.apple_notifications.insert_one({"uuid": uid, "type": str(payload.rawNotificationType or payload.notificationType),
-                                                 "subtype": str(payload.rawSubtype or payload.subtype), "received_at": datetime.now(timezone.utc).isoformat()})
+                                                 "subtype": str(payload.rawSubtype or payload.subtype),
+                                                 "env": "sandbox" if "Sandbox" in str(getattr(getattr(payload, "data", None), "rawEnvironment", "") or "") else "production",
+                                                 "received_at": datetime.now(timezone.utc).isoformat()})
     except Exception:
         return "duplicate"
     ept = payload.externalPurchaseToken

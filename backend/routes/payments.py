@@ -24,7 +24,7 @@ STRIPE_PRICE_ID = os.environ.get('STRIPE_PRICE_ID', 'price_1SpH8aBykagrgoTUBAdOU
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
 SUBSCRIPTION_PRICE = 9.99
 
-from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS, PRICE_IDS, PORTAL_CONFIGS, VENUE_EARLY_LIMIT, get_vat_rate_id
+from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS, PRICE_IDS, PORTAL_CONFIGS, VENUE_EARLY_LIMIT, get_vat_rate_id, price_id, portal_config
 stripe.api_key = get_stripe_key()
 
 @router.post("/checkout")
@@ -60,7 +60,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
         from utils.trial_guard import has_used_trial
         if await has_used_trial(db, current_user["id"], current_user["email"]):
             trial_days = 0  # Build 283 — un seul essai par personne
-        line_item = {'price': PRICE_IDS["venue"][billing_cycle], 'quantity': 1}
+        line_item = {'price': price_id("venue", billing_cycle), 'quantity': 1}
         
         # Create Stripe checkout session for subscription
         session = stripe.checkout.Session.create(
@@ -346,7 +346,7 @@ async def venue_billing_portal(request: Request, current_user: dict = Depends(ge
     origin = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
     try:
         session = stripe.billing_portal.Session.create(api_key=get_stripe_key(), customer=customer,
-                                                       configuration=PORTAL_CONFIGS["venue"], return_url=f"{origin}/venue")
+                                                       **({"configuration": portal_config("venue")} if portal_config("venue") else {}), return_url=f"{origin}/venue")
     except Exception as e:
         logger.error(f"Venue billing portal error: {e}")
         raise HTTPException(status_code=503, detail={"code": "PORTAL_UNAVAILABLE", "message": "Espace abonnement momentanément indisponible"})

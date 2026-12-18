@@ -158,6 +158,12 @@ async def stripe_webhook(request: Request):
             logger.error(f"Invalid webhook signature: {e}")
             raise HTTPException(status_code=400, detail="Invalid signature")
     
+    # Build 313c — un événement Stripe test n'est jamais traité par un serveur live (et inversement)
+    from utils.stripe_config import stripe_mode
+    if bool(event.get("livemode")) != (stripe_mode() == "live"):
+        logger.warning(f"Stripe event {event.id} ignored: livemode={event.get('livemode')} vs server {stripe_mode()}")
+        return {"status": "ignored_mode"}
+
     # Build 313 — journal des achats iOS pour les déclarations Apple (n'affecte jamais le traitement Stripe)
     try:
         from utils.apple_reporting import handle_stripe_event

@@ -4,6 +4,15 @@ import { CheckCircle, XCircle, Loader2, Mail } from "lucide-react";
 import { Button } from "../components/ui/button";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
+// Un lien ne doit être vérifié qu'une fois, même si la page est montée deux fois (Build 318)
+const verifications = new Map();
+const verifyOnce = (token) => {
+  if (!verifications.has(token)) {
+    verifications.set(token, fetch(`${API_URL}/api/auth/verify-email?token=${token}`)
+      .then(async (res) => ({ ok: res.ok, status: res.status, data: await res.json() })));
+  }
+  return verifications.get(token);
+};
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -25,8 +34,7 @@ export default function VerifyEmail() {
 
     const verify = async () => {
       try {
-        const res = await fetch(`${API_URL}/api/auth/verify-email?token=${token}`);
-        const data = await res.json();
+        const { data, ...res } = await verifyOnce(token);
 
         if (res.ok) {
           if (data.already_verified) {

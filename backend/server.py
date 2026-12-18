@@ -12,6 +12,13 @@ _test_db = (_os.environ.get("DB_NAME_OVERRIDE") or "").strip()
 if _test_db and ".preview.emergentagent.com" in (_os.environ.get("APP_URL") or "") and _test_db != _os.environ.get("DB_NAME"):
     _os.environ["DB_NAME"] = _test_db
     _os.environ["JC_TEST_DATABASE"] = "1"
+    # Identifiants MongoDB limités à la base de test (si fournis) : la preview ne peut alors plus lire la production
+    if (_os.environ.get("MONGO_URL_TEST") or "").startswith("mongodb"):
+        _os.environ["MONGO_URL"] = "".join(_os.environ["MONGO_URL_TEST"].split()).rstrip(".")
+    from dotenv import dotenv_values as _dv
+    _preview_url = _os.environ.get("PREVIEW_APP_URL") or _dv(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".env")).get("PREVIEW_APP_URL")
+    if _preview_url:
+        _os.environ["APP_URL"] = _preview_url
 elif _test_db and _test_db != _os.environ.get("DB_NAME"):
     print(f"⚠️ DB_NAME_OVERRIDE ignoré : APP_URL n'est pas une adresse de preview (base utilisée : {_os.environ.get('DB_NAME')})")
 
@@ -60,7 +67,7 @@ UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
 load_dotenv(ROOT_DIR / '.env')
-if os.environ.get("MONGO_URL_OVERRIDE"):
+if os.environ.get("MONGO_URL_OVERRIDE") and not (os.environ.get("JC_TEST_DATABASE") and (os.environ.get("MONGO_URL_TEST") or "").startswith("mongodb")):
     os.environ["MONGO_URL"] = "".join(os.environ["MONGO_URL_OVERRIDE"].split()).rstrip(".")
 
 # Setup logging FIRST

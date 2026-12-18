@@ -32,6 +32,16 @@ async def send_email(
     Returns:
         bool: True if email sent successfully, False otherwise
     """
+    # Build 318 — base de test (preview) : aucun email réel, sauf adresses autorisées ; le reste va dans email_outbox
+    if os.environ.get("JC_TEST_DATABASE"):
+        allow = {a.strip().lower() for a in os.environ.get("TEST_EMAIL_ALLOWLIST", "").split(",") if a.strip()}
+        if (to_email or "").lower() not in allow:
+            from utils import get_db
+            from datetime import datetime, timezone
+            await get_db().email_outbox.insert_one({"to": to_email, "subject": subject, "html": html_content,
+                                                   "at": datetime.now(timezone.utc).isoformat()})
+            logger.info(f"🧪 Email de test non envoyé (boîte de test) : {subject}")
+            return True
     if not resend.api_key:
         logger.error("RESEND_API_KEY not configured")
         return False

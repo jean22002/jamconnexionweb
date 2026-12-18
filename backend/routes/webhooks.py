@@ -158,6 +158,13 @@ async def stripe_webhook(request: Request):
             logger.error(f"Invalid webhook signature: {e}")
             raise HTTPException(status_code=400, detail="Invalid signature")
     
+    # Build 313 — journal des achats iOS pour les déclarations Apple (n'affecte jamais le traitement Stripe)
+    try:
+        from utils.apple_reporting import handle_stripe_event
+        await handle_stripe_event(db, event)
+    except Exception as e:
+        logger.error(f"Apple ledger failed for {event.type}: {e}")
+
     # Handle the event
     try:
         if event.type == 'checkout.session.completed':

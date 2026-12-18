@@ -4,9 +4,9 @@ import hashlib
 import json
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, MultiFernet
 from fastapi import HTTPException
 
 BUNDLE_ID = "com.jamconnexion.mobile"
@@ -18,9 +18,19 @@ def _err(code: str, message: str, status: int = 400):
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
 
-def _fernet() -> Fernet:
+def _legacy_fernet() -> Fernet:
     key = hashlib.sha256(("external-token:" + os.environ["JWT_SECRET"]).encode()).digest()
     return Fernet(base64.urlsafe_b64encode(key))
+
+
+def _fernet() -> MultiFernet:
+    """Build 313 — clé dédiée EXTERNAL_TOKEN_KEY (chiffrement), ancienne clé gardée pour la lecture."""
+    keys = [Fernet(os.environ["EXTERNAL_TOKEN_KEY"])] if os.environ.get("EXTERNAL_TOKEN_KEY") else []
+    return MultiFernet(keys + [_legacy_fernet()])
+
+
+def key_version() -> int:
+    return 2 if os.environ.get("EXTERNAL_TOKEN_KEY") else 1
 
 
 def _decode_ios(token: str) -> dict:
@@ -33,7 +43,7 @@ def _decode_ios(token: str) -> dict:
     return data
 
 
-async def register_token(db, user_id: str, platform: str, token: str, token_type: str = None) -> dict:
+async def register_token(db, user_id: str, platform: str, token: str, token_type: str = None, os_version: str = None) -> dict:
     """Valide et enregistre un token. Renvoie l'enregistrement (sans le token brut)."""
     if platform not in ("ios", "android"):
         raise _err("INVALID_EXTERNAL_TOKEN", "Plateforme inconnue.")
@@ -43,6 +53,8 @@ async def register_token(db, user_id: str, platform: str, token: str, token_type
     if len(token) > 8000:
         raise _err("INVALID_EXTERNAL_TOKEN", "Jeton trop long.")
     record = {"platform": platform, "user_id": user_id}
+    if os_version:
+        record["os_version"] = str(os_version)[:20]
     if platform == "ios":
         if token_type not in IOS_TOKEN_TYPES:
             raise _err("INVALID_EXTERNAL_TOKEN", "external_token_type doit valoir acquisition ou services.")
@@ -64,11 +76,16 @@ async def register_token(db, user_id: str, platform: str, token: str, token_type
     if existing:
         if existing["user_id"] != user_id:
             raise _err("INVALID_EXTERNAL_TOKEN", "Ce jeton appartient à un autre compte.")
+        if os_version and not existing.get("os_version"):
+            await db.external_store_tokens.update_one(key, {"$set": {"os_version": record["os_version"]}})
+        existing.pop("token_encrypted", None)
+        existing.pop("token_encrypted_legacy", None)
         return existing
     now = datetime.now(timezone.utc).isoformat()
     record.update({
         "ref": str(uuid.uuid4()),
         "token_encrypted": _fernet().encrypt(token.encode()).decode(),
+        "key_version": key_version(),
         "status": "unused",
         "created_at": now,
     })
@@ -92,6 +109,50 @@ async def checkout_store_context(db, user_id: str, body: dict) -> dict:
     token = (body or {}).get("external_purchase_token")
     if not token:
         raise _err("EXTERNAL_TOKEN_REQUIRED", "Jeton de paiement Apple ou Google manquant.")
-    record = await register_token(db, user_id, platform, token, (body or {}).get("external_token_type"))
+    record = await register_token(db, user_id, platform, token, (body or {}).get("external_token_type"), (body or {}).get("os_version"))
+    if platform == "ios":
+        await _ios_checkout_lock(db, user_id)
     await db.external_store_tokens.update_one({"ref": record["ref"]}, {"$set": {"status": "checkout_started"}})
     return {"store_platform": platform, "external_txn_ref": record["ref"], "user_id": user_id}
+
+
+async def _ios_checkout_lock(db, user_id: str) -> None:
+    """Build 313 — bloque deux paiements iOS lancés en même temps (30 s)."""
+    now = datetime.now(timezone.utc)
+    res = await db.checkout_locks.find_one_and_update(
+        {"_id": f"ios:{user_id}", "until": {"$lt": now.isoformat()}},
+        {"$set": {"until": (now + timedelta(seconds=30)).isoformat()}}, upsert=False)
+    if res:
+        return
+    try:
+        await db.checkout_locks.insert_one({"_id": f"ios:{user_id}", "until": (now + timedelta(seconds=30)).isoformat()})
+    except Exception:
+        raise _err("CHECKOUT_IN_PROGRESS", "Un paiement est déjà en cours, réessayez dans quelques secondes.", 409)
+
+
+async def migrate_encryption(db, dry_run: bool = True, scope: dict | None = None) -> dict:
+    """Rechiffre les jetons avec EXTERNAL_TOKEN_KEY ; l'ancien chiffrement est conservé pour restauration."""
+    if not os.environ.get("EXTERNAL_TOKEN_KEY"):
+        raise _err("KEY_MISSING", "EXTERNAL_TOKEN_KEY absente.", 409)
+    new, done, errors = Fernet(os.environ["EXTERNAL_TOKEN_KEY"]), 0, []
+    async for t in db.external_store_tokens.find({**(scope or {}), "key_version": {"$ne": 2}}, {"_id": 0, "ref": 1, "token_encrypted": 1}):
+        try:
+            clear = _legacy_fernet().decrypt(t["token_encrypted"].encode())
+            enc = new.encrypt(clear).decode()
+            assert _fernet().decrypt(enc.encode()) == clear
+        except Exception as e:
+            errors.append({"ref": t["ref"], "error": type(e).__name__})
+            continue
+        if not dry_run:
+            await db.external_store_tokens.update_one({"ref": t["ref"], "key_version": {"$ne": 2}}, {"$set": {
+                "token_encrypted": enc, "token_encrypted_legacy": t["token_encrypted"], "key_version": 2}})
+        done += 1
+    return {"dry_run": dry_run, "migrated": done, "errors": errors}
+
+
+async def restore_encryption(db, scope: dict | None = None) -> dict:
+    n = 0
+    async for t in db.external_store_tokens.find({**(scope or {}), "token_encrypted_legacy": {"$exists": True}}, {"_id": 0, "ref": 1, "token_encrypted_legacy": 1}):
+        await db.external_store_tokens.update_one({"ref": t["ref"]}, {"$set": {"token_encrypted": t["token_encrypted_legacy"], "key_version": 1}, "$unset": {"token_encrypted_legacy": ""}})
+        n += 1
+    return {"restored": n}

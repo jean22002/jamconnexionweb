@@ -11,8 +11,7 @@
 - **Password** : `test`
 
 ### Admin
-- **Email** : `admin@example.com`
-- **Password** : `admin`
+- `admin@example.com` n'existe plus (vérifié 18/12, Build 313). Seul admin : compte réel du fondateur (ne pas utiliser). Tester les routes admin en process (dependency override de get_admin_user).
 
 ## URLs
 

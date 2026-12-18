@@ -8,3 +8,4 @@ class CheckoutRequest(BaseModel):
     store_platform: Optional[str] = "web"
     external_purchase_token: Optional[str] = None
     external_token_type: Optional[str] = None
+    os_version: Optional[str] = None

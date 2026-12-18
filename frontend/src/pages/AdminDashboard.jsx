@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import axios from 'axios';
 import { AdminPushTest } from '../components/AdminPushTest';
+import { AppleReportsTab } from '../components/AppleReportsTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -258,9 +259,10 @@ export default function AdminDashboard() {
         )}
 
         <Tabs defaultValue="reports" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
+          <TabsList className="grid w-full grid-cols-3 lg:w-[600px]">
             <TabsTrigger value="reports">Signalements</TabsTrigger>
             <TabsTrigger value="stats">Statistiques</TabsTrigger>
+            <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -465,6 +467,10 @@ export default function AdminDashboard() {
                 </Card>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="apple">
+            <AppleReportsTab token={token} />
           </TabsContent>
         </Tabs>
       </main>

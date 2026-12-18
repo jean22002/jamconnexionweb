@@ -295,6 +295,8 @@ from routes import contact as contact_routes
 api_router.include_router(contact_routes.router)
 from routes import store as store_routes  # Build 302
 api_router.include_router(store_routes.router)
+from routes import apple_reports as apple_reports_routes  # Build 313
+api_router.include_router(apple_reports_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page
@@ -463,6 +465,12 @@ async def startup_db_client():
         logger.info(f"✅ Artist categories migrated: {n} slots")
     except Exception as e:
         logger.error(f"❌ Artist categories migration failed: {e}")
+
+    try:
+        from utils.apple_reporting import ensure_indexes as _apple_idx
+        await _apple_idx(apple_reports_routes.db)
+    except Exception as e:
+        logger.error(f"❌ Apple indexes failed: {e}")
 
     # Build 311 — TVA 20 % incluse sur les prochaines factures des abonnements existants
     try:

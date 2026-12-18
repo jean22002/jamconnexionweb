@@ -7,6 +7,11 @@ if not _os.environ.get("MONGO_URL_OVERRIDE"):
         _os.environ["MONGO_URL_OVERRIDE"] = _ov
 if _os.environ.get("MONGO_URL_OVERRIDE"):
     _os.environ["MONGO_URL"] = "".join(_os.environ["MONGO_URL_OVERRIDE"].split()).rstrip(".")
+# Build 318 — base de test réservée à la preview : DB_NAME_OVERRIDE n'est appliqué que si APP_URL est une adresse de preview
+_test_db = (_os.environ.get("DB_NAME_OVERRIDE") or "").strip()
+if _test_db and ".preview.emergentagent.com" in (_os.environ.get("APP_URL") or "") and _test_db != _os.environ.get("DB_NAME"):
+    _os.environ["DB_NAME"] = _test_db
+    _os.environ["JC_TEST_DATABASE"] = "1"
 
 from fastapi import FastAPI, APIRouter, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -59,6 +64,7 @@ if os.environ.get("MONGO_URL_OVERRIDE"):
 # Setup logging FIRST
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+logger.info("🧪 PREVIEW : base de TEST " + os.environ["DB_NAME"] if os.environ.get("JC_TEST_DATABASE") else "🗄️ Base : " + os.environ.get("DB_NAME", ""))
 
 # MongoDB connection - Use production URL if ENVIRONMENT is production
 environment = os.environ.get('ENVIRONMENT', 'development')

@@ -24,6 +24,7 @@ class StageAlertFilters(BaseModel):
     artist_category: Optional[str] = None
     is_guso: Optional[bool] = None
     plateau_only: Optional[bool] = None
+    spectacle_genre: Optional[str] = None
 
 
 class StageAlertPayload(BaseModel):
@@ -88,6 +89,10 @@ async def _run_stage_alerts(slot_id: str) -> int:
         if not _match_slot_filters(
             slot, f.get("country"), f.get("region"), f.get("department"), f.get("style"), f.get("is_guso"), f.get("artist_category")
         ):
+            continue
+        sg = f.get("spectacle_genre")
+        if sg and ("Artiste spectacle" not in (slot.get("artist_categories") or [])
+                   or ((slot.get("spectacle_genres") or []) and sg not in slot["spectacle_genres"])):
             continue
         if f.get("plateau_only") and not slot.get("plateau_only"):
             continue

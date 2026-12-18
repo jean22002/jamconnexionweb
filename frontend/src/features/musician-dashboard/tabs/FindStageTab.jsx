@@ -1,3 +1,4 @@
+import { SPECTACLE_GENRES } from "../../venue-dashboard/tabs/SpecialKindFields";
 import { attendanceLabel, paymentLabel } from "../../../utils/catering";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,7 +15,7 @@ import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const ALL = "__all__";
-const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false, plateau_only: false };
+const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false, plateau_only: false, spectacle_genre: ALL };
 
 const formatDate = (d) => {
   try {
@@ -179,7 +180,11 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
 
   if (locked) return <ProLock />;
 
-  const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v, ...(k === "region" ? { department: ALL } : {}) }));
+  const set = (k) => (v) => setFilters((f) => ({
+    ...f, [k]: v,
+    ...(k === "region" ? { department: ALL } : {}),
+    ...(k === "artist_category" && v !== "Artiste spectacle" ? { spectacle_genre: ALL } : {}),
+  }));
   const depts = DEPARTEMENTS_FRANCE.filter((d) => filters.region === ALL || d.region === filters.region);
 
   return (
@@ -193,6 +198,9 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           <FilterSelect label="Département" value={filters.department} onChange={set("department")} options={depts.map((d) => ({ value: d.code, label: `${d.code} - ${d.nom}` }))} testId="find-stage-department" placeholder="Tous les départements" />
           <FilterSelect label="Style musical" value={filters.style} onChange={set("style")} options={MUSIC_STYLES_LIST.map((s) => ({ value: s, label: s }))} testId="find-stage-style" placeholder="Tous les styles" />
           <FilterSelect label="Type d'artiste" value={filters.artist_category} onChange={set("artist_category")} options={categories.map((c) => ({ value: c, label: c }))} testId="find-stage-category" placeholder="Tous les types" />
+          {filters.artist_category === "Artiste spectacle" && (
+            <FilterSelect label="Genre de spectacle" value={filters.spectacle_genre} onChange={set("spectacle_genre")} options={SPECTACLE_GENRES.map((g) => ({ value: g, label: g }))} testId="find-stage-spectacle-genre" placeholder="Tous les genres" />
+          )}
           <div className="flex items-end">
             <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
               <Switch checked={filters.is_guso} onCheckedChange={set("is_guso")} data-testid="find-stage-guso" />

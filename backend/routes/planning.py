@@ -275,6 +275,7 @@ async def list_planning_slots(
     is_guso: Optional[bool] = None,
     artist_category: Optional[str] = None,
     plateau_only: Optional[bool] = None,
+    spectacle_genre: Optional[str] = None,
     limit: int = 100,
 ):
     """List planning slots (only future slots by default)"""
@@ -287,6 +288,10 @@ async def list_planning_slots(
         query["accepts_plateaus"] = True if accepts_plateaus else {"$ne": True}
     if plateau_only:
         query["plateau_only"] = True
+    if spectacle_genre:  # Build 305 — créneaux spectacle de ce genre (ou sans genre précisé)
+        query["artist_categories"] = "Artiste spectacle"
+        query["$or"] = [{"spectacle_genres": spectacle_genre}, {"spectacle_genres": {"$in": [None, []]}},
+                        {"spectacle_genres": {"$exists": False}}]
     
     # By default, only show future slots
     if not include_past:
@@ -488,6 +493,7 @@ async def find_stage(
     is_guso: Optional[bool] = None,
     artist_category: Optional[str] = None,
     plateau_only: Optional[bool] = None,
+    spectacle_genre: Optional[str] = None,
     current_user: dict = Depends(get_current_user),
 ):
     """Build 243 — « 🔎 Trouver une scène » : créneaux ouverts à venir, réservé aux musiciens PRO."""
@@ -498,7 +504,7 @@ async def find_stage(
         })
     return await list_planning_slots(
         is_open=True, country=country, region=region, department=department, style=style,
-        is_guso=is_guso, artist_category=artist_category, plateau_only=plateau_only, limit=300,
+        is_guso=is_guso, artist_category=artist_category, plateau_only=plateau_only, spectacle_genre=spectacle_genre, limit=300,
     )
 
 

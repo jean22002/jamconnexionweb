@@ -1,3 +1,4 @@
+from utils.stripe_config import period_end  # Build 315 — API Stripe 2025+
 from fastapi import APIRouter, HTTPException, Depends, Request
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime, timezone
@@ -207,14 +208,14 @@ async def cancel_subscription_renewal(current_user: dict = Depends(get_current_u
             {"$set": {
                 "subscription_cancel_at_period_end": True,
                 "subscription_cancelled_at": datetime.now(timezone.utc).isoformat(),
-                "subscription_end_date": datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+                "subscription_end_date": datetime.fromtimestamp(period_end(subscription), tz=timezone.utc).isoformat()
             }}
         )
         
         return {
             "success": True,
             "message": "Le renouvellement automatique a été annulé. Votre abonnement restera actif jusqu'à la fin de la période.",
-            "end_date": datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+            "end_date": datetime.fromtimestamp(period_end(subscription), tz=timezone.utc).isoformat()
         }
     
     except stripe.error.StripeError as e:
@@ -271,7 +272,7 @@ async def reactivate_subscription_renewal(current_user: dict = Depends(get_curre
         return {
             "success": True,
             "message": "Le renouvellement automatique a été réactivé.",
-            "next_billing_date": datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+            "next_billing_date": datetime.fromtimestamp(period_end(subscription), tz=timezone.utc).isoformat()
         }
     
     except stripe.error.StripeError as e:

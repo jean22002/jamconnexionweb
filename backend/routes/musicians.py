@@ -1,3 +1,4 @@
+from utils.stripe_config import period_end  # Build 315 — API Stripe 2025+
 import re
 """
 Musicians router - Handles musician profiles, friends, and bands
@@ -2107,7 +2108,7 @@ async def cancel_pro_subscription(request: Request, current_user: dict = Depends
         
         return {
             "message": "Subscription canceled",
-            "access_until": subscription.current_period_end
+            "access_until": period_end(subscription)
         }
     
     except Exception as e:

@@ -95,3 +95,12 @@ def price_id(role: str, cycle: str) -> str:
 
 def portal_config(role: str) -> str | None:
     return PORTAL_CONFIGS[role] if stripe_mode() == "live" else None
+
+
+def period_end(subscription) -> int | None:
+    """Fin de période : sur l'objet abonnement (anciennes API) ou sur son 1er élément (API 2025+)."""
+    end = subscription.get("current_period_end")
+    if end:
+        return end
+    items = (subscription.get("items") or {}).get("data") or []
+    return items[0].get("current_period_end") if items else None

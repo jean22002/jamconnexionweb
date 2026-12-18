@@ -1,3 +1,4 @@
+from utils.stripe_config import period_end  # Build 315 — API Stripe 2025+
 from fastapi import APIRouter, HTTPException, Request
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime, timezone
@@ -41,8 +42,8 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
             upd["billing_cycle"] = "yearly" if interval == "year" else "monthly"
         except Exception:
             pass
-        if getattr(subscription, "current_period_end", None):
-            upd["subscription_expires"] = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+        if period_end(subscription):
+            upd["subscription_expires"] = datetime.fromtimestamp(period_end(subscription), tz=timezone.utc).isoformat()
     m = await db.musicians.find_one({"user_id": user_id}, {"_id": 0, "subscription_started": 1})
     if is_pro and not (m or {}).get("subscription_started"):
         upd["subscription_started"] = datetime.now(timezone.utc).isoformat()
@@ -77,8 +78,8 @@ async def _sync_venue_sub(user_id: str, subscription) -> None:
         pass
     if getattr(subscription, "trial_end", None):
         upd["stripe_trial_end"] = datetime.fromtimestamp(subscription.trial_end, tz=timezone.utc).isoformat()
-    if getattr(subscription, "current_period_end", None):
-        upd["subscription_end_date"] = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc).isoformat()
+    if period_end(subscription):
+        upd["subscription_end_date"] = datetime.fromtimestamp(period_end(subscription), tz=timezone.utc).isoformat()
     await db.venues.update_one({"user_id": user_id}, {"$set": upd})
     await db.users.update_one({"id": user_id}, {"$set": {
         "stripe_customer_id": subscription.customer,
@@ -214,7 +215,7 @@ async def stripe_webhook(request: Request):
                         update_data["stripe_subscription_id"] = subscription_id
                         update_data["stripe_customer_id"] = subscription.customer
                         update_data["subscription_end_date"] = datetime.fromtimestamp(
-                            subscription.current_period_end, tz=timezone.utc
+                            period_end(subscription), tz=timezone.utc
                         ).isoformat()
                         update_data["subscription_cancel_at_period_end"] = subscription.cancel_at_period_end
                         logger.info(f"Retrieved subscription details: {subscription_id}")
@@ -331,7 +332,7 @@ async def stripe_webhook(request: Request):
                 return {"status": "success"}
 
             plan_type = (subscription.metadata or {}).get("plan_type", "musician_yearly")
-            current_end = subscription.current_period_end  # timestamp UTC
+            current_end = period_end(subscription)  # timestamp UTC
 
             # Étendre de +30 jours via l'API Stripe (trial_end en mode "extend")
             new_end_ts = current_end + 30 * 86400

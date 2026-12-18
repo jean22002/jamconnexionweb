@@ -132,6 +132,7 @@ export const AppleReportsTab = ({ token }) => {
           {lastRun.errors?.map((e) => <p key={e} className="text-amber-400">{e}</p>)}
         </CardContent></Card>
       )}
+      <p className="text-xs text-muted-foreground" data-testid="apple-notifications-url">Adresse des notifications App Store Server (V2) : <code>{API}/api/apple/notifications</code> · {data.notifications.length} notification(s) reçue(s)</p>
       <p className="text-xs text-muted-foreground" data-testid="apple-commission-note">Commission estimée sur le montant hors TVA, 15 % (10 % avec le Small Business Program ou après un an d'abonnement), pour les achats faits dans les 7 jours après le clic. Estimation indicative : seule la facture Apple fait foi.</p>
       <TokensTable tokens={data.tokens} onChannel={setChannel} />
       <LinesTable lines={data.lines} />

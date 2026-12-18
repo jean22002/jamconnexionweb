@@ -43,6 +43,20 @@ async def cron_apple_reports(request: Request, authorization: str | None = Heade
     return {"status": "accepted"}
 
 
+@router.post("/apple/notifications")
+async def apple_notifications(request: Request):
+    """App Store Server Notifications V2 : adresse à renseigner dans App Store Connect."""
+    try:
+        signed = (await request.json()).get("signedPayload")
+        payload = ar.decode_notification(signed)
+    except Exception as e:
+        logger.warning(f"Apple notification rejected: {e}")
+        raise HTTPException(400, detail={"code": "INVALID_SIGNATURE", "message": "Notification Apple invalide."})
+    result = await ar.process_notification(db, payload)
+    logger.info(f"Apple notification {payload.notificationUUID}: {result}")
+    return {"status": result}
+
+
 @router.get("/admin/apple/overview")
 async def overview(admin=Depends(get_admin_user)):
     tokens = await db.external_store_tokens.find({"platform": "ios"}, HIDDEN).sort("created_at", -1).to_list(200)
@@ -56,6 +70,7 @@ async def overview(admin=Depends(get_admin_user)):
     count = lambda coll, key: {s: sum(1 for x in coll if x.get(key) == s) for s in {x.get(key) for x in coll}}
     return {
         "mode": ar.report_mode(), "keys_configured": ar.keys_configured(), "small_business": bool(setting.get("small_business")),
+        "notifications": await db.apple_notifications.find({}, {"_id": 0}).sort("received_at", -1).to_list(50),
         "tokens": tokens, "lines": lines, "reports": reports, "runs": runs,
         "counts": {"tokens": count(tokens, "status"), "lines": count(lines, "status"), "reports": count(reports, "state")},
         "commission_month": await ar.estimate_commission(db, month), "commission_total": await ar.estimate_commission(db),

@@ -58,6 +58,10 @@ async def main():
     async def no_refund_sync(db_, days=40):
         return 0
     ar.sync_refunds = no_refund_sync
+
+    async def no_history(db_, env, days=30):
+        return 0
+    ar.sync_notification_history = no_history
     try:
         # 1. Jeton iOS sandbox + version d'iOS, chiffrement nouvelle clé
         now = int(time.time())
@@ -224,7 +228,31 @@ async def main():
         rs = await st.restore_encryption(db, {"ref": rec["ref"]})
         d = await db.external_store_tokens.find_one({"ref": rec["ref"]})
         check("restauration : ancien chiffrement remis, jeton lisible", rs["restored"] == 1 and d["token_encrypted"] == legacy_tok and "token_encrypted_legacy" not in d and st.decrypt_token(d) == tok)
+
+        # 13. Notifications Apple V2 (EXTERNAL_PURCHASE_TOKEN / UNREPORTED)
+        from types import SimpleNamespace as NS
+        known = await st.register_token(db, user, "ios", fake_token(f"SANDBOX_{PFX}ntf{now}"), "acquisition", "26.4")
+        mk = lambda epid, u: NS(notificationUUID=f"{PFX}{u}", rawNotificationType="EXTERNAL_PURCHASE_TOKEN", notificationType=None, rawSubtype="UNREPORTED", subtype=None,
+                                externalPurchaseToken=NS(externalPurchaseId=epid, tokenCreationDate=now * 1000, tokenExpirationDate=None, tokenType="ACQUISITION"))
+        r1 = await ar.process_notification(db, mk(f"SANDBOX_{PFX}ntf{now}", f"n1{now}"))
+        check("notification jeton connu sans achat : NO_LINE_ITEM préparé", r1 == "no_line_item" and await db.apple_reports.count_documents({"token_ref": known["ref"], "status_sent": "NO_LINE_ITEM"}) == 1)
+        r2 = await ar.process_notification(db, mk(f"SANDBOX_{PFX}ntf{now}", f"n1{now}"))
+        check("même notification reçue deux fois : ignorée", r2 == "duplicate")
+        r3 = await ar.process_notification(db, mk(f"SANDBOX_{PFX}ntf{now}", f"n2{now}"))
+        check("nouvelle notification pour un jeton déjà traité : pas de 2e déclaration", r3 == "already_handled" and await db.apple_reports.count_documents({"token_ref": known["ref"]}) == 1)
+        r4 = await ar.process_notification(db, mk(f"SANDBOX_{PFX}inconnu{now}", f"n3{now}"))
+        unk = await db.external_store_tokens.find_one({"external_purchase_id": f"SANDBOX_{PFX}inconnu{now}"})
+        check("notification jeton inconnu : UNRECOGNIZED_TOKEN préparé", r4 == "unrecognized" and unk and await db.apple_reports.count_documents({"token_ref": unk["ref"], "status_sent": "UNRECOGNIZED_TOKEN"}) == 1)
+        r5 = await ar.process_notification(db, NS(notificationUUID=f"{PFX}n4{now}", rawNotificationType="TEST", notificationType=None, rawSubtype=None, subtype=None, externalPurchaseToken=None))
+        check("notification TEST : ignorée", r5 == "ignored")
+        try:
+            ar.decode_notification("eyJhbGciOiJFUzI1NiJ9.e30.faux")
+            check("signature falsifiée refusée", False)
+        except ValueError:
+            check("signature falsifiée refusée", True)
     finally:
+        await db.external_store_tokens.update_many({"external_purchase_id": {"$regex": f"^SANDBOX_{PFX}"}, "user_id": None}, {"$set": {"user_id": user}})
+        await db.apple_notifications.delete_many({"uuid": {"$regex": f"^{PFX}"}})
         refs = [t["ref"] async for t in db.external_store_tokens.find({"user_id": user}, {"ref": 1})]
         await db.apple_line_items.delete_many({"token_ref": {"$in": refs}})
         await db.apple_reports.delete_many({"token_ref": {"$in": refs}})

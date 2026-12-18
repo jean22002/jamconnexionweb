@@ -219,8 +219,17 @@ def line_payload(line: dict) -> dict:
     return body
 
 
+def _private_key() -> str:
+    """Accepte le .p8 complet ou seulement son contenu (lignes BEGIN/END retirées par le formulaire)."""
+    raw = os.environ["APPLE_PRIVATE_KEY"].replace("\\n", "\n").strip()
+    if "BEGIN PRIVATE KEY" in raw and "\n" in raw:
+        return raw
+    body = "".join(raw.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "").split())
+    return "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i + 64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+
+
 def _jwt() -> str:
-    key = os.environ["APPLE_PRIVATE_KEY"].replace("\\n", "\n")
+    key = _private_key()
     now = int(time.time())
     return jwt.encode({"iss": os.environ["APPLE_ISSUER_ID"], "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1", "bid": BUNDLE_ID},
                       key, algorithm="ES256", headers={"kid": os.environ["APPLE_KEY_ID"], "typ": "JWT"})
@@ -305,6 +314,13 @@ async def run_reporting(db, trigger: str = "cron") -> dict:
         summary["refunds_synced"] = await sync_refunds(db)
     except Exception as e:
         summary["errors"].append(f"Synchronisation des remboursements Stripe impossible : {str(e)[:200]}")
+    summary["notifications_recovered"] = 0
+    if summary["keys"]:
+        for env in (["sandbox", "production"] if mode == "production" else ["sandbox"]):
+            try:
+                summary["notifications_recovered"] += await sync_notification_history(db, env)
+            except Exception as e:
+                summary["errors"].append(f"Historique des notifications Apple ({env}) indisponible : {str(e)[:150]}")
     summary["prepared"] = await _prepare_reports(db, _now_ms())
     async for rep in db.apple_reports.find({"state": {"$in": ["pending", "retry", "uncertain"]}}, {"_id": 0}):
         if rep["channel"] != "api":
@@ -404,3 +420,83 @@ async def ensure_indexes(db) -> None:
     await db.apple_line_items.create_index("stripe_invoice_id", unique=True, partialFilterExpression={"stripe_invoice_id": {"$type": "string"}})
     await db.apple_line_items.create_index("stripe_refund_id", unique=True, partialFilterExpression={"stripe_refund_id": {"$type": "string"}})
     await db.apple_reports.create_index("request_id", unique=True)
+    await db.apple_notifications.create_index("uuid", unique=True)
+
+
+# ---------- Notifications App Store Server V2 (jetons externes non déclarés) ----------
+
+CERTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "certs")
+
+
+def _verifier(env: str):
+    from appstoreserverlibrary.models.Environment import Environment
+    from appstoreserverlibrary.signed_data_verifier import SignedDataVerifier
+    roots = [open(os.path.join(CERTS_DIR, f), "rb").read() for f in sorted(os.listdir(CERTS_DIR)) if f.endswith(".cer")]
+    app_id = int(os.environ["APPLE_APP_APPLE_ID"]) if env == "production" else None
+    return SignedDataVerifier(roots, True, Environment.PRODUCTION if env == "production" else Environment.SANDBOX, BUNDLE_ID, app_id)
+
+
+def decode_notification(signed_payload: str):
+    """Vérifie la signature Apple (chaîne jusqu'aux racines Apple) ; essaie production puis sandbox."""
+    last = None
+    for env in ("production", "sandbox"):
+        try:
+            return _verifier(env).verify_and_decode_notification(signed_payload)
+        except Exception as e:
+            last = e
+    raise ValueError(f"Signature Apple invalide : {type(last).__name__}")
+
+
+async def process_notification(db, payload) -> str:
+    uid = payload.notificationUUID
+    try:
+        await db.apple_notifications.insert_one({"uuid": uid, "type": str(payload.rawNotificationType or payload.notificationType),
+                                                 "subtype": str(payload.rawSubtype or payload.subtype), "received_at": datetime.now(timezone.utc).isoformat()})
+    except Exception:
+        return "duplicate"
+    ept = payload.externalPurchaseToken
+    if (payload.rawNotificationType or "") != "EXTERNAL_PURCHASE_TOKEN" or not ept:
+        return "ignored"
+    epid = ept.externalPurchaseId
+    await db.apple_notifications.update_one({"uuid": uid}, {"$set": {"external_purchase_id": epid}})
+    token = await db.external_store_tokens.find_one({"platform": "ios", "external_purchase_id": epid}, {"_id": 0, "ref": 1, "status": 1, "no_purchase_reported": 1})
+    if token:
+        has_lines = await db.apple_line_items.count_documents({"token_ref": token["ref"]}, limit=1)
+        if has_lines or token.get("no_purchase_reported") or await db.apple_reports.count_documents({"token_ref": token["ref"]}, limit=1):
+            return "already_handled"
+        await _new_report(db, token["ref"], "NO_LINE_ITEM", [])
+        await db.external_store_tokens.update_one({"ref": token["ref"]}, {"$set": {"no_purchase_reported": True, "status": "no_purchase"}})
+        return "no_line_item"
+    ref = str(uuid.uuid4())
+    await db.external_store_tokens.insert_one({
+        "ref": ref, "platform": "ios", "user_id": None, "external_purchase_id": epid, "sandbox": epid.startswith("SANDBOX"),
+        "token_type": (ept.tokenType or "").lower() or None, "token_created_ms": ept.tokenCreationDate,
+        "token_expires_ms": getattr(ept, "tokenExpirationDate", None), "status": "unrecognized", "no_purchase_reported": True,
+        "source": "apple_notification", "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    await _new_report(db, ref, "UNRECOGNIZED_TOKEN", [])
+    return "unrecognized"
+
+
+async def sync_notification_history(db, env: str, days: int = 30) -> int:
+    """Rattrape les notifications Apple manquées (serveur indisponible)."""
+    end = _now_ms()
+    body, n = {"startDate": end - days * 86400000, "endDate": end}, 0
+    url = {"production": "https://api.storekit.itunes.apple.com", "sandbox": "https://api.storekit-sandbox.itunes.apple.com"}[env]
+    token = None
+    async with httpx.AsyncClient(timeout=20) as c:
+        for _ in range(20):
+            r = await c.post(f"{url}/inApps/v1/notifications/history", params={"paginationToken": token} if token else None,
+                             json=body, headers={"Authorization": f"Bearer {_jwt()}"})
+            r.raise_for_status()
+            data = r.json()
+            for item in data.get("notificationHistory") or []:
+                try:
+                    if await process_notification(db, decode_notification(item["signedPayload"])) not in ("duplicate", "ignored"):
+                        n += 1
+                except ValueError as e:
+                    logger.error(f"Apple history item rejected: {e}")
+            token = data.get("paginationToken")
+            if not data.get("hasMore"):
+                break
+    return n

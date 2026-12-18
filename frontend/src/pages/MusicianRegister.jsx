@@ -9,7 +9,7 @@ import { Checkbox } from '../components/ui/checkbox';
 import { ArrowLeft, Loader2, Check, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
-import { BirthDateField } from "../components/BirthDateField";
+import { BirthDateField, ageFromIso } from "../components/BirthDateField";
 import { apiErrorMessage } from "../utils/apiError";
 
 export default function MusicianRegister() {
@@ -59,6 +59,9 @@ export default function MusicianRegister() {
         toast.error('Les mots de passe ne correspondent pas');
         return;
       }
+      const age = ageFromIso(formData.birth_date);
+      if (age === null) return toast.error('Indiquez votre date de naissance');
+      if (age < 15) return toast.error('Jam Connexion est accessible à partir de 15 ans.');
       setStep(2);
       return;
     }

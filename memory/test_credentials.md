@@ -20,4 +20,5 @@
 - **Preview Emergent** : https://collapsible-map.preview.emergentagent.com
 
 ## Musicien GRATUIT (preview, Build 251)
-- free.musicien@jamconnexion-test.fr / Test1234! (email_verified forcé en base) — pour voir l'Offre PRO
+- free.musicien@jamconnexion-test.fr / Test1234! (email_verified forcé en base) — pour voir l'Offre PRO — date de naissance 1990-05-04 enregistrée (majeur, Build 302, non modifiable)
+- test@gmail.com et bar@gmail.com : AUCUNE date de naissance (ne pas en saisir : irréversible) — servent à tester birth_date_missing

@@ -24,3 +24,10 @@ export const BirthDateField = ({ value, onChange, isVenue = false, testId = "inp
     </p>
   </div>
 );
+
+export const ageFromIso = (iso) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  const now = new Date();
+  return now.getFullYear() - y - ((now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) ? 1 : 0);
+};

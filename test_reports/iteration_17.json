@@ -1,0 +1,38 @@
+{
+  "summary": "Build 302 (age / birth date confidentiality / phone privacy / store tokens / minor applications) tested end-to-end. Backend: 31/31 pytest pass (tests/test_build302_age_privacy.py). Frontend: birth date field on /musician-register, /venue-register, /auth register tab (required, confidentiality hint); 14-year-old submission shows toast 'Jam Connexion est accessible à partir de 15 ans.' (register API 400); birthdate-prompt appears on login for test@gmail.com and bar@gmail.com, 'Plus tard' closes it and it stays closed after reload in the same session; phone-public-switch enabled for free.musicien (toasts both ways, restored to off) and disabled for test@gmail.com with the minor hint; /cgu shows cgu-age and cgu-birthdate; /tarifs venue CTA for bar (no birth date) -> checkout 403 BIRTH_DATE_REQUIRED, error toast, and the birth date prompt opens again. No blocking bugs found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/musicians/me/subscribe-pro (test@gmail.com)", "issue": "test@gmail.com is already PRO (active), so the ALREADY_SUBSCRIBED check runs before the age gate and it returns 400 ALREADY_SUBSCRIBED, not 403 BIRTH_DATE_REQUIRED. That order is fine, but BIRTH_DATE_REQUIRED on subscribe-pro could only be checked indirectly (it was confirmed via venue checkout for bar@gmail.com)."},
+      {"endpoint": "PUT /api/musicians", "issue": "Response returns is_adult=null and birth_date_missing=null (PATCH and GET /me return real values). This is inconsistent for clients that read age info from the PUT response. phone_public cannot be set through PUT (checked: no bypass of ADULT_REQUIRED)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/musician-register step 1", "issues": ["Age (<15) is only checked on the final submit after the user has ticked all 7 condition checkboxes in step 2. A client-side age check on 'Continuer' (step 1) would be better UX."]},
+      {"screen": "Birth date inputs (BirthDateField)", "issues": ["Uses the browser's native <input type=date> (mm/dd/yyyy format in an en-US browser) instead of a shadcn calendar/date picker. Acceptable for birth dates, but the placeholder format varies with the browser locale."]},
+      {"screen": "Musician profile edit (Infos tab)", "issues": ["A self-declared public 'Âge' select (e.g. '22 ans') still exists alongside the confidential birth date. This may contradict the birth date (test@gmail.com shows 22 ans but has no birth date) and may reveal minor status. Product decision needed.", "An 'Email' field is still shown in the profile form, although email is now never shown to other users. Users may find this confusing."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_build302_age_privacy.py", "/app/test_reports/pytest/build302.xml"],
+  "action_items": [
+    "Optional: return age_info (is_adult / birth_date_missing) from PUT /api/musicians(/me) for consistency",
+    "Optional UX: validate the minimum age client-side on step 1 of /musician-register (and venue 18+)",
+    "Product decision: keep or remove the public self-declared 'Âge' field now that birth date is collected"
+  ],
+  "critical_code_review_comments": [
+    "PrivacyMiddleware buffers every non-gzip JSON response under /api (except /me paths) and re-serialises it when the body contains phone, email or birth_date. This works (Gzip is outer), but it adds overhead on large lists. Email/phone are scrubbed only from dicts that have pseudo, instruments or phone_public, so a future endpoint returning {id, name, email} for another user would not be covered. Prefer per-route projection for those.",
+    "_skip() exempts any path with a 'me' segment (e.g. /api/venues/me/applications). That is intended for the owner's own data, but it also means applicant data returned under /me routes is not filtered. For now _application_contact correctly blocks minor contacts at write time.",
+    "Phone visibility is decided only by the phone_public flag. A former adult flag stays valid, which is fine, but nothing re-checks age if the flag was set before Build 302 (no legacy data with phone_public=true was seen).",
+    "Store tokens created during testing (ios SANDBOX_qa_1, SANDBOX_qa_store_1, android qa-android-token) are bound to free.musicien in external_store_tokens. There is no API to delete them."
+  ],
+  "updated_files": ["/app/backend/tests/test_build302_age_privacy.py"],
+  "success_rate": {"backend": "100% (31/31)", "frontend": "100% of requested flows"},
+  "test_credentials": "free.musicien@jamconnexion-test.fr / Test1234! (adult, birth date 1990-05-04); test@gmail.com / test (no birth date, already PRO); bar@gmail.com / test (venue, no birth date). No melomane account in test_credentials, so /api/melomanes/me was not tested.",
+  "seed_data_creation": "Throwaway unverified accounts qa302+<hex>@example.com (about 4, name TEST_QA302, auto-purged in 48h). TEST 302 planning slots were created and deleted, and their applications cancelled. Unpaid Stripe checkout sessions were created for free.musicien (never paid). external_store_tokens records for free.musicien are listed above. The phone/phone_public of free.musicien was restored to ''/false. No birth date was set on test@gmail.com or bar@gmail.com.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && export $(grep REACT_APP_BACKEND_URL /app/frontend/.env) && python -m pytest tests/test_build302_age_privacy.py -p no:xdist -o addopts=''. The 'Plus tard' dismissal is stored in sessionStorage key jc_birthdate_prompt_dismissed. Frontend selectors: input-birth-date, birthdate-prompt, birthdate-prompt-later, phone-public-row, phone-public-switch, cgu-age, cgu-birthdate, tarifs-venue-btn. The musician profile opens via profile-btn, then the 'Infos' tab."
+}

@@ -441,7 +441,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         "status": "accepted"
     })
     
-    return MusicianProfileResponse(**{**updated, "friends_count": friends_count})
+    from utils.age import age_info
+    return MusicianProfileResponse(**{**updated, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
 @router.get("/musicians/me", response_model=MusicianProfileResponse)

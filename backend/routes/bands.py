@@ -1,3 +1,4 @@
+from utils.artist_categories import normalize_artist_type, normalize_spectacle_genres
 """
 Bands router - Handles bands directory and join requests
 """
@@ -777,6 +778,9 @@ def _build_band_payload(data: dict) -> dict:
         "payment_methods": data.get("payment_methods", []),
         "equipment": data.get("equipment", []),
         "is_public": data.get("is_public", True),
+        # Build 307 — projet Solo : type d'artiste + genres de spectacle
+        "artist_type": normalize_artist_type(data.get("artist_type")),
+        "spectacle_genres": normalize_spectacle_genres(data.get("spectacle_genres")),
     }
 
 

@@ -539,6 +539,7 @@ export default function MusicianDashboard() {
       setProfileForm({
         pseudo: profileData.pseudo || "",
         artist_type: profileData.artist_type || "Musicien",
+        spectacle_genres: profileData.spectacle_genres || [],
         age: profileData.age || null,
         profile_image: profile_image_url,
         cover_image: cover_image_url,

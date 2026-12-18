@@ -58,6 +58,10 @@ SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / 
                     "Cirque / jonglerie / feu", "Danse / cabaret"]
 
 
+def normalize_spectacle_genres(values) -> List[str]:
+    return [g for g in (values or []) if g in SPECTACLE_GENRES] if isinstance(values, list) else []
+
+
 def slot_kind(slot: dict) -> str:
     for c in slot.get("artist_categories") or []:
         if c in SPECIAL_KINDS:

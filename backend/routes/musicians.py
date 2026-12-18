@@ -297,6 +297,9 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     if "artist_type" in update_data:
         from utils.artist_categories import normalize_artist_type
         update_data["artist_type"] = normalize_artist_type(update_data["artist_type"])
+    if "spectacle_genres" in update_data:
+        from utils.artist_categories import normalize_spectacle_genres
+        update_data["spectacle_genres"] = normalize_spectacle_genres(update_data["spectacle_genres"])
 
     # 🛡️ PROTECTION 4 — Ignorer `solo_profile` côté DB.
     # La migration solo_profile → bands[Solo] est terminée ; on garde solo_profile en lecture
@@ -3383,7 +3386,7 @@ async def update_musician_notification_preferences(
 # =============================================================================
 _MUSICIAN_PATCH_WHITELIST = {
     # Identité
-    "pseudo", "bio", "age", "artist_type",
+    "pseudo", "bio", "age", "artist_type", "spectacle_genres",
     # Localisation
     "city", "postal_code", "department", "region", "latitude", "longitude",
     # Contact
@@ -3419,6 +3422,9 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     if "artist_type" in updates:
         from utils.artist_categories import normalize_artist_type
         updates["artist_type"] = normalize_artist_type(updates["artist_type"])
+    if "spectacle_genres" in updates:
+        from utils.artist_categories import normalize_spectacle_genres
+        updates["spectacle_genres"] = normalize_spectacle_genres(updates["spectacle_genres"])
     if not updates and not touched:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 

@@ -1,3 +1,4 @@
+import { ArtistSpecialtyFields } from "../../../components/ArtistSpecialtyFields";
 import { PhonePublicToggle } from "../../../components/PhonePublicToggle";
 import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
 import { Label } from "../../../components/ui/label";
@@ -35,6 +36,14 @@ export default function InfoTab({
         value={profileForm.artist_type || "Musicien"}
         onChange={(v) => setProfileForm({ ...profileForm, artist_type: v })}
         testIdPrefix="profile-artist-type"
+      />
+      <ArtistSpecialtyFields
+        artistType={profileForm.artist_type}
+        styles={profileForm.music_styles || []}
+        onStyles={(v) => setProfileForm({ ...profileForm, music_styles: v })}
+        genres={profileForm.spectacle_genres || []}
+        onGenres={(v) => setProfileForm({ ...profileForm, spectacle_genres: v })}
+        testIdPrefix="profile"
       />
 
       <div className="space-y-2">

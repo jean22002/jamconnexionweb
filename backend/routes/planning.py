@@ -60,14 +60,24 @@ async def _check_artist_category(slot: dict, musician: dict, band_name: Optional
         return
     band = None
     for b in musician.get("bands") or []:
-        if (band_id and (b.get("id") == band_id or b.get("band_id") == band_id)) or (band_name and b.get("name") == band_name):
+        if (band_id and band_id in (b.get("id"), b.get("band_id"), f"{musician.get('id')}-{b.get('name', '')}")) or (band_name and b.get("name") == band_name):
             band = b
             break
     if band is None and band_id:
-        band = await db.bands.find_one({"id": band_id}, {"_id": 0, "band_type": 1, "name": 1})
+        band = await db.bands.find_one({"id": band_id}, {"_id": 0, "band_type": 1, "name": 1, "artist_type": 1, "spectacle_genres": 1})
     category = (band.get("band_type") if band else "Solo") or None
-    if category == "Solo" and musician.get("artist_type") in cats:
-        return  # DJ / animateur / artiste spectacle postulant en son nom
+    # Build 307 — projet Solo typé (DJ / karaoké / spectacle) ou candidature en son nom
+    solo_type = (band.get("artist_type") if band else None) or musician.get("artist_type")
+    if category == "Solo" and solo_type in cats:
+        wanted = slot.get("spectacle_genres") or []
+        mine = (band.get("spectacle_genres") if band else None) or musician.get("spectacle_genres") or []
+        if solo_type == "Artiste spectacle" and wanted and mine and not set(wanted) & set(mine):
+            raise HTTPException(status_code=400, detail={
+                "code": "SPECTACLE_GENRE_MISMATCH",
+                "message": f"Ce créneau recherche : {', '.join(wanted)}. Votre spectacle : {', '.join(mine)}.",
+                "accepted_genres": wanted,
+            })
+        return
     project_types = normalize_artist_categories([category]) if category else []
     if not any(t in cats for t in project_types):
         raise HTTPException(
@@ -786,7 +796,7 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
     if band_id and band_id != "solo":
         # Find the band in musician's bands list
         musician_bands = musician.get("bands", [])
-        band_info = next((b for b in musician_bands if b.get("id") == band_id), None)
+        band_info = next((b for b in musician_bands if band_id in (b.get("id"), f"{musician['id']}-{b.get('name', '')}")), None)
         
         if not band_info:
             # Try to find in bands collection

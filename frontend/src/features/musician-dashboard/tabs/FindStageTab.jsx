@@ -150,6 +150,16 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
 
   useEffect(() => {
     axios.get(`${API}/meta/artist-categories`).then((r) => setCategories(r.data?.categories || [])).catch(() => {});
+    // Build 307 — filtres pré-remplis selon le type d'artiste du profil (modifiables)
+    axios.get(`${API}/musicians/me`, { headers: authHeader() }).then(({ data }) => {
+      if (!data?.artist_type || data.artist_type === "Musicien") return;
+      const g = data.spectacle_genres || [];
+      setFilters((f) => ({
+        ...f,
+        artist_category: data.artist_type,
+        ...(data.artist_type === "Artiste spectacle" && g.length === 1 ? { spectacle_genre: g[0] } : {}),
+      }));
+    }).catch(() => {});
   }, []);
 
   const search = () => {

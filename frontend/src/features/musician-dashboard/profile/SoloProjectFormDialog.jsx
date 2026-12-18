@@ -1,3 +1,5 @@
+import { ArtistTypePicker } from "../../../components/ArtistTypePicker";
+import { ArtistSpecialtyFields } from "../../../components/ArtistSpecialtyFields";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -40,6 +42,8 @@ const EMPTY_SOLO = {
   id: null,
   name: "",
   band_type: "Solo",
+  artist_type: "Musicien",
+  spectacle_genres: [],
   music_styles: [],
   city: "",
   postal_code: "",
@@ -173,7 +177,9 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
     const payload = {
       name: form.name.trim(),
       band_type: "Solo",
-      music_styles: form.music_styles,
+      artist_type: form.artist_type || "Musicien",
+      spectacle_genres: form.artist_type === "Artiste spectacle" ? form.spectacle_genres || [] : [],
+      music_styles: form.artist_type === "Animateur karaoké" || form.artist_type === "Artiste spectacle" ? [] : form.music_styles,
       city: form.city || null,
       postal_code: form.postal_code || null,
       department: form.department || null,
@@ -287,10 +293,25 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
                 <span className="text-sm font-medium">Type : Projet Solo</span>
                 <span className="text-xs text-muted-foreground ml-auto">(non modifiable)</span>
               </div>
+              <ArtistTypePicker
+                value={form.artist_type || "Musicien"}
+                onChange={(v) => setForm({ ...form, artist_type: v, music_styles: v === "Musicien" ? form.music_styles : [] })}
+                testIdPrefix="solo-artist-type"
+              />
+              <ArtistSpecialtyFields
+                artistType={form.artist_type}
+                styles={form.music_styles}
+                onStyles={(v) => setForm({ ...form, music_styles: v })}
+                genres={form.spectacle_genres || []}
+                onGenres={(v) => setForm({ ...form, spectacle_genres: v })}
+                testIdPrefix="solo"
+              />
             </AccordionContent>
           </AccordionItem>
 
-          {/* 2️⃣ Styles musicaux */}
+          {/* 2️⃣ Styles musicaux (Build 307 : musiciens seulement, le DJ choisit ses styles plus haut) */}
+          {(form.artist_type || "Musicien") === "Musicien" && (
+
           <AccordionItem value="styles">
             <AccordionTrigger className="text-base">
               <span className="flex items-center gap-2"><Music className="w-4 h-4" /> 2. Styles musicaux ({form.music_styles.length})</span>
@@ -318,6 +339,7 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
               </div>
             </AccordionContent>
           </AccordionItem>
+          )}
 
           {/* 3️⃣ Localisation */}
           <AccordionItem value="location">

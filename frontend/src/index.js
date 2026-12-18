@@ -3,6 +3,9 @@ import ReactDOM from "react-dom/client";
 import axios from "axios";
 import "@/index.css";
 import App from "@/App";
+import { installChunkErrorRecovery } from "@/utils/lazyWithReload";
+
+installChunkErrorRecovery();
 
 // Configure axios to send cookies with every request (httpOnly cookies)
 axios.defaults.withCredentials = true;

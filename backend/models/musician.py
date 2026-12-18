@@ -68,6 +68,7 @@ class MusicianConcert(BaseModel):
 class MusicianProfile(BaseModel):
     pseudo: str
     artist_type: Optional[str] = None
+    spectacle_genres: Optional[List[str]] = None  # Build 307
     age: Optional[int] = None
     profile_image: Optional[str] = None
     bio: Optional[str] = None
@@ -129,6 +130,7 @@ class MusicianProfileResponse(BaseModel):
     user_id: str
     pseudo: str
     artist_type: Optional[str] = "Musicien"
+    spectacle_genres: List[str] = []  # Build 307
     age: Optional[int] = None
     profile_image: Optional[str] = None
     bio: Optional[str] = None

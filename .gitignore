@@ -343,3 +343,6 @@ credentials.json
 *.pem
 *.key
 .credentials
+
+# Build 318 — sauvegardes de la base (données personnelles) : jamais dans le dépôt
+backups/

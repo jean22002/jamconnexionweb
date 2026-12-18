@@ -9,8 +9,11 @@ export default function ProfileTab({
 }) {
   if (!venue) {
     return (
-      <div className="glassmorphism rounded-2xl p-12 text-center">
-        <p className="text-muted-foreground">Chargement du profil...</p>
+      <div className="glassmorphism rounded-2xl p-12 text-center space-y-4" data-testid="venue-profile-empty">
+        <p className="text-muted-foreground">Votre fiche établissement n'est pas encore créée.</p>
+        <Button onClick={handleOpenProfileDialog} className="rounded-full" data-testid="venue-create-profile-btn">
+          <Edit className="w-4 h-4 mr-2" />Créer mon profil
+        </Button>
       </div>
     );
   }

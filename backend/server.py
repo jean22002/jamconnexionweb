@@ -12,6 +12,8 @@ _test_db = (_os.environ.get("DB_NAME_OVERRIDE") or "").strip()
 if _test_db and ".preview.emergentagent.com" in (_os.environ.get("APP_URL") or "") and _test_db != _os.environ.get("DB_NAME"):
     _os.environ["DB_NAME"] = _test_db
     _os.environ["JC_TEST_DATABASE"] = "1"
+elif _test_db and _test_db != _os.environ.get("DB_NAME"):
+    print(f"⚠️ DB_NAME_OVERRIDE ignoré : APP_URL n'est pas une adresse de preview (base utilisée : {_os.environ.get('DB_NAME')})")
 
 from fastapi import FastAPI, APIRouter, HTTPException
 from fastapi.staticfiles import StaticFiles

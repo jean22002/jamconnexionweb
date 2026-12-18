@@ -565,6 +565,7 @@ export default function VenueDashboard() {
       if (error.response?.status === 404) {
         console.log('⚠️ fetchProfile: Profile not found (404), enabling edit mode');
         setEditing(true);
+        setEditingProfile(true);
       }
     }
   }, [token, navigate]); // FIXED: Removed 'editing' from dependencies to prevent loop

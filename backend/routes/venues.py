@@ -1966,7 +1966,7 @@ async def get_notification_preferences(authorization: str = Header(None)):
             raise HTTPException(status_code=403, detail="Accès réservé aux établissements")
         
         venue_id = payload.get("user_id")
-        venue = await db.venues.find_one({"id": venue_id}, {"_id": 0})
+        venue = await db.venues.find_one({"user_id": venue_id}, {"_id": 0})
         
         if not venue:
             raise HTTPException(status_code=404, detail="Établissement non trouvé")
@@ -2022,7 +2022,7 @@ async def update_notification_preferences(
         
         # Update in database
         result = await db.venues.update_one(
-            {"id": venue_id},
+            {"user_id": venue_id},
             {"$set": {"notification_preferences": notification_preferences}}
         )
         

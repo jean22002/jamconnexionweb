@@ -310,7 +310,7 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         logger.warning(
             f"PUT /musicians: legacy 'solo_profile' received from user {current_user['id']} "
             f"(role={current_user['role']}) — ignored (read-only). "
-            f"is_available={raw_body.get('solo_profile', {}).get('is_available')}"
+            f"is_available={(raw_body.get('solo_profile') or {}).get('is_available')}"
         )
         update_data.pop("solo_profile", None)
 

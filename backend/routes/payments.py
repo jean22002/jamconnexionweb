@@ -360,6 +360,9 @@ async def trial_eligibility(current_user: dict = Depends(get_current_user)):
     from utils.trial_guard import has_used_trial
     from utils.stripe_config import MUSICIAN_TRIAL_DAYS
     eligible = not await has_used_trial(db, current_user["id"], current_user["email"])
+    from utils.age import age_info
+    if (await age_info(db, current_user["id"]))["is_adult"] is False:
+        return {"eligible": False, "reason": "ADULT_REQUIRED", "trial_days": {"monthly": 0, "yearly": 0}}
     if current_user["role"] == "venue":
         count = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
         days = {c: (VENUE_TRIAL_DAYS[c][0] if count < VENUE_EARLY_LIMIT else VENUE_TRIAL_DAYS[c][1]) for c in ("monthly", "yearly")}

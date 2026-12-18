@@ -20,7 +20,8 @@ BACKUP_DIR = "/app/backups"
 
 
 def _snapshots() -> list:
-    if not os.path.isdir(BACKUP_DIR):
+    # Base de test (preview) : les sauvegardes de la base réelle ne sont jamais proposées
+    if os.environ.get("JC_TEST_DATABASE") or not os.path.isdir(BACKUP_DIR):
         return []
     out = []
     for name in sorted(os.listdir(BACKUP_DIR), reverse=True):

@@ -159,6 +159,8 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     data_dict = data.model_dump(exclude={"venue_id"})
     from utils.artist_categories import normalize_artist_categories
     data_dict["artist_categories"] = normalize_artist_categories(data_dict.get("artist_categories"))
+    from utils.artist_categories import normalize_slot_kind
+    normalize_slot_kind(data_dict)
     if data_dict.get("plateau_only"):
         data_dict["accepts_plateaus"] = True
     if data_dict.get("payment_method"):
@@ -539,7 +541,9 @@ async def backfill_artist_categories() -> int:
 async def get_artist_categories():
     """Build 242 — liste de référence partagée Web / mobile."""
     from utils.artist_categories import ARTIST_CATEGORIES, ARTIST_TYPES
-    return {"categories": ARTIST_CATEGORIES, "artist_types": ARTIST_TYPES}
+    from utils.artist_categories import SPECTACLE_GENRES, SPECIAL_KINDS
+    return {"categories": ARTIST_CATEGORIES, "artist_types": ARTIST_TYPES,
+            "spectacle_genres": SPECTACLE_GENRES, "special_categories": list(SPECIAL_KINDS)}
 
 
 async def backfill_accepts_plateaus() -> int:
@@ -578,6 +582,8 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
         "venue_name": venue["name"]
     }
     update_data["artist_categories"] = normalize_artist_categories(update_data.get("artist_categories"))
+    from utils.artist_categories import normalize_slot_kind
+    normalize_slot_kind(update_data)
     _normalize_payment(update_data)
     if update_data.get("plateau_only"):
         update_data["accepts_plateaus"] = True
@@ -611,7 +617,7 @@ _PLANNING_PATCH_WHITELIST = {
     # Temporel
     "type", "date", "time", "start_time", "end_time",
     # Contenu
-    "title", "description",
+    "title", "description", "spectacle_genres",
     # Musical
     "music_styles", "expected_band_style",
     # Configuration
@@ -682,6 +688,8 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
         raise HTTPException(status_code=400, detail="No updatable field provided")
     if updates.get("plateau_only"):
         updates["accepts_plateaus"] = True
+    from utils.artist_categories import normalize_slot_kind
+    normalize_slot_kind(updates)
     _normalize_payment(updates)
     # Build 285 — mêmes types que le modèle (le site envoie un nombre pour l'affluence)
     for k in ("expected_attendance", "payment"):
@@ -1205,6 +1213,38 @@ async def rename_auto_concert_titles() -> int:
     return renamed
 
 
+def _amount_of(payment) -> Optional[float]:
+    import re
+    m = re.search(r"\d+(?:[.,]\d+)?", str(payment or ""))
+    return float(m.group(0).replace(",", ".")) if m else None
+
+
+async def ensure_special_event(app: dict, slot: dict, venue: dict, kind: str) -> str:
+    """Build 304 — karaoké / spectacle accepté → événement de l'onglet correspondant (idempotent)."""
+    artist = app.get("band_name") or app.get("musician_name") or "Artiste"
+    base = {
+        "venue_id": venue["id"], "venue_name": venue.get("name", ""),
+        "date": slot.get("date"), "start_time": slot.get("time") or slot.get("start_time") or "",
+        "end_time": slot.get("end_time"), "description": slot.get("description"),
+        "payment_method": slot.get("payment_method"), "payment_mode": slot.get("payment_mode"),
+        "amount": _amount_of(slot.get("payment")), "payment_status": "pending",
+        "application_id": app["id"], "planning_slot_id": slot.get("id"),
+        "musician_id": app.get("musician_id"), "source": "application_accepted",
+    }
+    if kind == "karaoke":
+        event_id, coll = f"{app['id']}_karaoke", db.karaoke
+        doc = {**base, "title": slot.get("title") or "Karaoké", "music_styles": [], "host_name": artist}
+    else:
+        event_id, coll = f"{app['id']}_spectacle", db.spectacle
+        genres = slot.get("spectacle_genres") or []
+        doc = {**base, "type": genres[0] if genres else "Spectacle", "artist_name": artist, "price": None,
+               "title": slot.get("title")}
+    await coll.update_one({"id": event_id},
+                          {"$set": doc, "$setOnInsert": {"id": event_id, "created_at": datetime.now(timezone.utc).isoformat()}},
+                          upsert=True)
+    return event_id
+
+
 async def ensure_application_concert(app: dict, slot: dict, venue: dict):
     """Build 239 — Garantit le concert `<application_id>_concert` d'une candidature acceptée (idempotent).
 
@@ -1367,6 +1407,9 @@ async def backfill_missing_application_concerts() -> int:
         slot = await db.planning_slots.find_one({"id": app.get("planning_slot_id")}, {"_id": 0})
         if not slot or str(slot.get("date") or "") < today:
             continue
+        from utils.artist_categories import slot_kind
+        if slot_kind(slot) in ("karaoke", "spectacle"):
+            continue
         mid = app.get("musician_id")
         if mid and await db.concerts.find_one({
             "venue_id": slot.get("venue_id"), "date": slot.get("date"),
@@ -1447,8 +1490,15 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
     if accepted_count >= num_bands_needed:
         await db.planning_slots.update_one({"id": slot["id"]}, {"$set": {"is_open": False}})
 
-    # 🎵 Build 239 — concert garanti (idempotent, même si déjà accepté)
-    concert_doc_id, resolved_band_id = await ensure_application_concert(app, slot, venue)
+    # Build 304 — karaoké / spectacle : événement de l'onglet dédié ; DJ et musiciens : concert
+    from utils.artist_categories import slot_kind
+    kind = slot_kind(slot)
+    if kind in ("karaoke", "spectacle"):
+        await ensure_special_event(app, slot, venue, kind)
+        concert_doc_id, resolved_band_id = None, None
+    else:
+        # 🎵 Build 239 — concert garanti (idempotent, même si déjà accepté)
+        concert_doc_id, resolved_band_id = await ensure_application_concert(app, slot, venue)
 
     # Build 237 — candidature plateau : concert rattaché au plateau + plannings membres (sans notif membres)
     if app.get("plateau_id"):
@@ -1591,7 +1641,12 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
 
     # Réponse + Cache-Control no-cache (Cloudflare)
     response = FastAPIResponse(
-        content='{"message": "Application accepted", "concert_id": "' + concert_doc_id + '", "band_id": ' + ('"' + resolved_band_id + '"' if resolved_band_id and not app.get("plateau_id") else 'null') + '}',
+        content=__import__("json").dumps({
+            "message": "Application accepted", "concert_id": concert_doc_id,
+            "band_id": resolved_band_id if resolved_band_id and not app.get("plateau_id") else None,
+            "event_kind": kind,  # Build 304 — music | dj | karaoke | spectacle
+            "event_id": f"{app_id}_{kind}" if kind in ("karaoke", "spectacle") else concert_doc_id,
+        }),
         media_type="application/json"
     )
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -1816,6 +1871,8 @@ async def _reset_application_to_pending(app_id: str, current_user: dict):
         })
         from routes.plateaus import purge_concert_copies
         await purge_concert_copies(removed_ids + [f"{app_id}_concert"])
+        await db.karaoke.delete_one({"id": f"{app_id}_karaoke"})  # Build 304
+        await db.spectacle.delete_one({"id": f"{app_id}_spectacle"})
 
         # Réouverture du slot si l'acceptation avait rempli les places
         remaining_accepted = await db.applications.count_documents({

@@ -130,6 +130,9 @@ export default function CandidaturesTab({
                       {(slot.artist_categories || []).length ? slot.artist_categories.map((c) => (
                         <span key={c} className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary border border-primary/30">{c}</span>
                       )) : <span className="text-xs text-muted-foreground">Toutes formations</span>}
+                      {(slot.spectacle_genres || []).map((g) => (
+                        <span key={g} className="px-2 py-0.5 rounded-full text-xs bg-white/5 border border-white/15">{g}</span>
+                      ))}
                     </div>
                     )}
 

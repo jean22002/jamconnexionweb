@@ -1,4 +1,5 @@
 import { PlateauModeField } from "./PlateauModeField";
+import { kindOf, toggleCategory, SpecialKindInfo, SpectacleGenresField } from "./SpecialKindFields";
 import { RemunerationFields, AttendanceField } from "./RemunerationFields";
 import { useState } from "react";
 import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
@@ -126,9 +127,9 @@ export default function PlanningTab({
               />
             </div>
 
-            {/* Styles musicaux recherchés */}
-            <div className="space-y-2">
-              <Label>Styles musicaux recherchés</Label>
+            {/* Styles musicaux recherchés (Build 304 : masqués pour karaoké / spectacle) */}
+            {!["karaoke", "spectacle"].includes(kindOf(planningForm.artist_categories)) && <div className="space-y-2">
+              <Label>{kindOf(planningForm.artist_categories) === "dj" ? "Style du DJ (house, années 80, généraliste…)" : "Styles musicaux recherchés"}</Label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-black/20 rounded-lg border border-white/10 max-h-48 overflow-y-auto">
                 {stylesFor(planningForm.music_styles).map((style) => (
                   <div key={style} className="flex items-center space-x-2">
@@ -155,7 +156,7 @@ export default function PlanningTab({
                 const current = planningForm.music_styles || [];
                 if (!current.some((s) => s.toLowerCase() === t.toLowerCase())) setPlanningForm({ ...planningForm, music_styles: [...current, t] });
               }} />
-            </div>
+            </div>}
 
             {/* Build 300 — aligné sur l'app mobile */}
             <RemunerationFields planningForm={planningForm} setPlanningForm={setPlanningForm} />
@@ -164,7 +165,7 @@ export default function PlanningTab({
             {/* Catégories d&apos;artistes recherchés */}
             {!planningForm.plateau_only && <div className="space-y-2">
               <Label>Catégories d&apos;artistes recherchés</Label>
-              <p className="text-xs text-muted-foreground">Aucune case cochée = toutes les catégories acceptées</p>
+              <p className="text-xs text-muted-foreground">Aucune case cochée = toutes les catégories acceptées · DJ, Animateur karaoké et Artiste spectacle se choisissent seuls</p>
               <div className="flex flex-wrap gap-3 p-3 bg-black/20 rounded-lg border border-white/10" data-testid="planning-artist-categories">
                 {ARTIST_CATEGORIES.map((category) => (
                   <div key={category} className="flex items-center space-x-2">
@@ -172,15 +173,7 @@ export default function PlanningTab({
                       id={`category-${category}`}
                       data-testid={`planning-category-${category.replace(/\s+/g, "-").toLowerCase()}`}
                       checked={planningForm.artist_categories?.includes(category)}
-                      onCheckedChange={(checked) => {
-                        const current = planningForm.artist_categories || [];
-                        setPlanningForm({
-                          ...planningForm,
-                          artist_categories: checked
-                            ? [...current, category]
-                            : current.filter(c => c !== category)
-                        });
-                      }}
+                      onCheckedChange={(checked) => setPlanningForm(toggleCategory(planningForm, category, checked))}
                     />
                     <label htmlFor={`category-${category}`} className="text-sm cursor-pointer">
                       {category}
@@ -190,8 +183,13 @@ export default function PlanningTab({
               </div>
             </div>}
 
+            {kindOf(planningForm.artist_categories) !== "music" && <SpecialKindInfo kind={kindOf(planningForm.artist_categories)} />}
+            {kindOf(planningForm.artist_categories) === "spectacle" && (
+              <SpectacleGenresField planningForm={planningForm} setPlanningForm={setPlanningForm} />
+            )}
+
             {/* Nombre de groupes recherchés */}
-            {!planningForm.plateau_only && <div className="space-y-2">
+            {!planningForm.plateau_only && kindOf(planningForm.artist_categories) === "music" && <div className="space-y-2">
               <Label>Nombre de groupes recherchés</Label>
               <Input
                 type="number"
@@ -204,7 +202,7 @@ export default function PlanningTab({
             </div>}
 
             {/* Type de candidature */}
-            {!planningForm.plateau_only && <div className="space-y-2">
+            {!planningForm.plateau_only && kindOf(planningForm.artist_categories) === "music" && <div className="space-y-2">
               <Label>Type de candidature</Label>
               <Select
                 value={planningForm.application_type || 'bands'}
@@ -221,7 +219,7 @@ export default function PlanningTab({
             </div>}
 
             {/* Build 297 — Plateaux : non / ouvert / uniquement */}
-            <PlateauModeField planningForm={planningForm} setPlanningForm={setPlanningForm} />
+            {kindOf(planningForm.artist_categories) === "music" && <PlateauModeField planningForm={planningForm} setPlanningForm={setPlanningForm} />}
 
             {/* Restauration (Catering) */}
             <div className="space-y-3 p-4 bg-primary/5 rounded-lg border border-primary/20">

@@ -67,6 +67,7 @@ function StageCard({ slot, onOpen, onApply, applied }) {
       </div>
       <p className="text-xs text-muted-foreground">
         🎤 {(slot.artist_categories || []).length ? slot.artist_categories.join(", ") : "Toutes catégories"}
+        {(slot.spectacle_genres || []).length ? ` · ${slot.spectacle_genres.join(", ")}` : ""}
       </p>
       {paymentLabel(slot) && <p className="text-xs text-muted-foreground">💰 {paymentLabel(slot)}</p>}
       {attendanceLabel(slot) && <p className="text-xs text-muted-foreground">{attendanceLabel(slot)}</p>}

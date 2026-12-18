@@ -48,3 +48,40 @@ def normalize_artist_categories(values: Optional[List[str]]) -> List[str]:
             if n not in out:
                 out.append(n)
     return out
+
+
+# Build 304 — créneaux pour artistes non musiciens : un seul type par créneau
+SPECIAL_KINDS = {"DJ": "dj", "Animateur karaoké": "karaoke", "Artiste spectacle": "spectacle"}
+SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / impro",
+                    "Cirque / jonglerie / feu", "Danse / cabaret"]
+
+
+def slot_kind(slot: dict) -> str:
+    for c in slot.get("artist_categories") or []:
+        if c in SPECIAL_KINDS:
+            return SPECIAL_KINDS[c]
+    return "music"
+
+
+def normalize_slot_kind(d: dict) -> None:
+    """Refuse les mélanges ; force les champs inutiles pour DJ / karaoké / spectacle."""
+    from fastapi import HTTPException
+    if "artist_categories" not in d:
+        return
+    cats = d.get("artist_categories") or []
+    special = [c for c in cats if c in SPECIAL_KINDS]
+    if special and len(cats) > 1:
+        raise HTTPException(status_code=400, detail={
+            "code": "MIXED_ARTIST_CATEGORIES",
+            "message": "DJ, Animateur karaoké ou Artiste spectacle : un seul type par créneau, sans autre catégorie.",
+        })
+    if not special:
+        d["spectacle_genres"] = []
+        return
+    kind = SPECIAL_KINDS[special[0]]
+    d.update({"num_bands_needed": 1, "application_type": "solo", "accepts_plateaus": False,
+              "allow_plateau": False, "plateau_only": False})
+    genres = [g for g in (d.get("spectacle_genres") or []) if g in SPECTACLE_GENRES]
+    d["spectacle_genres"] = genres if kind == "spectacle" else []
+    if kind in ("karaoke", "spectacle"):
+        d["music_styles"] = []

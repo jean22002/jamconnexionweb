@@ -327,6 +327,7 @@ class PlanningSlot(BaseModel):
     plateau_only: bool = False  # Build 297 — seuls les plateaux peuvent candidater
     plateau_bands_count: Optional[int] = None
     plateau_style: Optional[str] = None
+    spectacle_genres: List[str] = []  # Build 304
     # Catering (boissons)
     has_catering: bool = False
     catering_drinks: int = 0
@@ -384,6 +385,7 @@ class PlanningSlotResponse(BaseModel):
     plateau_only: bool = False
     plateau_bands_count: Optional[int] = None
     plateau_style: Optional[str] = None
+    spectacle_genres: List[str] = []  # Build 304
     # Catering (boissons)
     has_catering: bool = False
     catering_drinks: int = 0

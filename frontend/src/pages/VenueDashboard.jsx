@@ -1672,6 +1672,7 @@ export default function VenueDashboard() {
     accepts_plateaus: s.accepts_plateaus || false,
     plateau_only: s.plateau_only || false, plateau_bands_count: s.plateau_bands_count || null,
     plateau_style: s.plateau_style || null,
+    spectacle_genres: s.spectacle_genres || [],
   });
   const openNewSlot = () => {
     setEditingPlanningSlotId(null);
@@ -1846,7 +1847,8 @@ export default function VenueDashboard() {
           accepts_plateaus: planningSlot.accepts_plateaus || false,
           plateau_only: planningSlot.plateau_only || false,
           plateau_bands_count: planningSlot.plateau_bands_count || null,
-          plateau_style: planningSlot.plateau_style || null
+          plateau_style: planningSlot.plateau_style || null,
+          spectacle_genres: planningSlot.spectacle_genres || []
         });
         setSelectedDate(dateObj);
         setShowPlanningModal(true);
@@ -1905,6 +1907,7 @@ export default function VenueDashboard() {
           plateau_only: planningForm.plateau_only || false,
           plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,
           plateau_style: planningForm.plateau_only ? (planningForm.plateau_style || null) : null,
+          spectacle_genres: planningForm.spectacle_genres || [],
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
           catering_respect: planningForm.catering_respect || false,
@@ -2041,7 +2044,8 @@ export default function VenueDashboard() {
           accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
           plateau_only: planningForm.plateau_only || false,
           plateau_bands_count: planningForm.plateau_only ? (planningForm.plateau_bands_count || 2) : null,
-          plateau_style: planningForm.plateau_only ? (planningForm.plateau_style || null) : null
+          plateau_style: planningForm.plateau_only ? (planningForm.plateau_style || null) : null,
+          spectacle_genres: planningForm.spectacle_genres || []
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );

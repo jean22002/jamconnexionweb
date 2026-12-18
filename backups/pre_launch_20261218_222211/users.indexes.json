@@ -1,0 +1,1 @@
+[{"v": 2, "key": {"_id": 1}, "name": "_id_"}, {"v": 2, "key": {"email": 1}, "name": "idx_users_email", "unique": true}, {"v": 2, "key": {"id": 1}, "name": "idx_users_id", "unique": true}, {"v": 2, "key": {"role": 1}, "name": "idx_users_role"}]

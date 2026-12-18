@@ -95,6 +95,11 @@ html {
     }
 }
 
+/* Build 317 — fond OpenStreetMap assombri (CARTO exige désormais une clé) */
+.jc-dark-tiles {
+    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%) saturate(60%);
+}
+
 /* Leaflet Map Styles */
 .leaflet-container {
     @apply rounded-xl;

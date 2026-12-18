@@ -297,6 +297,8 @@ from routes import store as store_routes  # Build 302
 api_router.include_router(store_routes.router)
 from routes import apple_reports as apple_reports_routes  # Build 313
 api_router.include_router(apple_reports_routes.router)
+from routes import admin_backups as admin_backups_routes  # Build 318
+api_router.include_router(admin_backups_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page

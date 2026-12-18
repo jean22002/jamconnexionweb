@@ -489,7 +489,11 @@ const GeneralAccountingContent = ({
                   <div className="flex-1">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <h4 className="font-semibold text-lg">{concert.venue_name || 'Concert'}</h4>
+                        <h4 className="font-semibold text-lg">{concert.venue_name || 'Concert'}{concert.event_kind === "karaoke" || concert.event_kind === "spectacle" ? (
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-primary/15 border border-primary/30 text-primary align-middle" data-testid={`accounting-kind-${concert.id}`}>
+                            {concert.event_kind === "karaoke" ? "🎤 Karaoké" : "🎭 Spectacle"}
+                          </span>
+                        ) : null}</h4>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                           <Calendar className="w-4 h-4" />
                           {new Date(concert.date).toLocaleDateString('fr-FR', { 

@@ -42,6 +42,8 @@ export default function ConcertsTab({ profileForm, setProfileForm }) {
                     {concert.date && <span className="font-semibold">{concert.date}</span>}
                     {concert.venue_name && <span> - {concert.venue_name}</span>}
                     {concert.city && <span> ({concert.city})</span>}
+                    {concert.event_kind === "karaoke" && <span className="ml-2 text-xs text-primary">🎤 Karaoké</span>}
+                    {concert.event_kind === "spectacle" && <span className="ml-2 text-xs text-primary">🎭 Spectacle</span>}
                     {concert.description && <span className="block text-xs text-gray-400 mt-1">{concert.description}</span>}
                   </>
                 )}

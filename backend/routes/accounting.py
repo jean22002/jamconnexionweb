@@ -235,6 +235,8 @@ async def update_payment_status(
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Event not found")
+    from utils.artist_categories import sync_musician_event_copies
+    await sync_musician_event_copies(db, event_id, {"payment_status": payment_status})  # Build 308
     
     return {"message": "Payment status updated", "payment_status": payment_status}
 

@@ -2979,14 +2979,21 @@ async def get_invoice(
     
     try:
         # Get file from storage
-        content, content_type = get_object(concert["invoice_url"])
-        
-        # Return file
+        # Build 308 — facture déposée par l'établissement (/api/files/…) ou par l'artiste
+        from utils.storage import read_stored_file
+        import mimetypes
+        url = concert["invoice_url"]
+        content = read_stored_file(url)
+        if content is not None:
+            content_type = mimetypes.guess_type(url.split("?")[0])[0] or "application/pdf"
+        else:
+            content, content_type = get_object(url)
         return Response(
             content=content,
             media_type=content_type,
             headers={
-                "Content-Disposition": f'inline; filename="{concert.get("invoice_filename", "invoice.pdf")}"'
+                "Content-Disposition": f'inline; filename="{concert.get("invoice_filename", "facture.pdf")}"',
+                "Cache-Control": "private, no-store",
             }
         )
     

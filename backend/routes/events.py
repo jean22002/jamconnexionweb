@@ -1800,6 +1800,8 @@ async def upload_concert_invoice(
     # Build 152.23 — Object Storage
     invoice_url = await _store_invoice(current_user["id"], concert_id, file)
     await db.concerts.update_one({"id": concert_id}, {"$set": {"invoice_file": invoice_url}})
+    from utils.artist_categories import sync_musician_event_copies  # Build 308 — l'artiste voit la facture
+    await sync_musician_event_copies(db, concert_id, {"invoice_url": invoice_url, "venue_invoice": True}, only_if_missing="invoice_url")
 
     return {"success": True, "invoice_url": invoice_url}
 
@@ -1825,6 +1827,8 @@ async def upload_karaoke_invoice(
     # Build 152.23 — Object Storage
     invoice_url = await _store_invoice(current_user["id"], karaoke_id, file)
     await db.karaoke.update_one({"id": karaoke_id}, {"$set": {"invoice_file": invoice_url}})
+    from utils.artist_categories import sync_musician_event_copies  # Build 308 — l'artiste voit la facture
+    await sync_musician_event_copies(db, karaoke_id, {"invoice_url": invoice_url, "venue_invoice": True}, only_if_missing="invoice_url")
 
     return {"success": True, "invoice_url": invoice_url}
 
@@ -1850,6 +1854,8 @@ async def upload_spectacle_invoice(
     # Build 152.23 — Object Storage
     invoice_url = await _store_invoice(current_user["id"], spectacle_id, file)
     await db.spectacle.update_one({"id": spectacle_id}, {"$set": {"invoice_file": invoice_url}})
+    from utils.artist_categories import sync_musician_event_copies  # Build 308 — l'artiste voit la facture
+    await sync_musician_event_copies(db, spectacle_id, {"invoice_url": invoice_url, "venue_invoice": True}, only_if_missing="invoice_url")
 
     return {"success": True, "invoice_url": invoice_url}
 

@@ -91,3 +91,15 @@ def normalize_slot_kind(d: dict) -> None:
     d["spectacle_genres"] = genres if kind == "spectacle" else []
     if kind in ("karaoke", "spectacle"):
         d["music_styles"] = []
+
+
+async def sync_musician_event_copies(db, event_id: str, fields: dict, only_if_missing: str = None):
+    """Build 308 — répercute un champ (statut de paiement, facture) sur la copie de l'événement chez l'artiste."""
+    flt = {"c.id": event_id}
+    if only_if_missing:
+        flt[f"c.{only_if_missing}"] = {"$in": [None, ""]}
+    await db.musicians.update_many(
+        {"concerts.id": event_id},
+        {"$set": {f"concerts.$[c].{k}": v for k, v in fields.items()}},
+        array_filters=[flt],
+    )

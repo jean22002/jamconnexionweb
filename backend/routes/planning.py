@@ -1259,6 +1259,21 @@ async def ensure_special_event(app: dict, slot: dict, venue: dict, kind: str) ->
     await coll.update_one({"id": event_id},
                           {"$set": doc, "$setOnInsert": {"id": event_id, "created_at": datetime.now(timezone.utc).isoformat()}},
                           upsert=True)
+    # Build 308 — copie chez l'artiste : planning, comptabilité et factures comme un concert
+    if app.get("musician_id"):
+        await db.musicians.update_one(
+            {"id": app["musician_id"], "concerts.id": {"$ne": event_id}},
+            {"$push": {"concerts": {
+                "id": event_id, "event_kind": kind,
+                "venue_name": venue.get("name"), "venue_id": venue.get("id"), "city": venue.get("city", ""),
+                "region": venue.get("region", ""),
+                "date": slot.get("date"), "start_time": base["start_time"], "end_time": slot.get("end_time"),
+                "title": doc.get("title") or ("Karaoké" if kind == "karaoke" else "Spectacle"),
+                "band_name": artist, "cachet": base["amount"], "is_guso": slot.get("is_guso", False),
+                "payment_status": "pending", "planning_slot_id": slot.get("id"),
+                "application_id": app["id"], "source": "application_accepted",
+            }}},
+        )
     return event_id
 
 
@@ -1890,6 +1905,10 @@ async def _reset_application_to_pending(app_id: str, current_user: dict):
         await purge_concert_copies(removed_ids + [f"{app_id}_concert"])
         await db.karaoke.delete_one({"id": f"{app_id}_karaoke"})  # Build 304
         await db.spectacle.delete_one({"id": f"{app_id}_spectacle"})
+        await db.musicians.update_many(  # Build 308 — copie chez l'artiste
+            {"concerts.id": {"$in": [f"{app_id}_karaoke", f"{app_id}_spectacle"]}},
+            {"$pull": {"concerts": {"id": {"$in": [f"{app_id}_karaoke", f"{app_id}_spectacle"]}}}},
+        )
 
         # Réouverture du slot si l'acceptation avait rempli les places
         remaining_accepted = await db.applications.count_documents({

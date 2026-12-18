@@ -59,9 +59,7 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center neon-border">
-                <Music className="w-5 h-5 text-primary" />
-              </div>
+              <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-10 h-10 rounded-full object-cover shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.45)]" data-testid="brand-logo" />
               <span className="font-heading font-bold text-xl text-gradient">Jam Connexion</span>
             </Link>
             
@@ -180,10 +178,10 @@ export default function Landing() {
             <div className="relative hidden lg:block">
               <div className="relative rounded-3xl overflow-hidden neon-border animate-pulse-glow" style={{backgroundColor: '#0a0014'}}>
                 <img 
-                  src="https://customer-assets.emergentagent.com/job_50c65ff9-dffb-4fa4-89ca-c0630dc7b014/artifacts/oauw7wn1_18723499-C61F-4032-BF38-9B49E9B8BBBB.png"
+                  src="/logo-jamconnexion-hero.png"
                   alt="Jam Connexion - Connectez musiciens et scènes locales"
-                  className="w-full h-[500px] object-contain"
-                  style={{mixBlendMode: 'screen'}}
+                  className="w-full h-[500px] object-contain p-6"
+                  data-testid="hero-logo"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
                 <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-background/60"></div>
@@ -567,9 +565,7 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                <Music className="w-4 h-4 text-primary" />
-              </div>
+              <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-8 h-8 rounded-full object-cover shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.45)]" data-testid="brand-logo" />
               <span className="font-heading font-bold text-gradient">Jam Connexion</span>
             </div>
             

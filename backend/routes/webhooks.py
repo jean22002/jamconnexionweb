@@ -109,6 +109,7 @@ async def _send_pro_welcome(user_id: str, trial_end: str | None) -> None:
         trial_line = f"<p>Ton essai gratuit court jusqu'au <strong>{datetime.fromisoformat(trial_end).strftime('%d/%m/%Y')}</strong>. On te préviendra 7 jours avant.</p>"
     html = f"""
 <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">
+<img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="80" height="80" alt="Jam Connexion" style="display:block;margin:0 0 12px;border-radius:50%;border:0;">
   <h2 style="color:#c026d3">🎸 Bienvenue dans Jam Connexion PRO, {user.get('name') or ''} !</h2>
   <p>Ton compte <strong>Musicien PRO</strong> est activé.</p>
   {trial_line}

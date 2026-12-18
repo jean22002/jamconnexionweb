@@ -100,9 +100,7 @@ export default function Tarifs() {
           </button>
           
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <Mic className="w-5 h-5 text-primary" />
-            </div>
+            <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-10 h-10 rounded-full object-cover" data-testid="brand-logo" />
             <h1 className="font-heading font-bold text-2xl text-gradient">Jam Connexion</h1>
           </div>
 

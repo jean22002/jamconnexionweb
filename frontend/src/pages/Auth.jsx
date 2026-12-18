@@ -101,9 +101,7 @@ export default function Auth() {
         
         <div className="absolute inset-0 flex items-center justify-center p-12">
           <div className="text-center space-y-6">
-            <div className="w-20 h-20 mx-auto rounded-full bg-primary/20 flex items-center justify-center neon-border animate-pulse-glow">
-              <Music className="w-10 h-10 text-primary" />
-            </div>
+            <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-28 h-28 mx-auto rounded-full object-cover animate-pulse-glow" data-testid="brand-logo" />
             <h1 className="font-heading font-bold text-4xl text-gradient">Jam Connexion</h1>
             <p className="text-muted-foreground text-lg max-w-md">
               {role === "venue" 

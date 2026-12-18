@@ -123,6 +123,7 @@ def get_password_change_email_html(user_name: str, user_email: str) -> str:
     </head>
     <body>
         <div class="header">
+            <img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 14px;border-radius:50%;border:0;">
             <h1>🔐 Changement de Mot de Passe</h1>
         </div>
         <div class="content">
@@ -220,6 +221,7 @@ def get_welcome_email_html(name: str, email: str, role: str) -> str:
                     <!-- Header -->
                     <tr>
                         <td style="padding: 40px 40px 30px; text-align: center; background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(147, 51, 234, 0.1) 100%);">
+                            <img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 14px;border-radius:50%;border:0;">
                             <h1 style="margin: 0; font-size: 32px; font-weight: 700; background: linear-gradient(135deg, #38bdf8 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
                                 🎵 Jam Connexion
                             </h1>
@@ -367,6 +369,7 @@ def get_verification_email_html(name: str, verification_token: str) -> str:
                     <!-- Header -->
                     <tr>
                         <td style="padding: 40px 40px 30px; text-align: center; background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(147, 51, 234, 0.1) 100%);">
+                            <img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 14px;border-radius:50%;border:0;">
                             <h1 style="margin: 0; font-size: 32px; font-weight: 700; background: linear-gradient(135deg, #38bdf8 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
                                 🎵 Jam Connexion
                             </h1>
@@ -519,6 +522,7 @@ def get_account_activated_email_html(name: str) -> str:
                     <tr>
                         <td style="padding: 40px 40px 30px; text-align: center; background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(56, 189, 248, 0.1) 100%);">
                             <div style="font-size: 64px; margin-bottom: 10px;">🎉</div>
+                            <img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 14px;border-radius:50%;border:0;">
                             <h1 style="margin: 0; font-size: 32px; font-weight: 700; background: linear-gradient(135deg, #22c55e 0%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
                                 Compte activé !
                             </h1>
@@ -641,6 +645,7 @@ async def send_password_reset_email(name: str, email: str, reset_token: str) -> 
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#15151f;border-radius:16px;padding:32px;">
 <tr><td>
+<img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 0 14px;border-radius:50%;border:0;">
 <h1 style="margin:0 0 16px;font-size:24px;color:#d946ef;">Jam Connexion</h1>
 <p style="font-size:16px;line-height:1.6;">Bonjour {escape(name or '')},</p>
 <p style="font-size:16px;line-height:1.6;">Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau :</p>

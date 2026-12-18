@@ -3254,6 +3254,7 @@ async def contact_band(
                     <!-- Header -->
                     <tr>
                         <td style="padding: 40px 40px 30px; text-align: center; background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(147, 51, 234, 0.1) 100%);">
+                            <img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="96" height="96" alt="Jam Connexion" style="display:block;margin:0 auto 14px;border-radius:50%;border:0;">
                             <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #38bdf8;">
                                 💬 Nouveau message pour {band_name}
                             </h1>

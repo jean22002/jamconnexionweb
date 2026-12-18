@@ -67,6 +67,7 @@ async def send_contact_message(request: Request, data: ContactMessage):
         raise HTTPException(status_code=502, detail="L'envoi a échoué. Réessayez ou écrivez-nous à " + CONTACT_EMAIL)
     # Accusé de réception (sans recopier le message : évite tout relais de spam vers une adresse tierce)
     ack_html = f"""<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;line-height:1.6;">
+<img src="https://jamconnexion.com/email/logo-jamconnexion.png" width="80" height="80" alt="Jam Connexion" style="display:block;margin:0 0 12px;border-radius:50%;border:0;">
 <h2 style="color:#d946ef;margin:0 0 12px;">Jam Connexion</h2>
 <p>Bonjour {escape(data.name)},</p>
 <p>Nous avons bien reçu votre message « <strong>{escape(label)}</strong> » le {sent_at}.</p>

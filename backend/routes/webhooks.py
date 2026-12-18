@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime, timezone
+import asyncio
 import os
 import logging
 import json
@@ -266,6 +267,11 @@ async def stripe_webhook(request: Request):
 
         elif event.type == 'customer.subscription.updated':
             subscription = event.data.object
+            try:
+                from utils.stripe_config import ensure_subscription_vat
+                await asyncio.to_thread(ensure_subscription_vat, subscription)
+            except Exception as e:
+                logger.error(f"VAT ensure failed: {e}")
             user = await db.users.find_one({"stripe_customer_id": subscription.customer}, {"_id": 0})
             if user and user.get("role") == "musician":
                 await _sync_musician_pro(user["id"], subscription)

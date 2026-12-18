@@ -464,6 +464,19 @@ async def startup_db_client():
     except Exception as e:
         logger.error(f"❌ Artist categories migration failed: {e}")
 
+    # Build 311 — TVA 20 % incluse sur les prochaines factures des abonnements existants
+    try:
+        import asyncio as _aio
+        from utils.stripe_config import backfill_subscriptions_vat
+        async def _vat_backfill():
+            try:
+                logger.info(f"✅ VAT applied to {await _aio.to_thread(backfill_subscriptions_vat)} subscriptions")
+            except Exception as e:
+                logger.error(f"❌ VAT backfill failed: {e}")
+        _aio.create_task(_vat_backfill())
+    except Exception as e:
+        logger.error(f"❌ VAT backfill scheduling failed: {e}")
+
     # Launch the health monitor daemon (pings critical endpoints every 5 min)
     try:
         import asyncio

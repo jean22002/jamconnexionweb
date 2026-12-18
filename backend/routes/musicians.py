@@ -1930,7 +1930,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
             )
         
         # Build 241 — billing_cycle monthly|yearly (essai 60 / 90 jours)
-        from utils.stripe_config import MUSICIAN_TRIAL_DAYS, PRICE_IDS
+        from utils.stripe_config import MUSICIAN_TRIAL_DAYS, PRICE_IDS, get_vat_rate_id
         try:
             body = await request.json()
         except Exception:
@@ -1958,6 +1958,7 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
             mode='subscription',
             subscription_data={
                 **({'trial_period_days': trial_days} if trial_days else {}),
+                'default_tax_rates': [get_vat_rate_id()],
                 'metadata': {
                     'trial_duration': f'{trial_days}_days',
                     'billing_cycle': billing_cycle,

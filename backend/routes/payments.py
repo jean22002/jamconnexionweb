@@ -24,7 +24,7 @@ STRIPE_PRICE_ID = os.environ.get('STRIPE_PRICE_ID', 'price_1SpH8aBykagrgoTUBAdOU
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
 SUBSCRIPTION_PRICE = 9.99
 
-from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS, PRICE_IDS, PORTAL_CONFIGS, VENUE_EARLY_LIMIT
+from utils.stripe_config import get_stripe_key, VENUE_TRIAL_DAYS, VENUE_YEARLY_CENTS, PRICE_IDS, PORTAL_CONFIGS, VENUE_EARLY_LIMIT, get_vat_rate_id
 stripe.api_key = get_stripe_key()
 
 @router.post("/checkout")
@@ -69,6 +69,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
             line_items=[line_item],
             subscription_data={
                 **({'trial_period_days': trial_days} if trial_days else {}),
+                'default_tax_rates': [get_vat_rate_id()],
                 'metadata': {
                     'trial_days': str(trial_days),
                     'billing_cycle': billing_cycle,

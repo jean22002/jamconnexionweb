@@ -963,6 +963,9 @@ async def update_band(band_id: str, payload: dict, current_user: dict = Depends(
     band = next((b for b in musician.get("bands", []) if b.get("name") == new_name), None)
     if not band:
         raise HTTPException(status_code=500, detail="Update failed")
+    if "name" in update_fields:
+        from utils.band_names import sync_band_name
+        await sync_band_name(db, band.get("id") or band.get("band_id") or band_id, new_name)
 
     return _serialize_band(musician, band)
 

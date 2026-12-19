@@ -329,6 +329,7 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         bands_with_ids = []
         _norm = lambda n: " ".join((n or "").split()).lower()
         known_ids = {_norm(b.get("name")): (b.get("band_id") or b.get("id")) for b in musician.get("bands", []) if b.get("band_id") or b.get("id")}
+        profile_ids = [i for i in known_ids.values() if i]
         for band_data in update_data["bands"]:
             # Utiliser l'ID existant ou générer un nouveau
             band_id = band_data.get("band_id") or band_data.get("id")
@@ -338,7 +339,7 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
             if not band_id and band_data.get("name"):
                 import re as _re
                 same = await db.bands.find_one(
-                    {"leader_id": musician.get("id"), "name": {"$regex": f"^\\s*{_re.escape(' '.join(band_data['name'].split()))}\\s*$", "$options": "i"}},
+                    {"leader_id": musician.get("id"), "id": {"$nin": profile_ids}, "name": {"$regex": f"^\\s*{_re.escape(' '.join(band_data['name'].split()))}\\s*$", "$options": "i"}},
                     {"_id": 0, "id": 1}, sort=[("created_at", -1)],
                 )
                 band_id = same and same.get("id")
@@ -380,10 +381,15 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
                 except DuplicateKeyError:
                     # Build 320 — sauvegarde simultanée : le groupe vient d'être créé par l'autre requête, on le réutilise
                     twin = await db.bands.find_one({"leader_id": musician.get("id"), "name_key": band_document["name_key"]}, {"_id": 0})
-                    band_data["band_id"] = band_data["id"] = twin["id"]
-                    band_data["invite_code"] = twin.get("invite_code")
-                    bands_with_ids.append(band_data)
-                    continue
+                    if twin and twin["id"] not in profile_ids:
+                        band_data["band_id"] = band_data["id"] = twin["id"]
+                        band_data["invite_code"] = twin.get("invite_code")
+                        bands_with_ids.append(band_data)
+                        continue
+                    # Clé occupée par un autre groupe du profil (nom non synchronisé) : création sans fusion
+                    band_document.pop("name_key", None)
+                    band_document.pop("_id", None)
+                    await db.bands.insert_one(band_document)
                 logger.info(f"Band created in bands collection: {band_id} - {band_data.get('name')} - code: {invite_code}")
                 
                 # Stocker le code aussi dans le band_data pour le profil musicien
@@ -3483,6 +3489,11 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     await db.musicians.update_one({"user_id": current_user["id"]}, {"$set": updates})
+    if isinstance(updates.get("bands"), list):
+        from utils.band_names import sync_band_name
+        for b in updates["bands"]:
+            if isinstance(b, dict) and (b.get("id") or b.get("band_id")):
+                await sync_band_name(db, b.get("id") or b.get("band_id"), b.get("name"))
 
     updated = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
     updated.setdefault("bands", [])

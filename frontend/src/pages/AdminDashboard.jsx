@@ -17,6 +17,7 @@ import { AdminPushTest } from '../components/AdminPushTest';
 import { AppleReportsTab } from '../components/AppleReportsTab';
 import { AdminBackupsTab } from '../components/AdminBackupsTab';
 import { AdminStripeTab } from '../components/AdminStripeTab';
+import { AdminBandDuplicatesTab } from '../components/AdminBandDuplicatesTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -267,6 +268,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
             <TabsTrigger value="backups" data-testid="admin-tab-backups">Sauvegardes</TabsTrigger>
             <TabsTrigger value="stripe" data-testid="admin-tab-stripe">Stripe</TabsTrigger>
+            <TabsTrigger value="band-duplicates" data-testid="admin-tab-band-duplicates">Doublons</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -479,6 +481,10 @@ export default function AdminDashboard() {
 
           <TabsContent value="stripe">
             <AdminStripeTab token={token} />
+          </TabsContent>
+
+          <TabsContent value="band-duplicates">
+            <AdminBandDuplicatesTab token={token} />
           </TabsContent>
 
           <TabsContent value="apple">

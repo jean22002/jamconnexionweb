@@ -326,6 +326,8 @@ from routes import admin_backups as admin_backups_routes  # Build 318
 api_router.include_router(admin_backups_routes.router)
 from routes import admin_stripe_health as admin_stripe_health_routes  # Build 319
 api_router.include_router(admin_stripe_health_routes.router)
+from routes import admin_band_duplicates as admin_band_duplicates_routes  # Build 320
+api_router.include_router(admin_band_duplicates_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page

@@ -1796,12 +1796,9 @@ async def set_temporary_location(
         update_data["temporary_latitude"] = latitude
         update_data["temporary_longitude"] = longitude
         
-        # Reverse geocode to get city name (optional, for display)
-        try:
-            # Simple reverse geocode - could be improved with actual API
-            update_data["temporary_city"] = f"GPS ({latitude:.4f}, {longitude:.4f})"
-        except Exception:
-            update_data["temporary_city"] = "Position GPS"
+        # Build 320p — vrai nom de la commune (jamais les coordonnées affichées)
+        from utils.geocoding import reverse_geocode_city
+        update_data["temporary_city"] = await reverse_geocode_city(latitude, longitude) or "Position GPS"
     
     elif method == "manual":
         # Manual city input

@@ -143,3 +143,19 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     c = 2 * atan2(sqrt(a), sqrt(1 - a))
     
     return R * c
+
+
+async def reverse_geocode_city(latitude: float, longitude: float) -> Optional[str]:
+    """Nom de la commune française aux coordonnées données (None si hors France ou API indisponible)."""
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://geo.api.gouv.fr/communes",
+                params={"lat": latitude, "lon": longitude, "fields": "nom,codesPostaux", "limit": 1},
+                timeout=5.0,
+            )
+            data = response.json() if response.status_code == 200 else []
+            return data[0].get("nom") if data else None
+    except Exception as e:
+        logger.warning(f"Reverse geocoding failed ({latitude}, {longitude}): {e}")
+        return None

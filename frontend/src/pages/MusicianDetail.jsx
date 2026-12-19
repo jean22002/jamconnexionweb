@@ -337,22 +337,31 @@ export default function MusicianDetail() {
               </div>
             )}
 
-            {musician.concerts?.length > 0 && (
-              <div className="glassmorphism rounded-2xl p-6">
-                <h2 className="font-heading font-semibold text-lg mb-4 flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-primary" /> Concerts à venir
-                </h2>
-                <div className="space-y-3">
-                  {musician.concerts.map((concert, i) => (
-                    <div key={i} className="p-3 bg-muted/30 rounded-lg">
-                      <p className="font-medium">{concert.date}</p>
-                      <p className="text-sm text-muted-foreground">{concert.venue_name || "Lieu TBA"} - {concert.city}</p>
-                      {concert.description && <p className="text-xs text-muted-foreground mt-1">{concert.description}</p>}
-                    </div>
-                  ))}
+            {musician.concerts?.length > 0 && (() => {
+              // Build 320f — séparation à venir / passés, tri par date, date en français
+              const today = new Date().toISOString().slice(0, 10);
+              const list = musician.concerts.filter(Boolean).map((c) => (typeof c === "string" ? { description: c, date: "" } : c));
+              const upcoming = list.filter((c) => (c.date || "") >= today).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+              const past = list.filter((c) => (c.date || "") < today).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+              const fmt = (d) => { const x = d && new Date(`${d}T12:00:00`); return x && !isNaN(x) ? x.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : d; };
+              const block = (title, items, tid) => items.length > 0 && (
+                <div className="glassmorphism rounded-2xl p-6" data-testid={tid}>
+                  <h2 className="font-heading font-semibold text-lg mb-4 flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-primary" /> {title}
+                  </h2>
+                  <div className="space-y-3">
+                    {items.map((concert, i) => (
+                      <div key={concert.id || i} className="p-3 bg-muted/30 rounded-lg">
+                        <p className="font-medium capitalize">{fmt(concert.date)}{concert.start_time && ` · ${concert.start_time}`}</p>
+                        {(concert.venue_name || concert.city) && <p className="text-sm text-muted-foreground">{concert.venue_name || "Lieu TBA"}{concert.city && ` - ${concert.city}`}</p>}
+                        {concert.description && <p className="text-xs text-muted-foreground mt-1">{concert.description}</p>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+              return (<>{block("Concerts à venir", upcoming, "public-upcoming-concerts")}{block("Concerts passés / Références", past, "public-past-concerts")}</>);
+            })()}
           </div>
         </div>
       </main>

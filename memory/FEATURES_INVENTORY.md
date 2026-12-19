@@ -6,7 +6,7 @@ Légende tests : [UI] = couvert par /app/tests/e2e/test_ui_regression.py · [API
 - Accueil `/`, À propos, FAQ, Blog (`/blog`, `/blog/:slug`), Contact (formulaire), CGU, CGV, Cookies [UI]
 - Tarifs `/tarifs` : prix musicien PRO et établissement, mention « TVA incluse », offre 200 premiers établissements [UI]
 - Carte publique `/map`, Classement `/leaderboard`, Badges `/badges`
-- Fiches publiques : musicien `/musician/:id`, établissement `/venue/:id`, mélomane `/melomane/:id`
+- Fiches publiques : musicien `/musician/:id` (concerts « à venir » et « passés / Références » séparés, triés, dates en français), établissement `/venue/:id`, mélomane `/melomane/:id`
 
 ## 2. Compte et sécurité
 - Inscription (date de naissance obligatoire, 15 ans minimum), confirmation d'email, connexion, mot de passe oublié et réinitialisation [UI][API]
@@ -24,11 +24,13 @@ Légende tests : [UI] = couvert par /app/tests/e2e/test_ui_regression.py · [API
   - Paramètres : mot de passe, statut en ligne, synchronisation, préférences de notifications, gestion du compte [UI]
 - Abonnement PRO : essai, paiement Stripe, portail client, annulation avec date de fin d'accès, « TVA incluse » [API]
 - Comptabilité / GUSO : exclut concerts manuels et annulés non payés ; un cachet payé ou déclaré reste compté [API]
+- Annuaire Musiciens : filtres Par Région / Par Département [UI]
 - Amis : demande, Demande envoyée, Accepter, Ami ✓ (fiche musicien) [UI] — route `GET /api/friends` (sans « / » final)
 - Candidatures aux créneaux, plateaux, groupes, messagerie, notifications temps réel (toast 1 fois par session) [UI]
 
 ## 4. Établissement (`/venue`)
 - Profil, Planning (créneaux, rémunération, mode plateau), Candidatures, Concerts, Bœufs (jams), Karaoké, Spectacles, Groupes, Galerie, Avis, Abonnés, Comptabilité / factures / GUSO, Paramètres, Notifications
+- Suppression depuis la fenêtre de détails du calendrier et depuis les onglets (concert, bœuf, karaoké, spectacle, créneau) [UI]
 - Les modifications et annulations d'événements se répercutent sur les profils des musiciens [API]
 - Abonnement établissement (offre 180 jours / 200 premiers) [API]
 

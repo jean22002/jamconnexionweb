@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { Switch } from "./ui/switch";
 import { Label } from "./ui/label";
@@ -39,6 +39,7 @@ export default function NotificationPreferences({ token, role = "venue" }) {
   const [preferences, setPreferences] = useState(Object.fromEntries(types.map(([k]) => [k, true])));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const touched = useRef(false); // Build 320f — un clic prime sur un chargement plus lent
 
   useEffect(() => {
     fetchPreferences();
@@ -49,7 +50,7 @@ export default function NotificationPreferences({ token, role = "venue" }) {
       const response = await axios.get(endpoint, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setPreferences({ ...Object.fromEntries(types.map(([k]) => [k, true])), ...response.data.notification_preferences });
+      if (!touched.current) setPreferences({ ...Object.fromEntries(types.map(([k]) => [k, true])), ...response.data.notification_preferences });
     } catch (error) {
       console.error("Error fetching notification preferences:", error);
       toast.error("Erreur lors du chargement des préférences");
@@ -59,6 +60,7 @@ export default function NotificationPreferences({ token, role = "venue" }) {
   };
 
   const handleToggle = async (key) => {
+    touched.current = true;
     const newPreferences = {
       ...preferences,
       [key]: !preferences[key]

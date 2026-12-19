@@ -313,7 +313,7 @@ export default function Tarifs() {
                 <Mic className="w-8 h-8 text-primary" />
               </div>
               <div>
-                <h2 className="font-heading font-bold text-3xl">Établissement</h2>
+                <h2 className="font-heading font-bold text-2xl sm:text-3xl break-words">Établissement</h2>
                 {billingCycle === "monthly" ? (
                   <p className="text-2xl font-bold text-primary" data-testid="venue-price">
                     9,99€ <span className="text-base text-muted-foreground">/mois</span>

@@ -2415,7 +2415,8 @@ export default function VenueDashboard() {
   const handleDeleteEvent = async (eventId, type) => {
     if (!window.confirm("Supprimer cet événement ?")) return;
     try {
-      const endpoint = type === 'concert' ? 'concerts' : type === 'jam' ? 'jams' : type === 'karaoke' ? 'karaokes' : type;
+      // Build 320f — routes serveur : /concerts, /jams, /karaoke, /spectacle, /planning
+      const endpoint = { concert: 'concerts', jam: 'jams', karaoke: 'karaoke', spectacle: 'spectacle', slot: 'planning' }[type] || type;
       await axios.delete(`${API}/${endpoint}/${eventId}`, { headers: { Authorization: `Bearer ${token}` } });
       toast.success("Événement supprimé");
       fetchEvents();

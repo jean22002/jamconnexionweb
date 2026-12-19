@@ -762,7 +762,7 @@ export function EventDetailsDialog({
                   </Button>
                   <Button
                     variant="destructive"
-                    onClick={() => handleDeleteEvent(selectedEventType, selectedEvent.id)}
+                    onClick={() => handleDeleteEvent(selectedEvent.id, selectedEventType)}
                   >
                     <Trash2 className="w-4 h-4 mr-2" />
                     Supprimer
@@ -786,7 +786,6 @@ export function EventDetailsDialog({
                     className="flex-1"
                     onClick={() => handleSaveEvent(selectedEventType)}
                   >
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Enregistrer
                   </Button>
                 </>

@@ -721,6 +721,8 @@ async def list_musicians(
         "pseudo": 1,
         "city": 1,
         "department": 1,
+        "department_name": 1,  # Build 320f — filtres Par Région / Par Département
+        "region": 1,
         "postal_code": 1,
         "profile_image": 1,
         "cover_image": 1,

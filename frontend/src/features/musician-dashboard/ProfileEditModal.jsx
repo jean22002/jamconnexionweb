@@ -88,7 +88,8 @@ export default function ProfileEditModal({
   };
 
   const cancelEditing = () => {
-    if (snapshot.current) setProfileForm(snapshot.current);
+    // Build 320f — les groupes sont enregistrés immédiatement (onglet Projets) : Annuler ne les retire pas
+    if (snapshot.current) setProfileForm({ ...snapshot.current, bands: profileForm.bands });
     setIsEditing(false);
   };
 

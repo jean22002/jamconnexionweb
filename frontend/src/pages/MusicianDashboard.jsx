@@ -1061,8 +1061,9 @@ export default function MusicianDashboard() {
     setSavingBand(true);
     try {
       const method = profile ? "put" : "post";
+      // Build 320f — n'envoie que les groupes : les modifications non sauvegardées des autres onglets restent annulables
       const profileData = {
-        ...updatedForm,
+        ...(profile ? { ...profile, bands: newBands } : updatedForm),
         // solo_profile removed (Build 90 — legacy field, projets Solo désormais dans bands[band_type:"Solo"])
         ...(geoPosition && {
           latitude: geoPosition.latitude,

@@ -21,10 +21,11 @@ export default function ImageCropper({
   onCancel, 
   aspectRatio = "1/1",
   cropShape = "rect", // "rect" or "round"
-  open = true 
+  open = true,
+  outputWidth,
+  outputHeight,
+  hint
 }) {
-  console.log('[ImageCropper] Component mounted/updated', { imageSrc: imageSrc?.substring(0, 50), open, aspectRatio, cropShape });
-  
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -37,7 +38,8 @@ export default function ImageCropper({
     if (aspectRatio === "16/9") return 16 / 9;
     if (aspectRatio === "4/3") return 4 / 3;
     if (aspectRatio === "3/2") return 3 / 2;
-    return 1;
+    const [w, h] = String(aspectRatio).split("/").map(Number);
+    return w > 0 && h > 0 ? w / h : 1;
   };
 
   const onCropChange = (crop) => {
@@ -93,8 +95,19 @@ export default function ImageCropper({
       Math.round(0 - safeArea / 2 + image.height * 0.5 - pixelCrop.y)
     );
 
+    // Redimensionne au format final (ex : 1920x400 pour la couverture)
+    let out = canvas;
+    if (outputWidth && outputHeight) {
+      out = document.createElement("canvas");
+      out.width = outputWidth;
+      out.height = outputHeight;
+      const octx = out.getContext("2d");
+      octx.imageSmoothingQuality = "high";
+      octx.drawImage(canvas, 0, 0, outputWidth, outputHeight);
+    }
+
     return new Promise((resolve) => {
-      canvas.toBlob((blob) => {
+      out.toBlob((blob) => {
         resolve(blob);
       }, "image/jpeg", 0.95);
     });
@@ -118,12 +131,13 @@ export default function ImageCropper({
 
   return (
     <Dialog open={open} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="max-w-4xl h-[90vh] glassmorphism border-white/10">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto glassmorphism border-white/10" data-testid="image-cropper-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Crop className="w-5 h-5 text-primary" />
             Recadrer l'image
           </DialogTitle>
+          {hint && <p className="text-sm text-muted-foreground" data-testid="image-cropper-hint">{hint}</p>}
         </DialogHeader>
 
         <div className="flex-1 relative bg-black/40 rounded-lg overflow-hidden" style={{ minHeight: "400px" }}>
@@ -194,12 +208,14 @@ export default function ImageCropper({
             variant="outline"
             onClick={onCancel}
             disabled={processing}
+            data-testid="image-cropper-cancel-btn"
           >
             Annuler
           </Button>
           <Button
             onClick={handleCropConfirm}
-            disabled={processing}
+            disabled={processing || !croppedAreaPixels}
+            data-testid="image-cropper-confirm-btn"
             className="bg-primary hover:bg-primary/90"
           >
             {processing ? "Traitement..." : "Valider le recadrage"}

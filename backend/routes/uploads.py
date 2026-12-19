@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends, File, UploadFile, Request
+from fastapi import APIRouter, HTTPException, Depends, File, UploadFile, Request, Form
+from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
@@ -69,9 +70,11 @@ async def upload_image_generic(
 async def upload_musician_photo(
     request: Request,
     file: UploadFile = File(...),
-    photo_type: str = "profile",  # 'profile' or 'cover'
+    photo_type: str = "profile",  # 'profile' or 'cover' (query)
+    photo_type_form: Optional[str] = Form(None, alias="photo_type"),  # Build 320s : le web l'envoie dans le formulaire
     current_user: dict = Depends(get_current_user)
 ):
+    photo_type = photo_type_form or photo_type
     """
     Upload musician profile or cover photo with optimization
     Returns URL to use in profile update
@@ -118,9 +121,11 @@ async def upload_band_photo(
 async def upload_venue_photo(
     request: Request,
     file: UploadFile = File(...),
-    photo_type: str = "profile",  # 'profile' or 'cover'
+    photo_type: str = "profile",  # 'profile' or 'cover' (query)
+    photo_type_form: Optional[str] = Form(None, alias="photo_type"),  # Build 320s : le web l'envoie dans le formulaire
     current_user: dict = Depends(get_current_user)
 ):
+    photo_type = photo_type_form or photo_type
     """
     Upload venue profile or cover photo with optimization
     Returns URL to use in profile update
@@ -170,9 +175,11 @@ async def upload_event_photo(
 async def upload_melomane_photo(
     request: Request,
     file: UploadFile = File(...),
-    photo_type: str = "profile",  # 'profile' or 'cover'
+    photo_type: str = "profile",  # 'profile' or 'cover' (query)
+    photo_type_form: Optional[str] = Form(None, alias="photo_type"),  # Build 320s : le web l'envoie dans le formulaire
     current_user: dict = Depends(get_current_user)
 ):
+    photo_type = photo_type_form or photo_type
     """
     Upload melomane profile or cover photo with optimization
     Returns URL to use in profile update

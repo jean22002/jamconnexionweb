@@ -34,6 +34,32 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
+  // Build 320s — session expirée : on vérifie une fois puis on renvoie vers la connexion (au lieu d'écrans vides)
+  useEffect(() => {
+    let checking = false;
+    const id = axios.interceptors.response.use(undefined, async (error) => {
+      const cfg = error.config || {};
+      const auth = cfg.headers?.Authorization || cfg.headers?.authorization;
+      if (error.response?.status === 401 && auth && !cfg._sessionCheck && !checking && !/\/auth\/(login|logout)/.test(cfg.url || "")) {
+        checking = true;
+        try {
+          await axios.get(`${API}/auth/me`, { headers: { Authorization: auth }, _sessionCheck: true });
+        } catch (e) {
+          if (e.response?.status === 401 && localStorage.getItem("token")) {
+            localStorage.removeItem("token");
+            setToken(null);
+            setUser(null);
+            if (!window.location.pathname.startsWith("/auth")) window.location.assign("/auth?session=expired");
+          }
+        } finally {
+          checking = false;
+        }
+      }
+      return Promise.reject(error);
+    });
+    return () => axios.interceptors.response.eject(id);
+  }, []);
+
   const login = async (email, password) => {
     const response = await axios.post(
       `${API}/auth/login`, 

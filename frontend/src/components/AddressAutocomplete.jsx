@@ -37,8 +37,10 @@ export const AddressAutocomplete = ({ value, onChange, onSelect, placeholder = "
     typed.current = false;
     setOpen(false);
     setSuggestions([]);
+    const typedNum = ((value || "").trim().match(/^(\d+\s*(bis|ter)?)\s/i) || [])[1];
+    const street = p.type === "street" && typedNum ? `${typedNum} ${p.name}` : p.name;
     onSelect({
-      address: p.type === "municipality" ? "" : p.name,
+      address: p.type === "municipality" ? "" : street,
       city: p.city,
       postal_code: p.postcode,
       department: ctx[0] || "",

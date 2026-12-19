@@ -19,7 +19,23 @@ export default function ProfileTab({
   }
 
   return (
-    <div className="glassmorphism rounded-2xl p-6">
+    <div className="glassmorphism rounded-2xl overflow-hidden" data-testid="venue-profile-tab">
+      {/* Image de fond 1920x400 + photo de profil */}
+      <div className="relative">
+        <div className="w-full aspect-[1920/400] bg-gradient-to-r from-primary/30 to-secondary/30">
+          {venue.cover_image && (
+            <img src={venue.cover_image} alt="Image de fond" className="w-full h-full object-cover" data-testid="venue-profile-cover" />
+          )}
+        </div>
+        <div className="absolute -bottom-10 left-6 w-20 h-20 md:w-24 md:h-24 rounded-full border-4 border-background overflow-hidden bg-muted">
+          {venue.profile_image ? (
+            <img src={venue.profile_image} alt={venue.name} className="w-full h-full object-cover" data-testid="venue-profile-photo" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">{(venue.name || '?').charAt(0).toUpperCase()}</div>
+          )}
+        </div>
+      </div>
+      <div className="p-6 pt-14">
       <div className="flex items-start justify-between mb-6">
         <div>
           <h2 className="font-heading font-semibold text-2xl mb-2">{venue.name}</h2>
@@ -29,6 +45,7 @@ export default function ProfileTab({
           onClick={handleOpenProfileDialog}
           variant="outline"
           className="rounded-full"
+          data-testid="venue-edit-profile-btn"
         >
           <Edit className="w-4 h-4 mr-2" />
           Éditer le profil
@@ -240,6 +257,7 @@ export default function ProfileTab({
       <div className="mt-8 pt-6 border-t border-white/10">
         <NotificationPreferences token={token} />
       </div>
+    </div>
     </div>
   );
 }

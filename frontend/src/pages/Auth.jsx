@@ -35,6 +35,9 @@ export default function Auth() {
       setRole(urlRole);
       setMode("register");
     }
+    if (searchParams.get("session") === "expired") {
+      toast.info("Votre session a expiré, reconnectez-vous pour continuer.", { id: "session-expired" });
+    }
   }, [searchParams]);
 
   const handleSubmit = async (e) => {

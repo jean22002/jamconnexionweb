@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import ImageCropper from './image-cropper';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/button';
 import { toast } from 'sonner';
@@ -30,11 +31,41 @@ export default function ImageUploader({
 }) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(currentImage || null);
+  const [cropSrc, setCropSrc] = useState(null);
+  const inputRef = useRef(null);
+  const wide = aspectRatio === 'wide';
 
-  const handleFileSelect = async (e) => {
+  useEffect(() => { setPreview(currentImage || null); }, [currentImage]);
+
+  const closeCropper = () => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  };
+
+  // 1) choix du fichier → ouverture du recadrage
+  const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Veuillez sélectionner une image');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error('L\'image ne doit pas dépasser 15 MB');
+      return;
+    }
+    setCropSrc(URL.createObjectURL(file));
+  };
 
+  // 2) recadrage validé → envoi de l'image recadrée
+  const handleCropped = async (blob) => {
+    closeCropper();
+    if (!blob) return;
+    await uploadFile(new File([blob], `${photoType || 'photo'}.jpg`, { type: 'image/jpeg' }));
+  };
+
+  const uploadFile = async (file) => {
     // Validation
     if (!file.type.startsWith('image/')) {
       toast.error('Veuillez sélectionner une image');
@@ -115,21 +146,14 @@ export default function ImageUploader({
             
             {/* Overlay avec boutons */}
             <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-              <label className="cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  disabled={uploading}
-                />
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
                   className="rounded-full gap-2"
                   disabled={uploading}
-                  onClick={(e) => e.preventDefault()}
+                  onClick={() => inputRef.current?.click()}
+                  data-testid={`image-uploader-change-${photoType}`}
                 >
                   {uploading ? (
                     <>
@@ -143,7 +167,6 @@ export default function ImageUploader({
                     </>
                   )}
                 </Button>
-              </label>
               
               <Button
                 type="button"
@@ -159,14 +182,7 @@ export default function ImageUploader({
             </div>
           </>
         ) : (
-          <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-              disabled={uploading}
-            />
+          <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer" onClick={(e) => { e.preventDefault(); if (!uploading) inputRef.current?.click(); }} data-testid={`image-uploader-pick-${photoType}`}>
             
             {uploading ? (
               <>
@@ -177,18 +193,37 @@ export default function ImageUploader({
               <>
                 <ImageIcon className="w-12 h-12 text-muted-foreground mb-3" />
                 <p className="text-sm font-medium mb-1">Cliquez pour uploader</p>
-                <p className="text-xs text-muted-foreground">JPG, PNG, WebP (max 5 MB)</p>
+                <p className="text-xs text-muted-foreground">JPG, PNG, WebP — recadrage à l'étape suivante</p>
               </>
             )}
           </label>
         )}
       </div>
       
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileSelect}
+        className="hidden"
+        disabled={uploading}
+        data-testid={`image-uploader-input-${photoType}`}
+      />
       <p className="text-xs text-muted-foreground">
-        {aspectRatio === 'wide' 
-          ? 'Format recommandé : 1920x400 px' 
-          : 'Format recommandé : 800x800 px (carré)'}
+        {wide ? 'Image recadrée en 1920x400 px' : 'Image recadrée en 800x800 px (carré)'}
       </p>
+      {cropSrc && (
+        <ImageCropper
+          open
+          imageSrc={cropSrc}
+          aspectRatio={wide ? '1920/400' : '1/1'}
+          outputWidth={wide ? 1920 : 800}
+          outputHeight={wide ? 400 : 800}
+          hint={wide ? 'Déplacez et zoomez pour cadrer votre image de fond (1920x400 px)' : 'Déplacez et zoomez pour cadrer votre photo de profil (800x800 px)'}
+          onCropComplete={handleCropped}
+          onCancel={closeCropper}
+        />
+      )}
     </div>
   );
 }

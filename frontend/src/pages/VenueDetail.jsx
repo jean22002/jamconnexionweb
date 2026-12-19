@@ -1,4 +1,5 @@
 import { cateringLabel, attendanceLabel, paymentLabel } from "../utils/catering";
+import { NavigationButtons } from '../components/NavigationButtons';
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -698,29 +699,12 @@ export default function VenueDetail() {
                     <span className="truncate">{venue.address}, {venue.postal_code} {venue.city}</span>
                   </div>
                   
-                  {/* GPS Navigation Buttons */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${venue.latitude},${venue.longitude}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-full transition-colors whitespace-nowrap"
-                      title="Ouvrir dans Google Maps"
-                    >
-                      <Navigation className="w-3 h-3" />
-                      Google Maps
-                    </a>
-                    <a
-                      href={`https://waze.com/ul?ll=${venue.latitude},${venue.longitude}&navigate=yes`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs rounded-full transition-colors whitespace-nowrap"
-                      title="Ouvrir dans Waze"
-                    >
-                      <Navigation className="w-3 h-3" />
-                      Waze
-                    </a>
-                  </div>
+                  {/* Itinéraire GPS : Google Maps / Waze */}
+                  <NavigationButtons
+                    latitude={venue.latitude}
+                    longitude={venue.longitude}
+                    address={[venue.address, venue.postal_code, venue.city].filter(Boolean).join(" ")}
+                  />
                 </div>
               </div>
               

@@ -89,7 +89,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
   }
 
   const isActive = ['active', 'trialing'].includes(subscriptionData.status);
-  const isCanceled = subscriptionData.status === 'canceled';
+  const isCanceled = subscriptionData.status === 'canceled' || subscriptionData.cancel_at_period_end;
   const inTrial = subscriptionData.in_trial;
 
   return (
@@ -138,7 +138,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
           <>
 
         {/* Trial Info */}
-        {inTrial && subscriptionData.trial_ends && (
+        {inTrial && !isCanceled && subscriptionData.trial_ends && (
           <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 mb-4">
             <div className="flex items-start gap-3">
               <Calendar className="w-5 h-5 text-primary mt-0.5" />
@@ -157,7 +157,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
 
         {/* Canceled Info */}
         {isCanceled && subscriptionData.expires && (
-          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-4">
+          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-4" data-testid="pro-manager-canceled-info">
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-yellow-400 mt-0.5" />
               <div className="flex-1">

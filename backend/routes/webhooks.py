@@ -35,6 +35,7 @@ async def _sync_musician_pro(user_id: str, subscription) -> None:
     if subscription is not None:
         upd["stripe_subscription_id"] = subscription.id
         upd["stripe_customer_id"] = subscription.customer
+        upd["subscription_cancel_at_period_end"] = bool(getattr(subscription, "cancel_at_period_end", False))
         if getattr(subscription, "trial_end", None):
             upd["subscription_trial_end"] = datetime.fromtimestamp(subscription.trial_end, tz=timezone.utc).isoformat()
         try:

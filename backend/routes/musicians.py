@@ -2041,6 +2041,7 @@ async def get_subscription_status(request: Request, current_user: dict = Depends
         "expires": musician.get("subscription_expires"),
         "in_trial": in_trial or musician.get("subscription_status") == "trialing",
         "billing_cycle": musician.get("billing_cycle"),
+        "cancel_at_period_end": bool(musician.get("subscription_cancel_at_period_end")),
         "trial_ends": trial_ends,
         "trial_days_remaining": days_remaining,
         "first_payment_date": trial_ends if in_trial else None,
@@ -2103,7 +2104,7 @@ async def cancel_pro_subscription(request: Request, current_user: dict = Depends
         
         await db.musicians.update_one(
             {"user_id": current_user["id"]},
-            {"$set": {"subscription_status": "canceled"}}
+            {"$set": {"subscription_status": "canceled", "subscription_cancel_at_period_end": True}}
         )
         
         return {

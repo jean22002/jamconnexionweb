@@ -7,8 +7,12 @@ FIELDS = ("date", "start_time", "end_time", "title", "status")
 
 
 def accountable(concerts: list) -> list:
-    """Comptabilité / GUSO : ni concerts ajoutés manuellement, ni concerts annulés."""
-    return [c for c in concerts or [] if isinstance(c, dict) and c.get("source") != "manual" and c.get("status") != "cancelled"]
+    """Comptabilité / GUSO : sans concerts manuels ; un concert annulé reste compté s'il a été payé ou déclaré au GUSO."""
+    return [
+        c for c in concerts or []
+        if isinstance(c, dict) and c.get("source") != "manual"
+        and (c.get("status") != "cancelled" or c.get("payment_status") == "paid" or c.get("guso_declared"))
+    ]
 
 
 async def sync_concert_copies(db, event_id: str, src: dict) -> None:
@@ -20,13 +24,6 @@ async def sync_concert_copies(db, event_id: str, src: dict) -> None:
             {f"{arr}.id": event_id},
             {"$set": {f"{arr}.$[e].{k}": v for k, v in fields.items()}},
             array_filters=[{"e.id": event_id}],
-        )
-    if fields.get("status") == "cancelled":
-        # Annulé : le cachet en attente ne compte plus (un cachet déjà payé reste tel quel)
-        await db.musicians.update_many(
-            {"concerts.id": event_id},
-            {"$set": {"concerts.$[e].payment_status": "canceled"}},
-            array_filters=[{"e.id": event_id, "e.payment_status": "pending"}],
         )
 
 

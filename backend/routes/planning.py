@@ -612,6 +612,8 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
     
     # Get updated slot
     updated_slot = await db.planning_slots.find_one({"id": slot_id}, {"_id": 0})
+    from utils.concert_sync import sync_slot_events
+    await sync_slot_events(db, updated_slot)  # Build 320d
     if updated_slot.get("is_open", True) and not existing_slot.get("is_open", True):
         from routes.stage_alerts import trigger_stage_alerts
         trigger_stage_alerts(slot_id)
@@ -714,6 +716,9 @@ async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = 
             updates[k] = str(updates[k])
 
     await db.planning_slots.update_one({"id": slot_id, "venue_id": venue["id"]}, {"$set": updates})
+    if {"date", "time", "start_time", "end_time"} & set(updates):
+        from utils.concert_sync import sync_slot_events
+        await sync_slot_events(db, await db.planning_slots.find_one({"id": slot_id}, {"_id": 0}))  # Build 320d
     if updates.get("is_open") is True and not existing_slot.get("is_open", True):
         from routes.stage_alerts import trigger_stage_alerts
         trigger_stage_alerts(slot_id)

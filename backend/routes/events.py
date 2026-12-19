@@ -788,6 +788,8 @@ async def update_concert(concert_id: str, data: ConcertEvent, request: Request, 
                         logger.info(f"✅ GUSO info updated for musician {musician_id} - concert {concert_id}")
     
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, concert_id, updated)  # Build 320d
     participants_count = await db.event_participations.count_documents({
         "event_id": concert_id,
         "event_type": "concert",
@@ -853,6 +855,8 @@ async def patch_concert(concert_id: str, payload: dict, request: Request, curren
     await db.concerts.update_one({"id": concert_id}, {"$set": updates})
 
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, concert_id, updated)  # Build 320d
     if plateau:
         from routes.plateaus import book_plateau_concert
         await book_plateau_concert(updated, venue, plateau)
@@ -927,6 +931,8 @@ async def _patch_event(collection_name: str, event_type: str, event_id: str, pay
     await collection.update_one({"id": event_id}, {"$set": updates})
 
     updated = await collection.find_one({"id": event_id}, {"_id": 0})
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, event_id, updated)  # Build 320d
     participants_count = await db.event_participations.count_documents({
         "event_id": event_id,
         "event_type": event_type,
@@ -1030,6 +1036,9 @@ async def delete_karaoke(karaoke_id: str, request: Request, current_user: dict =
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     result = await db.karaoke.delete_one({"id": karaoke_id, "venue_id": venue["id"]})
+    if result.deleted_count:
+        from routes.plateaus import purge_concert_copies
+        await purge_concert_copies([karaoke_id])  # Build 320d
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Karaoke event not found")
     
@@ -1058,6 +1067,8 @@ async def update_karaoke(karaoke_id: str, data: KaraokeEvent, request: Request, 
     )
     
     updated = await db.karaoke.find_one({"id": karaoke_id}, {"_id": 0})
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, karaoke_id, updated)  # Build 320d
     return KaraokeEventResponse(**updated)
 
 
@@ -1114,6 +1125,9 @@ async def delete_spectacle(spectacle_id: str, request: Request, current_user: di
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     result = await db.spectacle.delete_one({"id": spectacle_id, "venue_id": venue["id"]})
+    if result.deleted_count:
+        from routes.plateaus import purge_concert_copies
+        await purge_concert_copies([spectacle_id])  # Build 320d
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Spectacle event not found")
     
@@ -1142,6 +1156,8 @@ async def update_spectacle(spectacle_id: str, data: SpectacleEvent, request: Req
     )
     
     updated = await db.spectacle.find_one({"id": spectacle_id}, {"_id": 0})
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, spectacle_id, updated)  # Build 320d
     return SpectacleEventResponse(**updated)
 
 

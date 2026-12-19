@@ -2197,7 +2197,7 @@ async def get_accounting_summary(
     if not year:
         year = datetime.now(timezone.utc).year
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     
     # Filter by year
     year_concerts = [c for c in concerts if c.get("date", "").startswith(str(year))]
@@ -2246,7 +2246,7 @@ async def get_accounting_concerts(
     if musician.get("subscription_tier") != "pro":
         raise HTTPException(status_code=403, detail="PRO subscription required")
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     
     # Apply filters
     if year:
@@ -2289,7 +2289,7 @@ async def export_accounting_data(
     if musician.get("subscription_tier") != "pro":
         raise HTTPException(status_code=403, detail="PRO subscription required")
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     year_concerts = [c for c in concerts if c.get("date", "").startswith(str(year))]
     
     if format == "csv":
@@ -2365,7 +2365,7 @@ async def export_accounting_csv(
     if not year:
         year = datetime.now(timezone.utc).year
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     year_concerts = [c for c in concerts if c.get("date", "").startswith(str(year))]
     
     # Generate CSV
@@ -2435,7 +2435,7 @@ async def download_invoices_zip(
     if musician.get("subscription_tier") != "pro":
         raise HTTPException(status_code=403, detail="Abonnement PRO requis pour télécharger les factures")
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     
     # Determine date range
     if start_date and end_date:
@@ -2623,7 +2623,7 @@ async def get_guso_summary(
     if not year:
         year = datetime.now(timezone.utc).year
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     
     # Filter GUSO concerts by year
     guso_concerts = [
@@ -2750,7 +2750,7 @@ async def get_guso_concerts(
     if musician.get("subscription_tier") != "pro":
         raise HTTPException(status_code=403, detail="PRO subscription required")
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     
     # Filter GUSO concerts
     guso_concerts = [c for c in concerts if c.get("is_guso")]
@@ -2881,7 +2881,7 @@ async def export_guso_csv(
     if not year:
         year = datetime.now(timezone.utc).year
     
-    concerts = musician.get("concerts", [])
+    concerts = __import__("utils.concert_sync", fromlist=["x"]).accountable(musician.get("concerts", []))  # Build 320d
     guso_concerts = [
         c for c in concerts 
         if c.get("is_guso") and c.get("date", "").startswith(str(year))

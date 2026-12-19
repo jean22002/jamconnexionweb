@@ -58,14 +58,19 @@ async def mark_stripe_history(admin=Depends(get_admin_user)):
     since = int((datetime.now(timezone.utc) - timedelta(days=90)).timestamp())
     now = datetime.now(timezone.utc).isoformat()
     marked = 0
+    skipped_pending = 0
     for ev in stripe.Event.list(created={"gte": since}, limit=100, api_key=key).auto_paging_iter():
+        # Livraison pas encore confirmée (2xx) par tous les webhooks : on ne marque pas, Stripe pourra le relivrer et il sera traité
+        if (ev.get("pending_webhooks") or 0) > 0:
+            skipped_pending += 1
+            continue
         r = await db.stripe_events.update_one(
             {"id": ev.id},
-            {"$setOnInsert": {"id": ev.id, "type": ev.type, "processed_at": now, "source": "historique_marque"}},
+            {"$setOnInsert": {"id": ev.id, "type": ev.type, "processed_at": now, "source": "historique_livre"}},
             upsert=True,
         )
         marked += 1 if r.upserted_id else 0
         if marked >= 5000:
             break
     total = await db.stripe_events.count_documents({})
-    return {"nouveaux_marques": marked, "total_evenements_connus": total}
+    return {"nouveaux_marques": marked, "en_attente_non_marques": skipped_pending, "total_evenements_connus": total}

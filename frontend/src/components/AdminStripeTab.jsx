@@ -47,7 +47,7 @@ export const AdminStripeTab = ({ token }) => {
             ))}
           </div>
         )}
-        {marked && <p data-testid="stripe-mark-history-result">{marked.nouveaux_marques} événements passés protégés · {marked.total_evenements_connus} connus au total</p>}
+        {marked && <p data-testid="stripe-mark-history-result">{marked.nouveaux_marques} événements déjà livrés protégés · {marked.en_attente_non_marques} en attente de livraison laissés intacts · {marked.total_evenements_connus} connus au total</p>}
       </CardContent>
     </Card>
   );

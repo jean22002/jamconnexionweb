@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
+import { AddressAutocomplete } from '../../../components/AddressAutocomplete';
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -154,12 +155,16 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
             
             <div className="space-y-2">
               <Label>Adresse complète *</Label>
-              <Input 
-                value={formData.address || ""} 
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })} 
-                placeholder="Ex: 42 rue de la République"
-                className="bg-black/20 border-white/10"
+              <AddressAutocomplete
+                value={formData.address}
+                onChange={(v) => setFormData(prev => ({ ...prev, address: v, latitude: 0, longitude: 0 }))}
+                onSelect={(a) => setFormData(prev => ({ ...prev, ...a, address: a.address || prev.address }))}
               />
+              {formData.latitude && formData.longitude ? (
+                <p className="text-xs text-emerald-400" data-testid="venue-address-located">📍 Adresse localisée sur la carte</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Commencez à taper puis choisissez votre adresse dans la liste pour être bien placé sur la carte</p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -167,7 +172,7 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
                 <Label>Ville</Label>
                 <Input 
                   value={formData.city || ""} 
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })} 
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value, latitude: 0, longitude: 0 })} 
                   placeholder="Ex: Lyon"
                   className="bg-black/20 border-white/10"
                 />
@@ -177,7 +182,7 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
                 <Label>Code postal</Label>
                 <Input 
                   value={formData.postal_code || ""} 
-                  onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })} 
+                  onChange={(e) => setFormData({ ...formData, postal_code: e.target.value, latitude: 0, longitude: 0 })} 
                   placeholder="Ex: 69001"
                   className="bg-black/20 border-white/10"
                 />

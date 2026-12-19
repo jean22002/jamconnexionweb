@@ -22,10 +22,23 @@ from utils.invoice_generator import generate_invoice_pdf
 router = APIRouter()
 
 # Geocoding function using Nominatim (OpenStreetMap)
-async def geocode_city(city: str, address: str = None) -> tuple:
-    """Geocode a city/address to lat/lng using Nominatim"""
+async def geocode_city(city: str, address: str = None, postal_code: str = None) -> tuple:
+    """Geocode an address: Base Adresse Nationale (precise, France) then Nominatim fallback."""
     if not city:
         return None, None
+    try:
+        q = " ".join(x for x in [address, postal_code, city] if x)
+        params = {"q": q, "limit": 1}
+        if postal_code:
+            params["postcode"] = postal_code
+        async with httpx.AsyncClient() as client:
+            resp = await client.get("https://api-adresse.data.gouv.fr/search/", params=params, timeout=5.0)
+        feats = resp.json().get("features") if resp.status_code == 200 else None
+        if feats and feats[0]["properties"].get("score", 0) >= 0.4:
+            lon, lat = feats[0]["geometry"]["coordinates"]
+            return float(lat), float(lon)
+    except Exception as e:
+        logger.warning(f"BAN geocoding failed for '{address}, {city}': {e}")
     query = f"{address}, {city}, France" if address else f"{city}, France"
     try:
         async with httpx.AsyncClient() as client:
@@ -93,7 +106,7 @@ async def create_venue_profile(data: VenueProfile, request: Request, current_use
     
     # Geocode city if coordinates are missing or zero
     if not venue_doc.get("latitude") or not venue_doc.get("longitude"):
-        lat, lng = await geocode_city(venue_doc.get("city"), venue_doc.get("address"))
+        lat, lng = await geocode_city(venue_doc.get("city"), venue_doc.get("address"), venue_doc.get("postal_code"))
         if lat and lng:
             venue_doc["latitude"] = lat
             venue_doc["longitude"] = lng
@@ -121,13 +134,20 @@ async def update_venue_profile(data: VenueProfile, request: Request, current_use
     
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:
+        # Build 320q — première sauvegarde d'un nouvel établissement : on crée le profil
+        if current_user["role"] == "venue":
+            return await create_venue_profile(data, request, current_user)
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     update_data = data.model_dump()
     
-    # Geocode city if coordinates are missing or zero
-    if not update_data.get("latitude") or not update_data.get("longitude"):
-        lat, lng = await geocode_city(update_data.get("city"), update_data.get("address"))
+    # Géocodage si coordonnées absentes, ou adresse modifiée sans nouvelles coordonnées
+    def _addr(d):
+        return tuple((d.get(k) or "").strip().lower() for k in ("address", "postal_code", "city"))
+    same_coords = update_data.get("latitude") == venue.get("latitude") and update_data.get("longitude") == venue.get("longitude")
+    address_changed = _addr(update_data) != _addr(venue) and same_coords
+    if address_changed or not update_data.get("latitude") or not update_data.get("longitude"):
+        lat, lng = await geocode_city(update_data.get("city"), update_data.get("address"), update_data.get("postal_code"))
         if lat and lng:
             update_data["latitude"] = lat
             update_data["longitude"] = lng

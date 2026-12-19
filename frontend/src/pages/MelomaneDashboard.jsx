@@ -38,6 +38,8 @@ import {
   Search, Radio, MapPinOff, Locate, X, ChevronDown, Home, Building2, Users as UsersIcon, Clock, Award, Trophy
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useUnreadMessages } from "../hooks/useUnreadMessages";
+import { UnreadMessagesBadge } from "../components/UnreadMessagesBadge";
 import { toast } from "sonner";
 import { MUSIC_STYLES_LIST } from "../data/music-styles";
 import { useNotifications } from "../hooks/useNotifications";
@@ -79,7 +81,7 @@ export default function MelomaneDashboard() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const unreadMessagesCount = useUnreadMessages(token);
   const [participations, setParticipations] = useState([]);
   const [activeTab, setActiveTab] = useState(() => {
     // Restaurer le dernier onglet depuis localStorage
@@ -441,6 +443,14 @@ export default function MelomaneDashboard() {
               <Link to="/badges">
                 <Button variant="ghost" className="relative">
                   <Award className="w-5 h-5" />
+                </Button>
+              </Link>
+
+              {/* Messages */}
+              <Link to="/messages-improved" data-testid="messages-nav-link">
+                <Button variant="ghost" className="relative">
+                  <MessageSquare className="w-5 h-5" />
+                  <UnreadMessagesBadge count={unreadMessagesCount} />
                 </Button>
               </Link>
 
@@ -824,6 +834,12 @@ export default function MelomaneDashboard() {
                     <Link to="/badges" className="flex items-center gap-3 p-3 hover:bg-primary/10 rounded-lg transition-colors">
                       <Award className="w-5 h-5 text-primary" />
                       <span className="font-medium">Badges</span>
+                    </Link>
+
+                    <Link to="/messages-improved" data-testid="messages-mobile-link" className="flex items-center gap-3 p-3 hover:bg-primary/10 rounded-lg transition-colors">
+                      <MessageSquare className="w-5 h-5 text-primary" />
+                      <span className="font-medium">Messages</span>
+                      {unreadMessagesCount > 0 && <span data-testid="unread-messages-mobile-count" className="ml-auto text-red-500 font-bold text-sm">{unreadMessagesCount}</span>}
                     </Link>
 
                     <div className="border-t border-white/10 my-2"></div>

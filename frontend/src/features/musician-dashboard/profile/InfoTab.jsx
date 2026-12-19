@@ -6,7 +6,8 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import { MusicianImageUpload } from "../../../components/ui/image-upload";
 import { CityAutocomplete } from "../../../components/CityAutocomplete";
-import { X } from "lucide-react";
+import { X, Plus } from "lucide-react";
+import { INSTRUMENTS_LIST } from "../../../data/musician-constants";
 
 export default function InfoTab({ 
   profile,
@@ -68,8 +69,22 @@ export default function InfoTab({
       
       <div className="space-y-2">
         <Label>Instruments</Label>
+        {/* Build 320e — choix dans la liste ; saisie libre conservée pour un instrument absent */}
+        <div className="flex flex-wrap gap-2" data-testid="instrument-choices">
+          {INSTRUMENTS_LIST.filter((inst) => inst !== "Autre" && !profileForm.instruments.includes(inst)).map((inst) => (
+            <button
+              key={inst}
+              type="button"
+              onClick={() => addToList('instruments', inst)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm border border-white/15 hover:border-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
+              data-testid={`instrument-choice-${inst}`}
+            >
+              <Plus className="w-3 h-3" />{inst}
+            </button>
+          ))}
+        </div>
         <Input 
-          placeholder="Appuyez Entrée pour ajouter" 
+          placeholder="Autre instrument : tapez puis Entrée" 
           onKeyPress={(e) => { 
             if (e.key === 'Enter') { 
               addToList('instruments', e.target.value); 

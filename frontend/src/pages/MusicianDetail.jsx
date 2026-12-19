@@ -62,13 +62,44 @@ export default function MusicianDetail() {
     fetchMusician();
   }, [fetchMusician]);
 
+  // Build 320e — état réel de la relation : none | sent | received | friends
+  const [friendState, setFriendState] = useState({ status: "none" });
+  useEffect(() => {
+    if (!token || !musician?.user_id || user?.role !== "musician") return;
+    const h = { headers: { Authorization: `Bearer ${token}` } };
+    Promise.all([
+      axios.get(`${API}/friends`, h).catch(() => ({ data: [] })),
+      axios.get(`${API}/friends/sent`, h).catch(() => ({ data: [] })),
+      axios.get(`${API}/friends/requests`, h).catch(() => ({ data: [] })),
+    ]).then(([f, sent, rec]) => {
+      const uid = musician.user_id;
+      if ((f.data || []).some((x) => x.user_id === uid || x.friend_id === uid)) return setFriendState({ status: "friends" });
+      const s = (sent.data || []).find((x) => x.to_user_id === uid);
+      if (s) return setFriendState({ status: "sent", id: s.id });
+      const r = (rec.data || []).find((x) => x.from_user_id === uid);
+      if (r) return setFriendState({ status: "received", id: r.id });
+      setFriendState({ status: "none" });
+    });
+  }, [token, musician?.user_id, user?.role]);
+
+  const acceptFriend = async () => {
+    try {
+      await axios.post(`${API}/friends/accept/${friendState.id}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      setFriendState({ status: "friends" });
+      toast.success("Vous êtes maintenant amis !");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Erreur");
+    }
+  };
+
   const sendFriendRequest = async () => {
     if (!token) {
       toast.error("Connectez-vous pour ajouter en ami");
       return;
     }
     try {
-      await axios.post(`${API}/friends/request`, { to_user_id: musician.user_id }, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await axios.post(`${API}/friends/request`, { to_user_id: musician.user_id }, { headers: { Authorization: `Bearer ${token}` } });
+      setFriendState({ status: "sent", id: r.data?.id });
       toast.success("Demande envoyée!");
       
       // ⭐ Check for new badges after friend request
@@ -168,7 +199,7 @@ export default function MusicianDetail() {
                     <MapPin className="w-4 h-4" /><span>{musician.city}</span>
                   </div>
                 )}
-                {musician.experience_years && (
+                {musician.experience_years > 0 && (
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Calendar className="w-4 h-4" /><span>{musician.experience_years} ans d'expérience</span>
                   </div>
@@ -188,9 +219,23 @@ export default function MusicianDetail() {
             
             <div className="flex gap-3">
               {user?.role === "musician" && user?.id !== musician.user_id && (
-                <Button onClick={sendFriendRequest} className="bg-primary hover:bg-primary/90 rounded-full gap-2">
-                  <UserPlus className="w-4 h-4" /> Ajouter
-                </Button>
+                friendState.status === "friends" ? (
+                  <Button disabled variant="outline" className="rounded-full gap-2 border-white/20" data-testid="friend-status-friends">
+                    <UserPlus className="w-4 h-4" /> Ami ✓
+                  </Button>
+                ) : friendState.status === "sent" ? (
+                  <Button disabled variant="outline" className="rounded-full gap-2 border-white/20" data-testid="friend-status-sent">
+                    <UserPlus className="w-4 h-4" /> Demande envoyée
+                  </Button>
+                ) : friendState.status === "received" ? (
+                  <Button onClick={acceptFriend} className="bg-primary hover:bg-primary/90 rounded-full gap-2" data-testid="friend-accept-btn">
+                    <UserPlus className="w-4 h-4" /> Accepter la demande
+                  </Button>
+                ) : (
+                  <Button onClick={sendFriendRequest} className="bg-primary hover:bg-primary/90 rounded-full gap-2" data-testid="friend-add-btn">
+                    <UserPlus className="w-4 h-4" /> Ajouter
+                  </Button>
+                )
               )}
               
               {user && user.id !== musician.user_id && token && (

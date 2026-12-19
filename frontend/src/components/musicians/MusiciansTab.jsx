@@ -235,11 +235,6 @@ export default function MusiciansTab({
             </span>
             {gusoOnly && <Check className="w-3.5 h-3.5" />}
           </button>
-          {gusoOnly && (
-            <p className="text-xs text-emerald-300/80 italic">
-              Idéal pour préparer une déclaration GUSO en un clic
-            </p>
-          )}
         </div>
       </div>
 

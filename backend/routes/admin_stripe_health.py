@@ -49,28 +49,57 @@ async def stripe_health(admin=Depends(get_admin_user)):
     }
 
 
-@router.post("/stripe-events/mark-history")
-async def mark_stripe_history(admin=Depends(get_admin_user)):
-    """Build 319 — marque les événements Stripe passés (90 j) comme déjà traités, sans les traiter : un renvoi depuis Stripe devient sans effet."""
-    from datetime import datetime, timedelta, timezone
+HANDLED = ("checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted",
+           "invoice.paid", "invoice.payment_succeeded", "charge.refunded")
+
+
+async def _impact(db, ev) -> dict:
+    """Comptes Jam Connexion qu'un traitement de cet événement pourrait toucher (id, email, client Stripe)."""
+    obj = ev.data.object
+    uid = obj.get("client_reference_id") or (obj.get("metadata") or {}).get("user_id")
+    email = ((obj.get("customer_details") or {}).get("email") or obj.get("customer_email") or obj.get("receipt_email") or "").strip()
+    cust = obj.get("customer") if isinstance(obj.get("customer"), str) else None
+    hits = 0
+    if uid:
+        hits += await db.users.count_documents({"id": uid})
+    if email:
+        hits += await db.users.count_documents({"email": {"$regex": f"^{__import__('re').escape(email)}$", "$options": "i"}})
+    if cust:
+        for c in ("users", "musicians", "venues"):
+            hits += await db[c].count_documents({"stripe_customer_id": cust})
+    return {"comptes_concernes": hits}
+
+
+@router.get("/stripe-events/candidates")
+async def stripe_event_candidates(admin=Depends(get_admin_user)):
+    """Build 319 — lecture seule : anciens événements livrés et sans aucun compte concerné (renvoi sans effet possible)."""
     from utils.db import db
     key = get_stripe_key()
-    since = int((datetime.now(timezone.utc) - timedelta(days=90)).timestamp())
-    now = datetime.now(timezone.utc).isoformat()
-    marked = 0
-    skipped_pending = 0
-    for ev in stripe.Event.list(created={"gte": since}, limit=100, api_key=key).auto_paging_iter():
-        # Livraison pas encore confirmée (2xx) par tous les webhooks : on ne marque pas, Stripe pourra le relivrer et il sera traité
-        if (ev.get("pending_webhooks") or 0) > 0:
-            skipped_pending += 1
+    out = []
+    for ev in stripe.Event.list(limit=50, api_key=key).auto_paging_iter():
+        if ev.type not in HANDLED or (ev.get("pending_webhooks") or 0) > 0:
             continue
-        r = await db.stripe_events.update_one(
-            {"id": ev.id},
-            {"$setOnInsert": {"id": ev.id, "type": ev.type, "processed_at": now, "source": "historique_livre"}},
-            upsert=True,
-        )
-        marked += 1 if r.upserted_id else 0
-        if marked >= 5000:
+        imp = await _impact(db, ev)
+        out.append({"id": ev.id, "type": ev.type, "created": ev.created, "deja_protege": bool(await db.stripe_events.find_one({"id": ev.id})), **imp})
+        if len(out) >= 10:
             break
-    total = await db.stripe_events.count_documents({})
-    return {"nouveaux_marques": marked, "en_attente_non_marques": skipped_pending, "total_evenements_connus": total}
+    return {"candidats": [c for c in out if c["comptes_concernes"] == 0], "exclus_compte_concerne": sum(1 for c in out if c["comptes_concernes"])}
+
+
+@router.post("/stripe-events/{event_id}/protect")
+async def protect_one_event(event_id: str, admin=Depends(get_admin_user)):
+    """Build 319 — marque UN SEUL événement comme déjà traité, après re-vérification (livré, aucun compte concerné)."""
+    from datetime import datetime, timezone
+    from fastapi import HTTPException
+    from utils.db import db
+    ev = stripe.Event.retrieve(event_id, api_key=get_stripe_key())
+    if ev.type not in HANDLED or (ev.get("pending_webhooks") or 0) > 0:
+        raise HTTPException(status_code=400, detail="Événement non éligible (type non traité ou livraison en attente)")
+    if (await _impact(db, ev))["comptes_concernes"]:
+        raise HTTPException(status_code=400, detail="Événement lié à un compte existant : non protégé")
+    await db.stripe_events.update_one(
+        {"id": ev.id},
+        {"$setOnInsert": {"id": ev.id, "type": ev.type, "processed_at": datetime.now(timezone.utc).isoformat(), "source": "validation_webhook_unitaire", "by": admin.get("email")}},
+        upsert=True,
+    )
+    return {"protege": ev.id, "type": ev.type}

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { MapPin, Loader2, X, Check, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import { CityAutocomplete } from './CityAutocomplete';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -13,6 +14,7 @@ const LocationWidget = ({ token, compact = false }) => {
   const [method, setMethod] = useState('manual'); // 'manual' or 'gps'
   const [manualCity, setManualCity] = useState('');
   const [manualPostalCode, setManualPostalCode] = useState('');
+  const [manualCoords, setManualCoords] = useState(null);
   const [timeRemaining, setTimeRemaining] = useState('');
 
   useEffect(() => {
@@ -108,7 +110,8 @@ const LocationWidget = ({ token, compact = false }) => {
           {
             method: 'manual',
             city: manualCity,
-            postal_code: manualPostalCode
+            postal_code: manualPostalCode,
+            ...(manualCoords || {})
           },
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -118,6 +121,7 @@ const LocationWidget = ({ token, compact = false }) => {
         setIsOpen(false);
         setManualCity('');
         setManualPostalCode('');
+        setManualCoords(null);
         setLoading(false);
       }
     } catch (error) {
@@ -276,26 +280,22 @@ const LocationWidget = ({ token, compact = false }) => {
 
                     {method === 'manual' ? (
                       <>
-                        <div>
-                          <label className="block text-sm font-medium mb-2">Ville</label>
-                          <input
-                            type="text"
-                            value={manualCity}
-                            onChange={(e) => setManualCity(e.target.value)}
-                            placeholder="Ex: Paris"
-                            className="w-full px-4 py-2 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:border-primary"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium mb-2">Code postal (optionnel)</label>
-                          <input
-                            type="text"
-                            value={manualPostalCode}
-                            onChange={(e) => setManualPostalCode(e.target.value)}
-                            placeholder="Ex: 75001"
-                            className="w-full px-4 py-2 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:border-primary"
-                          />
-                        </div>
+                        <CityAutocomplete
+                          value=""
+                          label="Ville (choisissez dans la liste)"
+                          placeholder="Ex: Paris"
+                          testId="temp-location-city-input"
+                          onSelect={(c) => {
+                            setManualCity(c.city);
+                            setManualPostalCode(c.postalCode || '');
+                            setManualCoords(c.latitude && c.longitude ? { latitude: c.latitude, longitude: c.longitude } : null);
+                          }}
+                        />
+                        {manualCity && (
+                          <p className="text-sm text-primary" data-testid="temp-location-selected-city">
+                            📍 {manualCity}{manualPostalCode ? ` (${manualPostalCode})` : ''}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <div className="p-4 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-sm">

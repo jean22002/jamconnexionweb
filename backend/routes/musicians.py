@@ -1811,19 +1811,23 @@ async def set_temporary_location(
         if not city:
             raise HTTPException(status_code=400, detail="City required for manual method")
         
-        # Geocode the city
-        try:
-            from utils.geocoding import geocode_address
-            result = await geocode_address({"city": city, "postal_code": postal_code})
-            
-            if result and result.get("latitude"):
-                update_data["temporary_latitude"] = result["latitude"]
-                update_data["temporary_longitude"] = result["longitude"]
-                update_data["temporary_city"] = city
-            else:
-                raise HTTPException(status_code=404, detail=f"Unable to geocode city: {city}")
-        except Exception as e:
-            raise HTTPException(status_code=500, detail="Erreur interne du serveur")
+        # Build 320o — ville choisie dans la liste officielle : coordonnées déjà connues
+        lat_in, lon_in = data.get("latitude"), data.get("longitude")
+        if isinstance(lat_in, (int, float)) and isinstance(lon_in, (int, float)) and -90 <= lat_in <= 90 and -180 <= lon_in <= 180 and (lat_in or lon_in):
+            update_data["temporary_latitude"] = lat_in
+            update_data["temporary_longitude"] = lon_in
+            update_data["temporary_city"] = city
+        else:
+            try:
+                from utils.geocoding import geocode_address
+                result = await geocode_address({"city": city, "postal_code": postal_code})
+            except Exception:
+                raise HTTPException(status_code=500, detail="Erreur interne du serveur")
+            if not (result and result.get("latitude")):
+                raise HTTPException(status_code=404, detail=f"Ville introuvable : {city}")
+            update_data["temporary_latitude"] = result["latitude"]
+            update_data["temporary_longitude"] = result["longitude"]
+            update_data["temporary_city"] = city
     
     else:
         raise HTTPException(status_code=400, detail="Invalid method. Use 'gps' or 'manual'")

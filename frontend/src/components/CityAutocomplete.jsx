@@ -28,7 +28,7 @@ export const reverseGeocode = async (latitude, longitude) => {
   }
 };
 
-export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder = "Ex: Narbonne" }) => {
+export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder = "Ex: Narbonne", testId }) => {
   const [query, setQuery] = useState(value || '');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -116,6 +116,7 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
           onChange={(e) => { typed.current = true; setQuery(e.target.value); }}
           onFocus={() => query && suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={placeholder}
+          data-testid={testId}
           className="bg-black/20 border-white/10"
         />
         {loading && (

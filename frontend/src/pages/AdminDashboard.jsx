@@ -16,6 +16,7 @@ import axios from 'axios';
 import { AdminPushTest } from '../components/AdminPushTest';
 import { AppleReportsTab } from '../components/AppleReportsTab';
 import { AdminBackupsTab } from '../components/AdminBackupsTab';
+import { AdminStripeTab } from '../components/AdminStripeTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -265,6 +266,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="stats">Statistiques</TabsTrigger>
             <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
             <TabsTrigger value="backups" data-testid="admin-tab-backups">Sauvegardes</TabsTrigger>
+            <TabsTrigger value="stripe" data-testid="admin-tab-stripe">Stripe</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -473,6 +475,10 @@ export default function AdminDashboard() {
 
           <TabsContent value="backups">
             <AdminBackupsTab token={token} />
+          </TabsContent>
+
+          <TabsContent value="stripe">
+            <AdminStripeTab token={token} />
           </TabsContent>
 
           <TabsContent value="apple">

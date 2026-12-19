@@ -905,3 +905,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Tests : b318+b319 33/33, b313 50/50, iteration_19 (front 2/2).
 - Webhook Stripe prod conservé : https://musicvenue-update.emergent.host/api/webhook/stripe (= même serveur que jamconnexion.com).
 - Bloquants restants : valeurs Live Stripe en attente non lisibles par les outils (contrôle post-republication + rollback prêt) ; purge backups historique (mail support préparé) ; accord explicite republication.
+- 19/12 09:45 : webhook Stripe anti-doublon (collection stripe_events, contrôle APRÈS signature), refus si STRIPE_WEBHOOK_SECRET absent (503). POST /api/admin/stripe-events/mark-history (90 j, marque sans traiter). Onglet admin « Stripe » (AdminStripeTab.jsx). Sauvegarde pré-republication /app/backups/pre_publish_20261219_093954 (57 coll., 3091 docs, relue OK). Clé restreinte Live : ajouter « Events : lecture ». Republication Builds 314–319 autorisée par l'utilisateur.

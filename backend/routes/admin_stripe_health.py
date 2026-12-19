@@ -47,3 +47,25 @@ async def stripe_health(admin=Depends(get_admin_user)):
         "checks": checks,
         "conforme_production": key_mode == "live" and checks["compte"].get("livemode") is True and whsec.startswith("whsec_"),
     }
+
+
+@router.post("/stripe-events/mark-history")
+async def mark_stripe_history(admin=Depends(get_admin_user)):
+    """Build 319 — marque les événements Stripe passés (90 j) comme déjà traités, sans les traiter : un renvoi depuis Stripe devient sans effet."""
+    from datetime import datetime, timedelta, timezone
+    from utils.db import db
+    key = get_stripe_key()
+    since = int((datetime.now(timezone.utc) - timedelta(days=90)).timestamp())
+    now = datetime.now(timezone.utc).isoformat()
+    marked = 0
+    for ev in stripe.Event.list(created={"gte": since}, limit=100, api_key=key).auto_paging_iter():
+        r = await db.stripe_events.update_one(
+            {"id": ev.id},
+            {"$setOnInsert": {"id": ev.id, "type": ev.type, "processed_at": now, "source": "historique_marque"}},
+            upsert=True,
+        )
+        marked += 1 if r.upserted_id else 0
+        if marked >= 5000:
+            break
+    total = await db.stripe_events.count_documents({})
+    return {"nouveaux_marques": marked, "total_evenements_connus": total}

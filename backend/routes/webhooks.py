@@ -134,19 +134,30 @@ async def _send_pro_welcome(user_id: str, trial_end: str | None) -> None:
 
 @router.post("/stripe")
 async def stripe_webhook(request: Request):
+    """Build 319 — anti-doublon : un événement Stripe déjà traité (même id) n'est jamais rejoué."""
+    payload = await request.body()
+    try:
+        event_id = json.loads(payload).get("id")
+    except Exception:
+        event_id = None
+    result = await _stripe_webhook_inner(request)
+    if event_id and isinstance(result, dict) and result.get("status") == "success":
+        await db.stripe_events.update_one(
+            {"id": event_id},
+            {"$setOnInsert": {"id": event_id, "processed_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
+    return result
+
+
+async def _stripe_webhook_inner(request: Request):
     """Handle Stripe webhook events with signature verification"""
     payload = await request.body()
     sig_header = request.headers.get("Stripe-Signature")
     
     if not STRIPE_WEBHOOK_SECRET:
-        logger.warning("Webhook secret not configured - accepting webhook without verification")
-        try:
-            event = stripe.Event.construct_from(
-                json.loads(payload), stripe.api_key
-            )
-        except Exception as e:
-            logger.error(f"Error parsing webhook payload: {e}")
-            raise HTTPException(status_code=400, detail="Invalid payload")
+        logger.error("Webhook Stripe refusé : STRIPE_WEBHOOK_SECRET absent")
+        raise HTTPException(status_code=503, detail="Webhook not configured")
     else:
         # Verify webhook signature
         try:
@@ -165,6 +176,11 @@ async def stripe_webhook(request: Request):
     if bool(event.get("livemode")) != (stripe_mode() == "live"):
         logger.warning(f"Stripe event {event.id} ignored: livemode={event.get('livemode')} vs server {stripe_mode()}")
         return {"status": "ignored_mode"}
+
+    # Build 319 — signature déjà vérifiée : un événement déjà traité (ou historique marqué) n'est jamais rejoué
+    if await db.stripe_events.find_one({"id": event.id}, {"_id": 1}):
+        logger.info(f"Stripe event {event.id} déjà traité — ignoré (doublon, signature valide)")
+        return {"status": "duplicate"}
 
     # Build 313 — journal des achats iOS pour les déclarations Apple (n'affecte jamais le traitement Stripe)
     try:

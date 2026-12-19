@@ -421,6 +421,15 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         # Remplacer les bands dans update_data avec ceux qui ont des IDs (un seul exemplaire par groupe)
         update_data["bands"] = list({b["band_id"]: b for b in bands_with_ids}.values())
     
+    # Build 320b — localisation cohérente (ville ↔ code postal ↔ département ↔ région)
+    if update_data.get("city"):
+        from utils.geocoding import normalize_location
+        loc = {k: update_data.get(k) if k in update_data else musician.get(k) for k in ("city", "postal_code", "department")}
+        await normalize_location(loc)
+        for k in ("postal_code", "department", "department_name", "region", "latitude", "longitude"):
+            if k in loc:
+                update_data[k] = loc[k]
+
     # Auto-geocode if city is provided but latitude/longitude are missing
     # (postal_code optional — geocodage France via geo.api.gouv.fr accepts city alone)
     if update_data.get("city"):
@@ -3485,6 +3494,14 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
                 updates[k] = normalize_image_url(updates[k])
     except Exception:
         pass
+
+    if updates.get("city"):
+        from utils.geocoding import normalize_location
+        loc = {k: updates.get(k) if k in updates else musician.get(k) for k in ("city", "postal_code", "department")}
+        await normalize_location(loc)
+        for k in ("postal_code", "department", "department_name", "region", "latitude", "longitude"):
+            if k in loc:
+                updates[k] = loc[k]
 
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
 

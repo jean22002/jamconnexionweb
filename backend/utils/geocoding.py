@@ -54,6 +54,53 @@ async def geocode_city(city_name: str) -> Tuple[Optional[float], Optional[float]
         pass
     return None, None
 
+
+async def normalize_location(update: dict) -> None:
+    """Build 320b — ville reçue : code postal, département et région alignés sur la commune officielle (geo.api.gouv.fr)."""
+    city = (update.get("city") or "").strip()
+    if not city:
+        return
+    import unicodedata
+
+    def _n(s):
+        s = unicodedata.normalize("NFD", str(s or ""))
+        return "".join(c for c in s if unicodedata.category(c) != "Mn").lower().strip().replace("-", " ").replace("'", " ")
+
+    try:
+        async with httpx.AsyncClient() as client:
+            r = await client.get(
+                "https://geo.api.gouv.fr/communes",
+                params={"nom": city, "fields": "codesPostaux,codeDepartement,departement,region,centre,population", "boost": "population", "limit": 20},
+                timeout=5.0,
+            )
+            communes = [c for c in (r.json() or []) if _n(c.get("nom")) == _n(city)]
+    except Exception as e:
+        logger.warning(f"normalize_location: API indisponible pour '{city}': {e}")
+        return
+    if not communes:
+        return
+    postal = str(update.get("postal_code") or "").strip()
+    match = next((c for c in communes if postal and postal in (c.get("codesPostaux") or [])), None)
+    dept = str(update.get("department") or "").strip()
+    if match is None and postal == "" and dept:
+        match = next((c for c in communes if _n(dept) in (_n(c.get("codeDepartement")), _n((c.get("departement") or {}).get("nom")))), None)
+    consistent = match is not None and (not dept or _n(dept) in (_n(match.get("codeDepartement")), _n((match.get("departement") or {}).get("nom"))))
+    if consistent:
+        update["department_name"] = (match.get("departement") or {}).get("nom")
+        update["region"] = (match.get("region") or {}).get("nom")
+        return
+    if match is None and len(communes) > 1 and (postal or dept):
+        return  # homonymes et indices contradictoires : on ne devine pas
+    c = match or max(communes, key=lambda x: x.get("population") or 0)
+    update["postal_code"] = postal if postal in (c.get("codesPostaux") or []) else (c.get("codesPostaux") or [""])[0]
+    update["department"] = c.get("codeDepartement")
+    update["department_name"] = (c.get("departement") or {}).get("nom")
+    update["region"] = (c.get("region") or {}).get("nom")
+    coords = (c.get("centre") or {}).get("coordinates")
+    if coords and len(coords) == 2:
+        update["latitude"], update["longitude"] = coords[1], coords[0]
+    logger.info(f"normalize_location: '{city}' corrigé → {update['postal_code']} ({update['department']}, {update['region']})")
+
 async def geocode_address(data: dict):
     """Geocode a city and postal code to get coordinates"""
     city = data.get("city")

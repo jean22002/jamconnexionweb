@@ -46,7 +46,8 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
         allowed = ("jamconnexion://", "https://jamconnexion.com", "https://www.jamconnexion.com",
                    "https://musicvenue-update.emergent.host", os.environ.get("FRONTEND_URL") or "https://jamconnexion.com",
                    request.headers.get("origin") or "https://jamconnexion.com")
-        if not origin.startswith(allowed):
+        from utils.stripe_config import is_allowed_return
+        if not is_allowed_return(origin, allowed):
             origin = "https://jamconnexion.com"
         success_url = f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
         cancel_url = f"{origin}/payment/cancel"

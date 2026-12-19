@@ -893,3 +893,15 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 19/12 00:5x : piège carte secrets — en demandant STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET ensemble, le champ Test du webhook reçoit la clé sk_test_. Toujours demander STRIPE_WEBHOOK_SECRET SEUL. État vérifié : Test clé sk_test_, webhook whsec_ (signature OK 200 / mauvaise 400). Live inchangé depuis 18/12 23:55 (contrôle visuel utilisateur en attente). Deployer : clés prod actuelles valides, valeurs Live en attente non lisibles par l'outil.
 - 19/12 01:06 : MONGO_URL_TEST (slot Test seul) = utilisateur jamconnexion_preview, rôle readWrite jamconnexion_test uniquement. Vérifié : lecture/écriture test OK, lecture/écriture test_database et jamconnexion REFUSÉES. server.py logge « 🔐 Utilisateur MongoDB : … » au démarrage. Daemon notifications preview = Mongo local du pod (pas d'accès réel). daemons/notifications_daemon.py (non lancé) lit MONGO_URL_OVERRIDE → ne pas l'activer en preview.
 - Empreinte base réelle : changement unique 690ddd→5dff76 entre 00:52 et 01:07 UTC (même nb docs, aucune date dans la fenêtre), stable depuis ; diagnostic deployer demandé. Référence par collection : /app/memory/real_db_fingerprint_20261219_0110.json
+
+## 19/12/2026 01:30 — Build 319 finalisé (preview, NON republié)
+- Empreinte prod : seul blog_articles change = compteur de vues (visiteurs réels, prouvé : contenu identique hors `views`, +2 vues depuis la sauvegarde). Réf. /app/memory/real_db_fingerprint_latest.json
+- Incident testing agent : test_b313 s'est connecté à la prod (MONGO_URL_OVERRIDE) → vérifié : base réelle identique collection par collection, aucun résidu, apple_runs était vide. Corrigé :
+  - /app/backend/preview_guard.py + .pth dans /root/.venv/.../site-packages/zz_jamconnexion_preview_guard.pth (hors /app, peut disparaître si le pod est recréé) : en preview, retire MONGO_URL_OVERRIDE/MONGO_URL_PRODUCTION de TOUT processus Python, force MONGO_URL_TEST + jamconnexion_test
+  - tests/conftest.py refuse pytest hors jamconnexion_test ; test_b313 refuse hors base test (50/50 OK)
+  - server.py : détection preview (APP_URL preview OU hostname agent-env-) → MONGO_URL_TEST obligatoire sinon SystemExit. Prod vérifiée par deployer : hostname r-015944f2-…, APP_URL jamconnexion.com, MONGO_URL_TEST absent → non affectée
+- GET /api/admin/stripe-health (admin, lecture seule, sans secret) : à lancer juste après republication (attendu conforme_production=true, mode_cle=live, livemode=true)
+- Prix test annuels créés (Sandbox). Retour paiement : domaine exact (is_allowed_return). GPS : plus de « GPS Actif » si localisation refusée.
+- Tests : b318+b319 33/33, b313 50/50, iteration_19 (front 2/2).
+- Webhook Stripe prod conservé : https://musicvenue-update.emergent.host/api/webhook/stripe (= même serveur que jamconnexion.com).
+- Bloquants restants : valeurs Live Stripe en attente non lisibles par les outils (contrôle post-republication + rollback prêt) ; purge backups historique (mail support préparé) ; accord explicite republication.

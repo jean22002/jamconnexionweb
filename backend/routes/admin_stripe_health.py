@@ -26,9 +26,13 @@ async def stripe_health(admin=Depends(get_admin_user)):
 
     def _prices():
         if live:
-            return {"actifs": all(stripe.Price.retrieve(p, api_key=key).active for r in PRICE_IDS.values() for p in r.values())}
-        lookups = [f"jc_{r}_{c}" for r, cs in PRICE_IDS.items() for c in cs]
-        return {"actifs": len(stripe.Price.list(lookup_keys=lookups, active=True, limit=10, api_key=key).data) == len(lookups)}
+            ok = all(stripe.Price.retrieve(p, api_key=key).active for r in PRICE_IDS.values() for p in r.values())
+        else:
+            lookups = [f"jc_{r}_{c}" for r, cs in PRICE_IDS.items() for c in cs]
+            ok = len(stripe.Price.list(lookup_keys=lookups, active=True, limit=10, api_key=key).data) == len(lookups)
+        if not ok:
+            raise ValueError("tarif manquant ou inactif")
+        return {"actifs": True}
 
     checks = {
         "compte": _check(lambda: {"livemode": stripe.Balance.retrieve(api_key=key).livemode}),

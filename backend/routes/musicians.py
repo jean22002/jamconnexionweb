@@ -1944,7 +1944,8 @@ async def create_pro_subscription(request: Request, current_user: dict = Depends
         frontend_url = request.headers.get("origin") or os.environ.get("FRONTEND_URL") or "https://jamconnexion.com"
         # Build 270 — l'app mobile peut demander un retour vers elle-même (lien profond) après le paiement
         return_url = (body or {}).get("return_url") or ""
-        if return_url.startswith(("jamconnexion://", "https://jamconnexion.com", "https://www.jamconnexion.com")):
+        from utils.stripe_config import is_allowed_return
+        if is_allowed_return(return_url, ("jamconnexion://", "https://jamconnexion.com", "https://www.jamconnexion.com")):
             sep = "&" if "?" in return_url else "?"
             success_url = f"{return_url}{sep}subscription=success&session_id={{CHECKOUT_SESSION_ID}}"
             cancel_url = f"{return_url}{sep}subscription=canceled"

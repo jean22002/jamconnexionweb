@@ -71,6 +71,17 @@ TEST_ACCOUNT_DOMAIN = "@jamconnexion-test.fr"
 _test_price_ids = {}
 
 
+def is_allowed_return(url: str, prefixes) -> bool:
+    """Build 319 — retour de paiement : schéma de l'app ou domaine exact (pas de jamconnexion.com.autre-site.com)."""
+    for p in prefixes:
+        if p.endswith("://"):
+            if url.startswith(p):
+                return True
+        elif url == p or url.startswith(p.rstrip("/") + "/") or url.startswith(p.rstrip("/") + "?"):
+            return True
+    return False
+
+
 def stripe_mode() -> str:
     return "test" if get_stripe_key().startswith(("sk_test_", "rk_test_")) else "live"
 

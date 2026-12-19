@@ -1,0 +1,40 @@
+{
+  "summary": "Build 319 : la preview est bien isolée côté serveur web. Log '🔐 Utilisateur MongoDB : jamconnexion_preview' et base jamconnexion_test présents (01:20). Backend : 32/33 tests OK (test_b319_stripe_preview.py, nouveau, 15 tests + test_b318_preview_test_db.py, 18/18). Le seul échec est le contrôle tarifs de stripe-health, qui renvoie actifs=false (voir mineur). En revanche, test_b313_apple_reporting.py N'EST PAS ISOLÉ : il s'est connecté à la PRODUCTION (voir critique). Ce qui marche : stripe-health admin renvoie mode_cle=test, base=jamconnexion_test, conforme_production=false, compte/portails/webhooks ok ; un musicien reçoit 403 ; sans jeton, 401 ; aucun secret dans la réponse. subscribe-pro : musicien.pro.test reçoit une URL checkout.stripe.com contenant cs_test_ ; musicien.test reçoit 400 ALREADY_SUBSCRIBED ; mineur.test reçoit 403 ADULT_REQUIRED. payments/checkout pour etablissement.test renvoie 400 ALREADY_SUBSCRIBED, une erreur métier propre. subscription-status de musicien.test : tier=pro, status=trialing, cancel_at_period_end=true, expires=2027-02-17. Les deux portails client renvoient billing.stripe.com/p/session?secret=test_…. Webhook /api/webhook(s)/stripe : 400 avec une signature invalide ou absente. test@gmail.com : 401. simulate-successful-payment : 403 pour un établissement. Frontend : musicien.test arrive sur /musician, data-testid=pro-manager-canceled-info est affiché ('Abonnement annulé | Accès PRO jusqu'au 17 février 2027', badge 'Expire bientôt'), pro-manager-cancel est absent et pro-manager-portal présent. admin.test arrive sur /admin/reports et la page s'affiche normalement (4 onglets), sans erreur JS. Aucun formulaire Stripe Checkout rempli, aucun paiement.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "tests/test_b313_apple_reporting.py (régression demandée)", "issue": "Ce test N'EST PAS isolé de la production. Il lit backend/.env (DB_NAME=test_database) et utilise os.environ['MONGO_URL_OVERRIDE'], présent dans l'environnement du conteneur (utilisateur jean_jamconnexion, chemin /test_database). Il se connecte donc à la base de PRODUCTION avec les identifiants complets. Je l'ai lancé une fois, comme demandé, avant de m'en rendre compte. Pendant cette exécution, il a créé les index Apple (ensure_indexes), inséré des données de test b313test-* (jetons de paiement externes) dans test_database, puis lancé son nettoyage. Ce nettoyage a affiché 'données de test restantes = 0', mais il comprend aussi db.apple_runs.delete_many({'trigger':'test'}), une suppression qui ne se limite pas aux ids créés par le test et peut toucher des données réelles. Le test a ensuite échoué à la collecte : 403 TEST_MODE_RESTRICTED, car l'utilisateur b313test-xxx n'est pas un compte @jamconnexion-test.fr alors que Stripe est en mode test. Je ne l'ai pas relancé et je ne me suis pas connecté à test_database pour vérifier. Correctif : appliquer dans ce test (et dans tout script qui charge .env) la même garde que server.py (MONGO_URL_TEST + jamconnexion_test, refus si DB_NAME=test_database), créer l'utilisateur de test avec un email @jamconnexion-test.fr, et limiter la suppression apple_runs aux ids créés.", "priority": "CRITICAL"},
+      {"endpoint": "Environnement du conteneur preview", "issue": "MONGO_URL_OVERRIDE (identifiants admin de la production, base test_database) reste défini dans l'environnement du shell et des processus de la preview. server.py ne le retire qu'en mémoire, dans son propre processus. N'importe quel script ou test lancé dans le pod peut donc atteindre la production, ce qui contredit l'objectif d'une preview 'totalement isolée'. Retirer ce secret de l'environnement de la preview, ou au minimum faire échouer tous les outils hors server.py quand JC_TEST_DATABASE ou la preview est détectée.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/admin/stripe-health → checks.tarifs", "issue": "Renvoie {ok:true, actifs:false}. En mode test, seuls jc_musician_monthly et jc_venue_monthly existent : les tarifs jc_*_yearly sont créés à la volée par price_id() au premier checkout annuel. ok=true masque donc un résultat négatif. Il faudrait ok = actifs, ou lister les lookup_keys manquants. Créer les tarifs annuels test pour que le contrôle soit vert."},
+      {"endpoint": "POST /api/musicians/me/subscribe-pro (return_url) et /api/payments/checkout (origin_url)", "issue": "Contrôle par startswith('https://jamconnexion.com') : https://jamconnexion.com.evil.tld passe, ce qui permet une redirection ouverte après le paiement. Comparer le schéma + l'hôte exact (urlparse)."},
+      {"endpoint": "POST /api/musicians/me/cancel-subscription", "issue": "Écrit subscription_status='canceled' en base alors que Stripe reste 'trialing'/'active' avec cancel_at_period_end. Le statut n'est corrigé qu'à l'arrivée du webhook. Préférer n'écrire que subscription_cancel_at_period_end=True. Non exécuté, pour ne pas modifier l'abonnement."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Tableau de bord musicien", "issues": ["Le bouton vert 'GPS Actif' / 'Suivi en temps réel' est toujours affiché en même temps que l'erreur 'Accès à la localisation refusé.' (déjà signalé en iteration_18)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_b319_stripe_preview.py", "/app/backend/tests/test_b318_preview_test_db.py", "/app/test_reports/pytest/b319_all.xml"],
+  "action_items": [
+    "URGENT : rendre tests/test_b313_apple_reporting.py fail-closed (base jamconnexion_test via MONGO_URL_TEST, refus si test_database), avec un utilisateur de test @jamconnexion-test.fr, et limiter apple_runs.delete_many aux ids créés. Vérifier en production (test_database) qu'il ne reste pas de b313test-* et qu'aucun apple_runs trigger='test' légitime n'a été supprimé.",
+    "Retirer MONGO_URL_OVERRIDE de l'environnement du pod preview, ou bloquer son usage hors server.py.",
+    "stripe-health : faire dépendre tarifs.ok de actifs et créer les tarifs test jc_musician_yearly / jc_venue_yearly.",
+    "Valider return_url / origin_url par hôte exact, pas par startswith.",
+    "cancel-subscription : ne pas écraser subscription_status par 'canceled'."
+  ],
+  "critical_code_review_comments": [
+    "admin_stripe_health.py : Price.list(limit=10) suffit pour 4 lookups. Le format du whsec n'est vérifié qu'au préfixe près, ce qui est correct. Aucun secret exposé (vérifié par regex).",
+    "subscription-status : le contrôle de rattrapage appelle Stripe à chaque appel pour un musicien gratuit qui a un stripe_customer_id (par exemple après un checkout abandonné). Prévoir un cache ou un délai minimal entre deux appels.",
+    "musicians.py fait 3460 lignes : à découper."
+  ],
+  "updated_files": ["/app/backend/tests/test_b319_stripe_preview.py (nouveau)"],
+  "success_rate": {"backend": "97% (32/33 ; test_b313 non exécutable en sécurité)", "frontend": "100% (2/2 parcours)"},
+  "seed_data_creation": "Aucun compte créé. Effets de bord en mode test Stripe uniquement : subscribe-pro pour musicien.pro.test a créé un client Stripe test et une session cs_test_ non payée (expire sous 24 h), et enregistré stripe_customer_id sur ce musicien dans jamconnexion_test. test_b313 (lancé une fois) a écrit puis nettoyé des données b313test-* dans test_database (PRODUCTION) : voir critique.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "NE PAS lancer tests/test_b313_apple_reporting.py tant qu'il n'est pas isolé : il vise la production. Lancer pytest tests/test_b319_stripe_preview.py tests/test_b318_preview_test_db.py -p no:xdist. Le mot de passe des comptes test est dans /app/memory/.test_pw. musicien.test et etablissement.test sont déjà abonnés (ALREADY_SUBSCRIBED attendu) ; musicien.pro.test est gratuit (checkout cs_test_ OK)."
+}

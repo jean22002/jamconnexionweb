@@ -45,10 +45,12 @@ class FakeResp:
 
 
 async def main():
-    url = "".join((os.environ.get("MONGO_URL_OVERRIDE") or os.environ["MONGO_URL"]).split()).rstrip(".")
-    db = AsyncIOMotorClient(url)[os.environ["DB_NAME"]]
+    if os.environ.get("DB_NAME") != "jamconnexion_test" or os.environ.get("MONGO_URL_OVERRIDE"):
+        raise SystemExit("⛔ test_b313 refusé : base de test jamconnexion_test obligatoire (jamais la production)")
+    db = AsyncIOMotorClient(os.environ["MONGO_URL"])["jamconnexion_test"]
     await ar.ensure_indexes(db)
     user = PFX + uuid.uuid4().hex[:8]
+    await db.users.insert_one({"id": user, "email": f"{user}@jamconnexion-test.fr", "is_test_account": True})
     alerts, calls = [], []
 
     async def fake_alert(summary):
@@ -261,6 +263,7 @@ async def main():
         await db.external_store_tokens.delete_many({"user_id": user})
         await db.checkout_locks.delete_many({"_id": f"ios:{user}"})
         await db.settings.delete_many({"key": "apple_commission", "_b313test": True})
+        await db.users.delete_one({"id": user})
         left = sum([await db[c].count_documents(q) for c, q in [("external_store_tokens", {"user_id": user}), ("apple_line_items", {"token_ref": {"$in": refs}}), ("apple_reports", {"token_ref": {"$in": refs}})]])
         print("Nettoyage : données de test restantes =", left)
     ok = sum(1 for _, r in RESULTS if r)

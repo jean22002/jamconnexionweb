@@ -361,12 +361,12 @@ export default function MapTab({
             <div className="flex flex-wrap gap-3">
               <Button 
                 onClick={toggleGeolocation} 
-                variant={geoEnabled ? "default" : "outline"}
+                variant={geoEnabled && !geoError ? "default" : "outline"}
                 size="lg"
-                className={`rounded-full gap-2 ${geoEnabled ? 'bg-green-500 hover:bg-green-600' : 'border-white/20'}`}
+                className={`rounded-full gap-2 ${geoEnabled && !geoError ? 'bg-green-500 hover:bg-green-600' : 'border-white/20'}`}
                 data-testid="geolocation-toggle"
               >
-                {geoEnabled ? (
+                {geoEnabled && !geoError ? (
                   <>
                     <Radio className="w-5 h-5 animate-pulse" />
                     <span className="font-semibold">GPS Actif</span>
@@ -391,8 +391,8 @@ export default function MapTab({
                 </Button>
               )}
 
-              {isTracking && (
-                <div className="flex items-center gap-2 text-green-400 text-sm px-3">
+              {isTracking && !geoError && (
+                <div className="flex items-center gap-2 text-green-400 text-sm px-3" data-testid="geolocation-tracking-indicator">
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
                   <span className="font-medium">Suivi en temps réel</span>
                 </div>

@@ -145,25 +145,14 @@ export default function MusiciansTab({
 
     if (!searchQuery.trim()) return list;
 
-    const query = searchQuery.toLowerCase();
-    return list.filter(m => {
-      // Recherche dans le pseudo
-      if (m.pseudo?.toLowerCase().includes(query)) return true;
-      
-      // Recherche dans le nom du projet solo
-      if (m.solo_profile?.solo_project_name?.toLowerCase().includes(query)) return true;
-      
-      // Recherche dans le nom de scène solo
-      if (m.solo_profile?.solo_name?.toLowerCase().includes(query)) return true;
-      
-      // Recherche dans les instruments
-      if (m.instruments?.some(inst => inst.toLowerCase().includes(query))) return true;
-      
-      // Recherche dans les styles musicaux
-      if (m.music_styles?.some(style => style.toLowerCase().includes(query))) return true;
-      
-      return false;
-    });
+    const norm = (t) => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const query = norm(searchQuery.trim());
+    // Recherche limitée au nom du musicien et au nom de ses projets (groupes, solo)
+    return list.filter(m => [
+      m.pseudo, m.name,
+      m.solo_profile?.solo_project_name, m.solo_profile?.solo_name,
+      ...(m.bands || []).map(b => b?.name),
+    ].some(f => norm(f).includes(query)));
   }, [otherMusicians, searchQuery, gusoOnly]);
 
   // Compteur toujours calculé sur otherMusicians (avant filtre GUSO) pour label du toggle
@@ -195,7 +184,8 @@ export default function MusiciansTab({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Nom, projet solo, instrument, style musical..."
+            placeholder="Nom du musicien ou nom du projet..."
+            data-testid="musicians-search-input"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 bg-black/20 border-white/10 rounded-full"

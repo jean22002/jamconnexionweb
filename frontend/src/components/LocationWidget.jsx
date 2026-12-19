@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { MapPin, Loader2, X, Check, Clock } from 'lucide-react';
 import { toast } from 'sonner';
@@ -140,6 +141,14 @@ const LocationWidget = ({ token, compact = false }) => {
     }
   };
 
+  // Échap ferme la fenêtre
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
   if (!locationStatus) return null;
 
   // Mode compact pour le header (juste un bouton icône)
@@ -148,6 +157,7 @@ const LocationWidget = ({ token, compact = false }) => {
       <>
         <button
           onClick={() => setIsOpen(!isOpen)}
+          data-testid="temp-location-btn"
           className={`relative p-2 rounded-lg transition-all ${
             locationStatus.enabled
               ? 'bg-gradient-to-r from-primary to-cyan-500 text-white'
@@ -162,9 +172,9 @@ const LocationWidget = ({ token, compact = false }) => {
         </button>
 
         {/* Modal/Panel */}
-        {isOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-            <div className="bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        {isOpen && createPortal(
+          <div data-testid="temp-location-overlay" onClick={() => setIsOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+            <div data-testid="temp-location-modal" onClick={(e) => e.stopPropagation()} className="bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-white/10">
                 <div className="flex items-center gap-3">
@@ -178,6 +188,8 @@ const LocationWidget = ({ token, compact = false }) => {
                 </div>
                 <button
                   onClick={() => setIsOpen(false)}
+                  data-testid="temp-location-close-btn"
+                  aria-label="Fermer"
                   className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition"
                 >
                   <X className="w-5 h-5" />
@@ -216,6 +228,7 @@ const LocationWidget = ({ token, compact = false }) => {
                     {/* Deactivate Button */}
                     <button
                       onClick={deactivateTemporaryLocation}
+                      data-testid="temp-location-deactivate-btn"
                       disabled={loading}
                       className="w-full py-3 px-4 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 rounded-xl font-medium transition flex items-center justify-center gap-2"
                     >
@@ -302,6 +315,7 @@ const LocationWidget = ({ token, compact = false }) => {
                     {/* Activate Button */}
                     <button
                       onClick={activateTemporaryLocation}
+                      data-testid="temp-location-activate-btn"
                       disabled={loading || (method === 'manual' && !manualCity.trim())}
                       className="w-full py-3 px-4 bg-gradient-to-r from-primary to-cyan-500 hover:opacity-90 text-white rounded-xl font-medium transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
@@ -317,11 +331,19 @@ const LocationWidget = ({ token, compact = false }) => {
                         </>
                       )}
                     </button>
+                    <button
+                      onClick={() => setIsOpen(false)}
+                      data-testid="temp-location-cancel-btn"
+                      className="w-full py-2.5 px-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl font-medium transition"
+                    >
+                      Annuler
+                    </button>
                   </>
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </>
     );
@@ -351,9 +373,9 @@ const LocationWidget = ({ token, compact = false }) => {
       </div>
 
       {/* Modal/Panel */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      {isOpen && createPortal(
+        <div onClick={() => setIsOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-white/10">
               <div className="flex items-center gap-3">
@@ -510,7 +532,8 @@ const LocationWidget = ({ token, compact = false }) => {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

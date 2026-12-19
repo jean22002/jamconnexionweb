@@ -10,6 +10,7 @@ import { Switch } from "../../../components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import TimeSelect from "../../../components/TimeSelect";
 import NoAutocompleteInput from "../../../components/NoAutocompleteInput";
+import { PlateauPicker } from "./PlateauPicker";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../../../utils/eventUtils";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -130,10 +131,13 @@ export default function ConcertsTab({
                   </p>
                 </div>
                 <Switch
+                  data-testid="concert-plateau-switch"
                   checked={concertForm.is_plateau || false}
                   onCheckedChange={(checked) => {
                     // Si on désactive le plateau et qu'il y a plus d'1 groupe, garder seulement le premier
-                    if (!checked && concertForm.bands && concertForm.bands.length > 1) {
+                    if (!checked && concertForm.plateau_id) {
+                      setConcertForm({ ...concertForm, is_plateau: false, plateau_id: null, plateau_title: null, bands: [] });
+                    } else if (!checked && concertForm.bands && concertForm.bands.length > 1) {
                       setConcertForm({ 
                         ...concertForm, 
                         is_plateau: checked,
@@ -162,6 +166,10 @@ export default function ConcertsTab({
                   )}
                 </div>
                 
+                {concertForm.is_plateau && (
+                  <PlateauPicker concertForm={concertForm} setConcertForm={setConcertForm} />
+                )}
+
                 {/* Liste des groupes ajoutés */}
                 {concertForm && Array.isArray(concertForm.bands) && concertForm.bands.length > 0 && (
                   <div className="space-y-2">

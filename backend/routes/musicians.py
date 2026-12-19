@@ -876,20 +876,35 @@ async def search_bands(query: str = "", limit: int = 10):
     if not query or len(query) < 2:
         return []
     
-    # Rechercher dans tous les profils de musiciens qui ont des groupes
-    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0, "bands": 1, "pseudo": 1}).to_list(1000)
-    
-    all_bands = []
+    # Build 320t — 1 seul résultat par groupe (copie de l'administrateur), jamais une ligne par membre
+    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0, "bands": 1, "pseudo": 1, "id": 1, "user_id": 1}).to_list(1000)
+    q = query.lower()
+    groups = {}
     for musician in musicians:
-        if musician.get("bands"):
-            for band in musician["bands"]:
-                if query.lower() in band.get("name", "").lower():
-                    # Ajouter le pseudo du musicien propriétaire
-                    band_info = band.copy()
-                    band_info["musician_name"] = musician.get("pseudo", "")
-                    all_bands.append(band_info)
-    
-    # Limiter les résultats
+        for band in musician.get("bands") or []:
+            if not isinstance(band, dict) or q not in (band.get("name") or "").lower():
+                continue
+            key = band.get("id") or band.get("band_id") or f"{musician.get('id')}:{band.get('name')}"
+            g = groups.setdefault(key, {"copies": [], "admin": None})
+            g["copies"].append((musician, band))
+            if band.get("admin_id") and band.get("admin_id") == musician.get("user_id"):
+                g["admin"] = (musician, band)
+    leaders = {}
+    ids = [k for k, g in groups.items() if not g["admin"]]
+    if ids:
+        async for d in db.bands.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "leader_id": 1}):
+            leaders[d["id"]] = d.get("leader_id")
+    all_bands = []
+    for key, g in groups.items():
+        owner = g["admin"] or next((c for c in g["copies"] if c[0].get("id") == leaders.get(key)), None)
+        if not owner:
+            owner = next((c for c in g["copies"] if not c[1].get("admin_id") or c[1].get("admin_id") == c[0].get("user_id")), g["copies"][0])
+        musician, band = owner
+        band_info = {k: v for k, v in band.items() if k != "invite_code"}
+        band_info["musician_name"] = musician.get("pseudo", "")
+        band_info["musician_id"] = band_info.get("musician_id") or musician.get("id")
+        band_info["members_count"] = max(len(g["copies"]), band.get("members_count") or 0) if band.get("band_type") != "Solo" else None
+        all_bands.append(band_info)
     return all_bands[:limit]
 
 

@@ -890,3 +890,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Fix : subscription_cancel_at_period_end synchronisé (webhooks._sync_musician_pro + cancel) et exposé par /musicians/me/subscription-status → l'écran affiche « Abonnement annulé » au lieu du bouton Annuler.
 - Empreinte base réelle test_database inchangée : 690ddd47599f915f (57 collections, 3088 docs).
 - Reste : MONGO_URL_TEST utilisateur dédié, purge backups historique (support), rapport final + accord avant republication Builds 314–319.
+- 19/12 00:5x : piège carte secrets — en demandant STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET ensemble, le champ Test du webhook reçoit la clé sk_test_. Toujours demander STRIPE_WEBHOOK_SECRET SEUL. État vérifié : Test clé sk_test_, webhook whsec_ (signature OK 200 / mauvaise 400). Live inchangé depuis 18/12 23:55 (contrôle visuel utilisateur en attente). Deployer : clés prod actuelles valides, valeurs Live en attente non lisibles par l'outil.

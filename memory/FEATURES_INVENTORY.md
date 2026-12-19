@@ -43,3 +43,5 @@ Légende tests : [UI] = couvert par /app/tests/e2e/test_ui_regression.py · [API
 
 ## 7. Intégrations (ne pas modifier sans accord)
 - Stripe (Live en prod, Test en preview), Apple (Sandbox, déclarations off), Resend (emails, boîte de test en preview), MongoDB (prod `test_database` / preview `jamconnexion_test`)
+
+- Dashboard musicien > Établissements : recherche par nom / ville / code postal (Build 320g) + onglets Tous / France / Par Région / Par Département + message si aucun établissement [UI]

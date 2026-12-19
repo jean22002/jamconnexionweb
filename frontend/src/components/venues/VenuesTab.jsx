@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { MapPin, ArrowLeft, MapPinOff, Heart, X } from "lucide-react";
+import { MapPin, ArrowLeft, MapPinOff, Heart, X, Search } from "lucide-react";
+import { Input } from "../ui/input";
 import LazyImage from "../LazyImage";
 import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../data/france-locations";
 
@@ -57,7 +58,15 @@ function VenueCard({ venue, onSubscribe, onUnsubscribe, subscriptions }) {
   );
 }
 
-export default function VenuesTab({ venues, subscriptions, onSubscribe, onUnsubscribe }) {
+const normalize = (t) => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export default function VenuesTab({ venues: allVenues, subscriptions, onSubscribe, onUnsubscribe }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const venues = useMemo(() => {
+    const q = normalize(searchQuery.trim());
+    if (!q) return allVenues;
+    return allVenues.filter(v => [v.name, v.city, v.postal_code].some(f => normalize(f).includes(q)));
+  }, [allVenues, searchQuery]);
   const [selectedRegion, setSelectedRegion] = useState(null);
   const [selectedDepartment, setSelectedDepartment] = useState(null);
 
@@ -70,6 +79,16 @@ export default function VenuesTab({ venues, subscriptions, onSubscribe, onUnsubs
   return (
     <div className="glassmorphism rounded-2xl p-6">
       <h2 className="font-heading font-semibold text-2xl mb-6">Établissements</h2>
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          data-testid="venues-search-input"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Rechercher un établissement par nom ou par ville..."
+          className="pl-9 rounded-full"
+        />
+      </div>
       
       <Tabs defaultValue="all" className="w-full" onValueChange={(value) => {
         setSelectedRegion(null);
@@ -92,6 +111,12 @@ export default function VenuesTab({ venues, subscriptions, onSubscribe, onUnsubs
 
         {/* Tous les établissements */}
         <TabsContent value="all" className="mt-6">
+          {venues.length === 0 && (
+            <div data-testid="venues-empty-state" className="text-center py-8 text-muted-foreground">
+              <MapPinOff className="w-12 h-12 mx-auto mb-2 opacity-50" />
+              <p>{searchQuery.trim() ? "Aucun établissement ne correspond à ta recherche" : "Aucun établissement inscrit pour le moment"}</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {venues.map((venue) => (
               <VenueCard 

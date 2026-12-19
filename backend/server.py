@@ -501,6 +501,16 @@ async def startup_db_client():
     except Exception as e:
         logger.error(f"❌ Apple indexes failed: {e}")
 
+    # Build 320 — un seul groupe par nom et par musicien (ne s'applique qu'aux groupes portant name_key)
+    try:
+        from utils.db import db as _db
+        await _db.bands.create_index(
+            [("leader_id", 1), ("name_key", 1)], unique=True, name="uniq_leader_band_name",
+            partialFilterExpression={"name_key": {"$exists": True}},
+        )
+    except Exception as e:
+        logger.error(f"❌ Bands unique index failed: {e}")
+
     # Build 311 — TVA 20 % incluse sur les prochaines factures des abonnements existants
     try:
         import asyncio as _aio

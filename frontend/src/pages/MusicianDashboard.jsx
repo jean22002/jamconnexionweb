@@ -271,6 +271,8 @@ export default function MusicianDashboard() {
   
   // Bands
   const [bands, setBands] = useState([]);
+  const [savingBand, setSavingBand] = useState(false);
+  const savingBandRef = useRef(false);
   const [bandsLoading, setBandsLoading] = useState(false);
   const [bandFilters, setBandFilters] = useState({ 
     department: "", 
@@ -1021,6 +1023,7 @@ export default function MusicianDashboard() {
   };
 
   const handleSaveBand = async () => {
+    if (savingBandRef.current) return;
     if (!currentBand.name) {
       toast.error("Le nom du groupe est requis");
       return;
@@ -1053,7 +1056,9 @@ export default function MusicianDashboard() {
     setProfileForm(updatedForm);
     setShowBandDialog(false);
 
-    // Auto-save immédiatement
+    // Auto-save immédiatement (Build 320 : une seule sauvegarde à la fois, double clic ignoré)
+    savingBandRef.current = true;
+    setSavingBand(true);
     try {
       const method = profile ? "put" : "post";
       const profileData = {
@@ -1074,6 +1079,9 @@ export default function MusicianDashboard() {
     } catch (error) {
       console.error("Erreur sauvegarde groupe:", error);
       toast.error("Erreur lors de la sauvegarde");
+    } finally {
+      savingBandRef.current = false;
+      setSavingBand(false);
     }
     
     setCurrentBand({
@@ -2372,9 +2380,11 @@ export default function MusicianDashboard() {
                     <div className="flex gap-3 pt-4">
                       <Button 
                         onClick={handleSaveBand}
+                        disabled={savingBand}
                         className="flex-1 bg-primary hover:bg-primary/90 rounded-full"
+                        data-testid="band-dialog-save-btn"
                       >
-                        {editingBandIndex !== null ? "Mettre à jour" : "Ajouter"}
+                        {savingBand ? "Enregistrement…" : editingBandIndex !== null ? "Mettre à jour" : "Ajouter"}
                       </Button>
                       <Button
                         onClick={() => setShowBandDialog(false)}

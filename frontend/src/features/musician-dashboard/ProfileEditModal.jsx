@@ -71,6 +71,13 @@ export default function ProfileEditModal({
   const [shareBandModal, setShareBandModal] = useState({ open: false, band: null });
   const [joinBandModal, setJoinBandModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try { await handleSaveProfile(); } finally { setSaving(false); }
+  };
   const snapshot = useRef(null);
 
   useEffect(() => { if (open) setIsEditing(false); }, [open]);
@@ -203,8 +210,8 @@ export default function ProfileEditModal({
             <Button variant="outline" onClick={cancelEditing} className="flex-1 rounded-full border-white/20" data-testid="cancel-profile-edit-btn">
               Annuler
             </Button>
-            <Button onClick={handleSaveProfile} className="flex-1 bg-primary hover:bg-primary/90 rounded-full" data-testid="save-profile-btn">
-              Sauvegarder
+            <Button onClick={save} disabled={saving} className="flex-1 bg-primary hover:bg-primary/90 rounded-full" data-testid="save-profile-btn">
+              {saving ? "Sauvegarde…" : "Sauvegarder"}
             </Button>
           </div>
         ) : (

@@ -3,6 +3,10 @@ from typing import List, Optional, Dict, Any
 import re
 
 class BandInfo(BaseModel):
+    # Build 320 — identifiants conservés : sans eux, chaque sauvegarde du profil recréait le groupe
+    id: Optional[str] = None
+    band_id: Optional[str] = None
+    invite_code: Optional[str] = None
     name: str
     photo: Optional[str] = None
     description: Optional[str] = None

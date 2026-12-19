@@ -852,10 +852,15 @@ async def create_band(payload: dict, current_user: dict = Depends(get_current_us
     band_payload["invite_code"] = musician["id"][:8].upper()
     band_payload["created_at"] = datetime.now(timezone.utc).isoformat()
 
-    await db.musicians.update_one(
-        {"user_id": current_user["id"]},
+    # Build 320 — atomique : un double clic ne peut pas ajouter deux fois le même nom
+    import re as _re
+    same_name = {"$regex": f"^\\s*{_re.escape(' '.join(band_payload['name'].split()))}\\s*$", "$options": "i"}
+    res = await db.musicians.update_one(
+        {"user_id": current_user["id"], "bands": {"$not": {"$elemMatch": {"name": same_name}}}},
         {"$push": {"bands": band_payload}}
     )
+    if res.modified_count == 0:
+        raise HTTPException(status_code=400, detail="You already have a band with this name")
 
     return _serialize_band(musician, band_payload)
 

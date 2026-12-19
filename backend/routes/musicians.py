@@ -327,11 +327,24 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     # Sync bands to the bands collection — uniquement si le client a envoyé bands
     if "bands" in update_data and update_data.get("bands"):
         bands_with_ids = []
+        _norm = lambda n: " ".join((n or "").split()).lower()
+        known_ids = {_norm(b.get("name")): (b.get("band_id") or b.get("id")) for b in musician.get("bands", []) if b.get("band_id") or b.get("id")}
         for band_data in update_data["bands"]:
             # Utiliser l'ID existant ou générer un nouveau
             band_id = band_data.get("band_id") or band_data.get("id")
             if not band_id:
+                # Build 320 — anti-doublon : même nom pour ce musicien = même groupe (profil, puis collection bands)
+                band_id = known_ids.get(_norm(band_data.get("name")))
+            if not band_id and band_data.get("name"):
+                import re as _re
+                same = await db.bands.find_one(
+                    {"leader_id": musician.get("id"), "name": {"$regex": f"^\\s*{_re.escape(' '.join(band_data['name'].split()))}\\s*$", "$options": "i"}},
+                    {"_id": 0, "id": 1}, sort=[("created_at", -1)],
+                )
+                band_id = same and same.get("id")
+            if not band_id:
                 band_id = f"band_{int(datetime.now().timestamp() * 1000)}_{uuid.uuid4().hex[:9]}"
+            known_ids[_norm(band_data.get("name"))] = band_id
             
             # Mettre à jour le band_data avec l'ID
             band_data["band_id"] = band_id
@@ -358,9 +371,19 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
                     "band_type": band_data.get("band_type"),
                     "city": band_data.get("city"),
                     "invite_code": invite_code,
+                    "name_key": _norm(band_data.get("name")),
                     "created_at": datetime.now().isoformat()
                 }
-                await db.bands.insert_one(band_document)
+                from pymongo.errors import DuplicateKeyError
+                try:
+                    await db.bands.insert_one(band_document)
+                except DuplicateKeyError:
+                    # Build 320 — sauvegarde simultanée : le groupe vient d'être créé par l'autre requête, on le réutilise
+                    twin = await db.bands.find_one({"leader_id": musician.get("id"), "name_key": band_document["name_key"]}, {"_id": 0})
+                    band_data["band_id"] = band_data["id"] = twin["id"]
+                    band_data["invite_code"] = twin.get("invite_code")
+                    bands_with_ids.append(band_data)
+                    continue
                 logger.info(f"Band created in bands collection: {band_id} - {band_data.get('name')} - code: {invite_code}")
                 
                 # Stocker le code aussi dans le band_data pour le profil musicien
@@ -369,6 +392,14 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
                 # Générer automatiquement un code d'invitation dans la collection legacy
                 await create_band_invite_code_auto(band_id, current_user["id"])
             else:
+                # Build 320 — renommage : nom et clé anti-doublon suivent le profil
+                key = _norm(band_data.get("name"))
+                if key and existing_band.get("name_key") != key:
+                    from pymongo.errors import DuplicateKeyError
+                    try:
+                        await db.bands.update_one({"id": band_id}, {"$set": {"name": band_data.get("name"), "name_key": key}})
+                    except DuplicateKeyError:
+                        logger.warning(f"Band rename skipped (same name already used by this musician): {band_id}")
                 # Si le groupe existe mais n'a pas de code, en générer un
                 if not existing_band.get("invite_code"):
                     invite_code = generate_invite_code()
@@ -381,8 +412,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
             
             bands_with_ids.append(band_data)
         
-        # Remplacer les bands dans update_data avec ceux qui ont des IDs
-        update_data["bands"] = bands_with_ids
+        # Remplacer les bands dans update_data avec ceux qui ont des IDs (un seul exemplaire par groupe)
+        update_data["bands"] = list({b["band_id"]: b for b in bands_with_ids}.values())
     
     # Auto-geocode if city is provided but latitude/longitude are missing
     # (postal_code optional — geocodage France via geo.api.gouv.fr accepts city alone)

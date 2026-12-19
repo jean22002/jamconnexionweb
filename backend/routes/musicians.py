@@ -328,6 +328,10 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         update_data["concerts"] = concerts_with_ids
 
     # Sync bands to the bands collection — uniquement si le client a envoyé bands
+    member_band_ids = set()
+    if "bands" in update_data and update_data.get("bands"):
+        from utils.band_admin import protect_member_bands
+        update_data["bands"], member_band_ids = await protect_member_bands(db, musician, current_user["id"], update_data["bands"])
     if "bands" in update_data and update_data.get("bands"):
         bands_with_ids = []
         _norm = lambda n: " ".join((n or "").split()).lower()
@@ -336,6 +340,9 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         for band_data in update_data["bands"]:
             # Utiliser l'ID existant ou générer un nouveau
             band_id = band_data.get("band_id") or band_data.get("id")
+            if band_id in member_band_ids:
+                bands_with_ids.append(band_data)
+                continue
             if not band_id:
                 # Build 320 — anti-doublon : même nom pour ce musicien = même groupe (profil, puis collection bands)
                 band_id = known_ids.get(_norm(band_data.get("name")))
@@ -495,6 +502,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     })
     
     from utils.age import age_info
+    from utils.band_admin import annotate_bands
+    await annotate_bands(db, updated, current_user["id"])
     return MusicianProfileResponse(**{**updated, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
@@ -513,6 +522,8 @@ async def get_my_musician_profile(request: Request, current_user: dict = Depends
     })
     
     from utils.age import age_info
+    from utils.band_admin import annotate_bands
+    await annotate_bands(db, musician, current_user["id"])
     return MusicianProfileResponse(**{**musician, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
@@ -3481,6 +3492,10 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
         raise HTTPException(status_code=404, detail="Musician profile not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _MUSICIAN_PATCH_WHITELIST}
+    member_band_ids = set()
+    if isinstance(updates.get("bands"), list):
+        from utils.band_admin import protect_member_bands
+        updates["bands"], member_band_ids = await protect_member_bands(db, musician, current_user["id"], updates["bands"])
     from utils.age import apply_private_fields, age_info
     touched = await apply_private_fields(db, current_user, updates)
     if "artist_type" in updates:
@@ -3515,11 +3530,13 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     if isinstance(updates.get("bands"), list):
         from utils.band_names import sync_band_name
         for b in updates["bands"]:
-            if isinstance(b, dict) and (b.get("id") or b.get("band_id")):
+            if isinstance(b, dict) and (b.get("id") or b.get("band_id")) and (b.get("id") or b.get("band_id")) not in member_band_ids:
                 await sync_band_name(db, b.get("id") or b.get("band_id"), b.get("name"))
 
     updated = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
     updated.setdefault("bands", [])
     updated.setdefault("concerts", [])
     updated.setdefault("upcoming_concerts", [])
+    from utils.band_admin import annotate_bands
+    await annotate_bands(db, updated, current_user["id"])
     return MusicianProfileResponse(**{**updated, **await age_info(db, current_user["id"])})

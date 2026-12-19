@@ -590,7 +590,7 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
         <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-white/10">
           <Button onClick={handleSave} disabled={saving} className="rounded-full" data-testid="solo-save-btn">
             <Save className="w-4 h-4 mr-2" />
-            {saving ? "Sauvegarde…" : editingSolo ? "Mettre à jour" : "Créer le projet Solo"}
+            {saving ? "Sauvegarde…" : editingSolo ? "Sauvegarder" : "Créer le projet Solo"}
           </Button>
           <Button variant="outline" onClick={onClose} className="rounded-full" data-testid="solo-cancel-btn">Annuler</Button>
           {editingSolo?.id && (

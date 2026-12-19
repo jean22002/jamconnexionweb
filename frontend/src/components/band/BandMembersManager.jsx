@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
-import { UserPlus, Copy, Check, X, Send } from 'lucide-react';
+import { UserPlus, Copy, X } from 'lucide-react';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from 'sonner';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const BandMembersManager = ({ bandId, currentMembers = [], token, onUpdate }) => {
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [sending, setSending] = useState(false);
+const BandMembersManager = ({ bandId, inviteCode, currentMembers = [], token, onUpdate }) => {
   const [invitations, setInvitations] = useState([]);
 
   // Charger les invitations en attente
@@ -28,39 +25,6 @@ const BandMembersManager = ({ bandId, currentMembers = [], token, onUpdate }) =>
       setInvitations(response.data);
     } catch (error) {
       console.error('Erreur lors du chargement des invitations:', error);
-    }
-  };
-
-  const sendInvitation = async () => {
-    if (!inviteEmail.trim()) {
-      toast.error('Veuillez entrer un email ou un pseudo');
-      return;
-    }
-
-    setSending(true);
-    try {
-      const response = await axios.post(
-        `${API}/bands/${bandId}/invite`,
-        { email_or_pseudo: inviteEmail },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      toast.success(
-        <div>
-          <p className="font-semibold">Invitation envoyée !</p>
-          <p className="text-sm">Code: <span className="font-mono bg-primary/20 px-2 py-0.5 rounded">{response.data.code}</span></p>
-          <p className="text-xs mt-1">Le musicien doit entrer ce code pour rejoindre le groupe</p>
-        </div>
-      );
-
-      setInviteEmail('');
-      fetchInvitations();
-      if (onUpdate) onUpdate();
-    } catch (error) {
-      const message = error.response?.data?.detail || 'Erreur lors de l\'envoi de l\'invitation';
-      toast.error(message);
-    } finally {
-      setSending(false);
     }
   };
 
@@ -113,38 +77,20 @@ const BandMembersManager = ({ bandId, currentMembers = [], token, onUpdate }) =>
         </div>
       )}
 
-      {/* Inviter un membre */}
-      <div className="space-y-3">
-        <Label>Inviter un musicien</Label>
-        <p className="text-xs text-muted-foreground">
-          Entrez l'email ou le pseudo d'un musicien inscrit sur JamConnection
-        </p>
-        
-        <div className="flex gap-2">
-          <Input
-            value={inviteEmail}
-            onChange={(e) => setInviteEmail(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && sendInvitation()}
-            placeholder="ex: john.doe@email.com ou JohnDoe"
-            className="bg-black/20 border-white/10"
-            disabled={sending}
-          />
-          <Button 
-            onClick={sendInvitation} 
-            disabled={sending || !inviteEmail.trim()}
-            className="bg-primary hover:bg-primary/90"
-          >
-            {sending ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                <Send className="w-4 h-4 mr-2" />
-                Inviter
-              </>
-            )}
-          </Button>
+      {/* Code d'invitation : seul moyen de rejoindre le groupe */}
+      {inviteCode && (
+        <div className="space-y-2" data-testid="band-members-invite-code-block">
+          <Label>Code pour rejoindre le groupe</Label>
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold text-base bg-primary/10 border border-primary/30 px-3 py-1 rounded tracking-wider" data-testid="band-members-invite-code">
+              {inviteCode}
+            </span>
+            <Button type="button" variant="outline" size="sm" onClick={() => copyCode(inviteCode)} data-testid="band-members-copy-code-btn">
+              <Copy className="w-4 h-4 mr-1" /> Copier
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Invitations en attente */}
       {invitations && invitations.length > 0 && (
@@ -188,10 +134,9 @@ const BandMembersManager = ({ bandId, currentMembers = [], token, onUpdate }) =>
       <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
         <p className="text-xs text-muted-foreground">
           💡 <span className="font-semibold">Comment ça marche ?</span><br/>
-          1. Invitez un musicien par email ou pseudo<br/>
-          2. Un code unique sera généré et envoyé par notification<br/>
-          3. Le musicien entre le code pour rejoindre le groupe<br/>
-          4. Il devient membre et peut être ajouté aux concerts
+          1. Transmettez le code du groupe au musicien<br/>
+          2. Il entre le code dans son profil, onglet Projets<br/>
+          3. Il devient membre : seul l'administrateur peut modifier le groupe
         </p>
       </div>
     </div>

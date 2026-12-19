@@ -514,6 +514,11 @@ async def get_band_invite_code(
     )
 
 
+async def _band_leader_user_id(band):
+    leader = await db.musicians.find_one({"id": band.get("leader_id")}, {"_id": 0, "user_id": 1}) if band.get("leader_id") else None
+    return (leader or {}).get("user_id")
+
+
 @router.post("/bands/join", response_model=JoinBandResponse)
 async def join_band_with_code(
     request: JoinBandRequest,
@@ -593,7 +598,7 @@ async def join_band_with_code(
         "band_type": band.get("band_type"),
         "repertoire_type": band.get("repertoire_type"),
         "show_duration": band.get("show_duration"),
-        "admin_id": band.get("admin_id"),
+        "admin_id": band.get("admin_id") or await _band_leader_user_id(band),
         "has_sound_engineer": band.get("has_sound_engineer", False),
         "is_association": band.get("is_association", False),
         "association_name": band.get("association_name"),

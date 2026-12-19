@@ -2364,13 +2364,14 @@ export default function MusicianDashboard() {
                       <>
                         <BandMembersManager
                           bandId={currentBand.id}
+                          inviteCode={currentBand.band_type !== "Solo" ? currentBand.invite_code : null}
                           currentMembers={currentBand.members || []}
                           token={token}
                           onUpdate={fetchProfile}
                         />
                         
                         {/* Moderation Settings - Only for band admins */}
-                        {currentBand.admin_id === user?.id && (
+                        {(typeof currentBand.is_admin === "boolean" ? currentBand.is_admin : currentBand.admin_id === user?.id) && (
                           <div className="p-4 glassmorphism rounded-xl border border-primary/20">
                             <BandModerationSettings
                               bandId={currentBand.id}
@@ -2391,7 +2392,7 @@ export default function MusicianDashboard() {
                         className="flex-1 bg-primary hover:bg-primary/90 rounded-full"
                         data-testid="band-dialog-save-btn"
                       >
-                        {savingBand ? "Enregistrement…" : editingBandIndex !== null ? "Mettre à jour" : "Ajouter"}
+                        {savingBand ? "Enregistrement…" : "Sauvegarder"}
                       </Button>
                       <Button
                         onClick={() => setShowBandDialog(false)}

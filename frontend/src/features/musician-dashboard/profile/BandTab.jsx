@@ -64,8 +64,7 @@ export default function BandTab({
             // 1) is_admin === true (champ explicite envoyé par certains endpoints)
             // 2) admin_id == currentUserId
             // 3) groupe legacy sans admin_id → considéré admin par défaut
-            const isAdmin =
-              band.is_admin === true ||
+            const isAdmin = typeof band.is_admin === "boolean" ? band.is_admin :
               (currentUserId && band.admin_id && String(band.admin_id) === String(currentUserId)) ||
               !band.admin_id;
             

@@ -92,7 +92,9 @@ async def normalize_location(update: dict) -> None:
     if match is None and len(communes) > 1 and (postal or dept):
         return  # homonymes et indices contradictoires : on ne devine pas
     c = match or max(communes, key=lambda x: x.get("population") or 0)
-    update["postal_code"] = postal if postal in (c.get("codesPostaux") or []) else (c.get("codesPostaux") or [""])[0]
+    codes = c.get("codesPostaux") or []
+    # Plusieurs codes postaux (ex. Lyon 69001→69009) : on n'en choisit pas un arbitrairement
+    update["postal_code"] = postal if postal in codes else (codes[0] if len(codes) == 1 else "")
     update["department"] = c.get("codeDepartement")
     update["department_name"] = (c.get("departement") or {}).get("nom")
     update["region"] = (c.get("region") or {}).get("nom")

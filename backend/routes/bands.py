@@ -258,7 +258,7 @@ async def get_bands_directory(
     response.headers["CDN-Cache-Control"] = "no-cache"
     response.headers["Pragma"] = "no-cache"
     # Get all musicians with bands
-    musicians = await db.musicians.find({}, {"_id": 0}).to_list(2000)
+    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0}).to_list(2000)
     
     # Extract all bands from all musicians
     all_bands = []
@@ -352,7 +352,7 @@ async def get_bands_directory(
 @router.get("/bands/departments")
 async def get_available_departments():
     """Get list of departments where bands are available"""
-    musicians = await db.musicians.find({}, {"_id": 0, "bands": 1, "department": 1}).to_list(2000)
+    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0, "bands": 1, "department": 1}).to_list(2000)
     
     departments = set()
     for musician in musicians:

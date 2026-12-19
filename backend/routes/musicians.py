@@ -737,6 +737,7 @@ async def list_musicians(
     }
     
     # Get paginated musicians
+    query.update(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db))
     musicians = await db.musicians.find(query, projection).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     
     # Import de la fonction is_user_online
@@ -854,7 +855,7 @@ async def search_bands(query: str = "", limit: int = 10):
         return []
     
     # Rechercher dans tous les profils de musiciens qui ont des groupes
-    musicians = await db.musicians.find({}, {"_id": 0, "bands": 1, "pseudo": 1}).to_list(1000)
+    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0, "bands": 1, "pseudo": 1}).to_list(1000)
     
     all_bands = []
     for musician in musicians:

@@ -690,7 +690,7 @@ async def get_nearby_musicians_count(request: Request, radius_km: float = 50, cu
         return {"count": 0, "message": "Venue location not set"}
     
     # Get all musicians with location (profile or temporary)
-    musicians = await db.musicians.find({}, {"_id": 0}).to_list(2000)
+    musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0}).to_list(2000)
     
     # Count musicians within radius
     count = 0
@@ -787,6 +787,7 @@ async def list_guso_musicians_for_venue(
     }
 
     # Fetch all matching musicians (cap at 2000 for safety), compute distance in Python
+    query.update(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db))
     all_musicians = await db.musicians.find(query, projection).to_list(2000)
 
     # Compute distance to venue when possible

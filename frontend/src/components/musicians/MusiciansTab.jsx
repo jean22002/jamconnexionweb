@@ -401,8 +401,12 @@ export default function MusiciansTab({
               otherMusicians
                 .filter(m => !m.country || m.country === 'France')
                 .forEach(m => {
-                  if (m.department && musiciansByDepartment[m.department]) {
-                    musiciansByDepartment[m.department].musicians.push(m);
+                  // Build 320b : code (« 34 ») ou nom (« Hérault », profils enregistrés depuis le mobile)
+                  const key = musiciansByDepartment[m.department]
+                    ? m.department
+                    : DEPARTEMENTS_FRANCE.find(d => d.nom.toLowerCase() === String(m.department || '').toLowerCase())?.code;
+                  if (key && musiciansByDepartment[key]) {
+                    musiciansByDepartment[key].musicians.push(m);
                   }
                 });
               

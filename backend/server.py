@@ -7,14 +7,23 @@ if not _os.environ.get("MONGO_URL_OVERRIDE"):
         _os.environ["MONGO_URL_OVERRIDE"] = _ov
 if _os.environ.get("MONGO_URL_OVERRIDE"):
     _os.environ["MONGO_URL"] = "".join(_os.environ["MONGO_URL_OVERRIDE"].split()).rstrip(".")
-# Build 318 — base de test réservée à la preview : DB_NAME_OVERRIDE n'est appliqué que si APP_URL est une adresse de preview
+# Build 318/319 — preview = base de test + identifiants limités, sinon refus de démarrer (jamais de repli vers la production)
 _test_db = (_os.environ.get("DB_NAME_OVERRIDE") or "").strip()
-if _test_db and ".preview.emergentagent.com" in (_os.environ.get("APP_URL") or "") and _test_db != _os.environ.get("DB_NAME"):
+_is_preview = (".preview.emergentagent.com" in (_os.environ.get("APP_URL") or "")
+               or bool(_os.environ.get("preview_endpoint"))
+               or __import__("socket").gethostname().startswith("agent-env-"))
+if _is_preview:
+    from urllib.parse import urlparse as _up
+    _murl = "".join((_os.environ.get("MONGO_URL_TEST") or "").split()).rstrip(".")
+    _admin_user = _up("".join((_os.environ.get("MONGO_URL_OVERRIDE") or "").split())).username
+    if not _murl.startswith("mongodb") or not _up(_murl).username or _up(_murl).username == _admin_user:
+        raise SystemExit("⛔ PREVIEW : MONGO_URL_TEST absent ou invalide — démarrage refusé (aucun repli vers la production)")
+    _test_db = _test_db if _test_db and _test_db != "test_database" else "jamconnexion_test"
+    for _k in ("MONGO_URL_OVERRIDE", "MONGO_URL_PRODUCTION"):
+        _os.environ.pop(_k, None)
+    _os.environ["MONGO_URL"] = _murl
     _os.environ["DB_NAME"] = _test_db
     _os.environ["JC_TEST_DATABASE"] = "1"
-    # Identifiants MongoDB limités à la base de test (si fournis) : la preview ne peut alors plus lire la production
-    if (_os.environ.get("MONGO_URL_TEST") or "").startswith("mongodb"):
-        _os.environ["MONGO_URL"] = "".join(_os.environ["MONGO_URL_TEST"].split()).rstrip(".")
     from dotenv import dotenv_values as _dv
     _preview_url = _os.environ.get("PREVIEW_APP_URL") or _dv(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".env")).get("PREVIEW_APP_URL")
     if _preview_url:
@@ -315,6 +324,8 @@ from routes import apple_reports as apple_reports_routes  # Build 313
 api_router.include_router(apple_reports_routes.router)
 from routes import admin_backups as admin_backups_routes  # Build 318
 api_router.include_router(admin_backups_routes.router)
+from routes import admin_stripe_health as admin_stripe_health_routes  # Build 319
+api_router.include_router(admin_stripe_health_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page

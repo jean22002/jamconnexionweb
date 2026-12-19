@@ -64,7 +64,8 @@ export function useWebSocket(token, options = {}) {
         setConnecting(false);
         setError(null);
 
-        if (showToasts) {
+        if (showToasts && !sessionStorage.getItem('jc_ws_toast_shown')) {
+          sessionStorage.setItem('jc_ws_toast_shown', '1');
           toast.success('🔔 Notifications temps réel activées');
         }
       });

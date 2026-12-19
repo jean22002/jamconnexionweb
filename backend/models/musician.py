@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from typing import List, Optional, Dict, Any
 import re
 
@@ -42,6 +42,8 @@ class BandInfo(BaseModel):
     payment_methods: List[str] = []  # ["facture", "guso"]
 
 class MusicianConcert(BaseModel):
+    # Build 320c — champs des concerts automatiques (horaires, type, titre, source…) conservés à la sauvegarde
+    model_config = ConfigDict(extra="allow")
     id: Optional[str] = None
     date: str
     venue_id: Optional[str] = None

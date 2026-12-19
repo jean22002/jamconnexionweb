@@ -1183,15 +1183,17 @@ export default function MusicianDashboard() {
         });
       }
       
-      setEditingProfile(false);
+      // Build 320c — on reste sur le profil (verrouillé à nouveau), sans retour au tableau de bord
       fetchData(); // Recharger la liste des musiciens pour mettre à jour les filtres
       
       // Recharger la liste des groupes si la section bands a été modifiée
       if (profileData.bands !== undefined) {
         fetchBands(); // Recharger la liste des groupes pour afficher les modifications
       }
+      return true;
     } catch (error) {
       toast.error(error.response?.data?.detail || "Erreur");
+      return false;
     }
   };
 

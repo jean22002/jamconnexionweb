@@ -317,8 +317,11 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     # Add IDs to new concerts — uniquement si le client a envoyé concerts
     if "concerts" in update_data:
         concerts_with_ids = []
+        stored = {c.get("id"): c for c in musician.get("concerts", []) if isinstance(c, dict) and c.get("id")}
         for concert in data.concerts:
-            concert_dict = concert.model_dump()
+            sent = concert.model_dump(exclude_unset=True)
+            # Build 320c — fusion avec le concert enregistré : rien de ce que le client n'a pas renvoyé n'est perdu
+            concert_dict = {**concert.model_dump(), **stored.get(sent.get("id"), {}), **sent} if sent.get("id") in stored else concert.model_dump()
             if not concert_dict.get("id"):
                 concert_dict["id"] = str(uuid.uuid4())
             concerts_with_ids.append(concert_dict)

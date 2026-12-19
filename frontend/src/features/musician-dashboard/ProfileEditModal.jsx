@@ -76,7 +76,7 @@ export default function ProfileEditModal({
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    try { await handleSaveProfile(); } finally { setSaving(false); }
+    try { if (await handleSaveProfile()) setIsEditing(false); } finally { setSaving(false); }
   };
   const snapshot = useRef(null);
 

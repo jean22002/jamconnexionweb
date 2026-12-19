@@ -73,6 +73,8 @@ import AccountingTab from "../components/accounting/AccountingTab";
 import PlateauxTab from "../features/musician-dashboard/tabs/PlateauxTab";
 import WebSocketIndicator from "../components/WebSocketIndicator";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { useUnreadMessages } from "../hooks/useUnreadMessages";
+import { UnreadMessagesBadge } from "../components/UnreadMessagesBadge";
 // NEW: Import custom hooks for refactored logic
 import { 
   useMusicianProfile, 
@@ -107,6 +109,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function MusicianDashboard() {
   const { user, token, logout } = useAuth();
+  const unreadMessages = useUnreadMessages(token);
   const { triggerBadgeCheck } = useBadgeAutoCheck();
   
   // Hook pour les notifications push
@@ -1658,9 +1661,10 @@ export default function MusicianDashboard() {
               </Link>
 
               {/* Messages */}
-              <Link to="/messages-improved">
+              <Link to="/messages-improved" data-testid="messages-nav-link">
                 <Button variant="ghost" className="relative">
                   <MessageSquare className="w-5 h-5" />
+                  <UnreadMessagesBadge count={unreadMessages} />
                 </Button>
               </Link>
 
@@ -2483,9 +2487,10 @@ export default function MusicianDashboard() {
                       <span className="font-medium">Badges</span>
                     </Link>
 
-                    <Link to="/messages-improved" className="flex items-center gap-3 p-3 hover:bg-primary/10 rounded-lg transition-colors">
+                    <Link to="/messages-improved" data-testid="messages-mobile-link" className="flex items-center gap-3 p-3 hover:bg-primary/10 rounded-lg transition-colors">
                       <MessageSquare className="w-5 h-5 text-primary" />
                       <span className="font-medium">Messages</span>
+                      {unreadMessages > 0 && <span data-testid="unread-messages-mobile-count" className="ml-auto text-red-500 font-bold text-sm">{unreadMessages}</span>}
                     </Link>
 
                     <div className="border-t border-white/10 my-2"></div>

@@ -40,6 +40,7 @@ import {
   Loader2, CreditCard, Check, Clock, AlertCircle, X, Plus, CalendarIcon, 
   Users, Bell, Trash2, Eye, FileText, User, Youtube, Send, Heart, Plug, Award, MessageSquare, Trophy, Paperclip, Upload, Download, Camera, HelpCircle
 } from "lucide-react";
+import { useUnreadMessages } from "../hooks/useUnreadMessages";
 import { useAuth } from "../context/AuthContext";
 import { useBadgeAutoCheck } from "../hooks/useBadgeAutoCheck";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
@@ -127,6 +128,7 @@ export default function VenueDashboard() {
   // CONTEXTES & HOOKS EXTERNES
   // ============================================================================
   const { user, token, logout, refreshUser } = useAuth();
+  const liveUnreadMessages = useUnreadMessages(token);
   const { triggerBadgeCheck } = useBadgeAutoCheck();
   
   // Hook pour le statut en ligne
@@ -290,7 +292,8 @@ export default function VenueDashboard() {
   // Notifications states (comme pour les musiciens)
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [, setUnreadMessagesCount] = useState(0);
+  const unreadMessagesCount = liveUnreadMessages;
   const [showNotificationsDialog, setShowNotificationsDialog] = useState(false);
   const [showNotificationsMobile, setShowNotificationsMobile] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);

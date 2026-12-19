@@ -25,7 +25,7 @@ export default function StylesTab({ profileForm, setProfileForm, addToList, remo
           {profileForm.music_styles.map((style, i) => (
             <span key={i} className="inline-flex items-center gap-1 px-3 py-1 bg-primary/20 rounded-full text-sm">
               {style}
-              <button onClick={() => removeFromList('music_styles', i)} className="hover:text-red-500">
+              <button type="button" onClick={() => removeFromList('music_styles', style)} className="hover:text-red-500" aria-label={`Retirer ${style}`} data-testid={`remove-music_styles-${i}`}>
                 <X className="w-3 h-3" />
               </button>
             </span>

@@ -1,9 +1,9 @@
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
-import { MapPin, User } from "lucide-react";
+import { MapPin, User, Lock, Pencil } from "lucide-react";
 import LazyImage from "../../components/LazyImage";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Profile tabs components
 import InfoTab from "./profile/InfoTab";
@@ -70,6 +70,25 @@ export default function ProfileEditModal({
 }) {
   const [shareBandModal, setShareBandModal] = useState({ open: false, band: null });
   const [joinBandModal, setJoinBandModal] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const snapshot = useRef(null);
+
+  useEffect(() => { if (open) setIsEditing(false); }, [open]);
+
+  const startEditing = () => {
+    snapshot.current = profileForm;
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    if (snapshot.current) setProfileForm(snapshot.current);
+    setIsEditing(false);
+  };
+
+  const handleOpenChange = (next) => {
+    if (!next && isEditing) cancelEditing();
+    onOpenChange(next);
+  };
 
   const handleShareBand = (band) => {
     setShareBandModal({ open: true, band });
@@ -88,7 +107,7 @@ export default function ProfileEditModal({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="ghost" className="gap-2" data-testid="profile-btn">
           {profile?.profile_image ? (
@@ -118,6 +137,7 @@ export default function ProfileEditModal({
           </TabsList>
 
           <TabsContent value="info" className="space-y-4 mt-4">
+            <fieldset disabled={!isEditing} className="min-w-0" data-testid="profile-fieldset-infotab">
             <InfoTab
               profile={profile}
               profileForm={profileForm}
@@ -126,16 +146,19 @@ export default function ProfileEditModal({
               addToList={addToList}
               removeFromList={removeFromList}
             />
+            </fieldset>
           </TabsContent>
 
           {/* Onglet Styles musicaux */}
           <TabsContent value="styles" className="space-y-4 mt-4">
+            <fieldset disabled={!isEditing} className="min-w-0" data-testid="profile-fieldset-stylestab">
             <StylesTab
               profileForm={profileForm}
               setProfileForm={setProfileForm}
               addToList={addToList}
               removeFromList={removeFromList}
             />
+            </fieldset>
           </TabsContent>
 
           {/* Onglet Solo legacy retiré (Build 90) — projets Solo désormais dans l'onglet "Projets" */}
@@ -157,10 +180,12 @@ export default function ProfileEditModal({
 
           {/* Onglet Concerts - Placeholder */}
           <TabsContent value="concerts" className="space-y-4 mt-4">
+            <fieldset disabled={!isEditing} className="min-w-0" data-testid="profile-fieldset-concertstab">
             <ConcertsTab
               profileForm={profileForm}
               setProfileForm={setProfileForm}
             />
+            </fieldset>
           </TabsContent>
 
           {/* Onglet Paramètres */}
@@ -173,9 +198,25 @@ export default function ProfileEditModal({
           </TabsContent>
         </Tabs>
 
-        <Button onClick={handleSaveProfile} className="w-full mt-4 bg-primary hover:bg-primary/90 rounded-full" data-testid="save-profile-btn">
-          Sauvegarder
-        </Button>
+        {isEditing ? (
+          <div className="flex gap-3 mt-4">
+            <Button variant="outline" onClick={cancelEditing} className="flex-1 rounded-full border-white/20" data-testid="cancel-profile-edit-btn">
+              Annuler
+            </Button>
+            <Button onClick={handleSaveProfile} className="flex-1 bg-primary hover:bg-primary/90 rounded-full" data-testid="save-profile-btn">
+              Sauvegarder
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2">
+            <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground" data-testid="profile-locked-hint">
+              <Lock className="w-3 h-3" /> Profil verrouillé — appuyez sur « Modifier » pour le changer
+            </p>
+            <Button onClick={startEditing} className="w-full bg-primary hover:bg-primary/90 rounded-full gap-2" data-testid="edit-profile-btn">
+              <Pencil className="w-4 h-4" /> Modifier
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
 

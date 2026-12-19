@@ -82,7 +82,7 @@ export default function InfoTab({
           {profileForm.instruments.map((inst, i) => (
             <span key={i} className="inline-flex items-center gap-1 px-3 py-1 bg-primary/20 rounded-full text-sm">
               {inst}
-              <button onClick={() => removeFromList('instruments', i)} className="hover:text-red-500">
+              <button type="button" onClick={() => removeFromList('instruments', inst)} className="hover:text-red-500" aria-label={`Retirer ${inst}`} data-testid={`remove-instruments-${i}`}>
                 <X className="w-3 h-3" />
               </button>
             </span>

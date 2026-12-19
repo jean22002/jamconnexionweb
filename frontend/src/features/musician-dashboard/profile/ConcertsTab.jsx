@@ -88,7 +88,7 @@ export default function ConcertsTab({ profileForm, setProfileForm }) {
       </div>
 
       <div className="space-y-2" data-testid="concerts-list">
-        <Label>Mes concerts ({concerts.length})</Label>
+        <Label>Concerts passés / Références ({concerts.length})</Label>
         {sorted.length === 0 && <p className="text-sm text-muted-foreground">Aucun concert pour l'instant.</p>}
         {sorted.map((c, i) => (
           <div key={c?.id || i} className="flex items-start gap-3 p-3 bg-black/20 rounded-lg border border-white/10" data-testid={`concert-item-${i}`}>

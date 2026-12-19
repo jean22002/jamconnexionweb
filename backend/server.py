@@ -74,6 +74,7 @@ if os.environ.get("MONGO_URL_OVERRIDE") and not (os.environ.get("JC_TEST_DATABAS
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 logger.info("🧪 PREVIEW : base de TEST " + os.environ["DB_NAME"] if os.environ.get("JC_TEST_DATABASE") else "🗄️ Base : " + os.environ.get("DB_NAME", ""))
+logger.info("🔐 Utilisateur MongoDB : " + (__import__("urllib.parse").parse.urlparse(os.environ.get("MONGO_URL", "")).username or "aucun"))
 
 # MongoDB connection - Use production URL if ENVIRONMENT is production
 environment = os.environ.get('ENVIRONMENT', 'development')

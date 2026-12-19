@@ -52,3 +52,34 @@ async def annotate_bands(db, musician, user_id):
         bands.append(entry)
     musician["bands"] = bands
     return musician
+
+
+SHARED_BAND_FIELDS = (
+    "name", "photo", "description", "members_count", "music_styles", "facebook", "instagram", "youtube",
+    "website", "bandcamp", "looking_for_concerts", "looking_for_members", "looking_for_profiles", "is_public",
+    "band_type", "repertoire_type", "show_duration", "has_sound_engineer", "is_association", "association_name",
+    "has_label", "label_name", "label_city", "city", "postal_code", "department", "department_name", "region",
+    "payment_methods",
+)
+
+
+async def sync_band_to_members(db, admin_musician, band) -> int:
+    """Recopie la fiche du groupe de l'administrateur chez tous les membres qui l'ont rejoint."""
+    bid = _bid(band) if isinstance(band, dict) else None
+    if not bid or band.get("band_type") == "Solo":
+        return 0
+    fields = {f"bands.$[b].{k}": band.get(k) for k in SHARED_BAND_FIELDS if k in band}
+    if not fields:
+        return 0
+    res = await db.musicians.update_many(
+        {"id": {"$ne": admin_musician.get("id")}, "bands.id": bid},
+        {"$set": fields},
+        array_filters=[{"b.id": bid}],
+    )
+    return res.modified_count
+
+
+async def sync_admin_bands(db, admin_musician, bands, member_band_ids, user_id) -> None:
+    for band in bands or []:
+        if isinstance(band, dict) and _bid(band) not in member_band_ids and await is_band_admin(db, admin_musician, band, user_id):
+            await sync_band_to_members(db, admin_musician, band)

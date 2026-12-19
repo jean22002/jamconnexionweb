@@ -85,7 +85,10 @@ def test_musicien_ville_lyon_departement_region(page):
     page.route("**/api/musicians", handle)
     page.route("**/api/musicians/me", handle)
     page.click('[data-testid="save-profile-btn"]')
-    page.wait_for_timeout(2500)
+    for _ in range(30):
+        if "body" in captured:
+            break
+        page.wait_for_timeout(500)
     assert "body" in captured, "aucune requête de sauvegarde envoyée"
     body = json.loads(captured["body"])
     assert body.get("city") == "Lyon", body.get("city")
@@ -195,7 +198,7 @@ def test_musicien_groupe_puis_annuler_ne_perd_pas_le_groupe(page):
         visible_after_cancel = page.locator('[role="dialog"]').get_by_text(name).count()
         page.click('[data-testid="edit-profile-btn"]')
         page.click('[data-testid="save-profile-btn"]')
-        page.wait_for_timeout(3500)
+        page.wait_for_selector('[data-testid="edit-profile-btn"]', timeout=15000)
         me = requests.get(f"{API}/musicians/me", headers=hdr(tok), timeout=20).json()
         cnt = sum(1 for b in (me.get("bands") or []) if b.get("name") == name)
         assert cnt == 1, f"groupe perdu après Annuler puis Sauvegarder (visible après Annuler: {visible_after_cancel})"

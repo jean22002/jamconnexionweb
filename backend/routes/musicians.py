@@ -461,6 +461,12 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
         {"user_id": current_user["id"]},
         {"$set": update_data}
     )
+    if update_data.get("bands"):
+        try:
+            from utils.band_admin import sync_admin_bands
+            await sync_admin_bands(db, musician, update_data["bands"], member_band_ids, current_user["id"])
+        except Exception as e:
+            logger.warning(f"Band members sync failed for musician {musician['id']}: {e}")
 
     # 🎵 Sync du Solo band si pseudo / music_styles / city ont changé
     try:
@@ -3532,6 +3538,8 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
         for b in updates["bands"]:
             if isinstance(b, dict) and (b.get("id") or b.get("band_id")) and (b.get("id") or b.get("band_id")) not in member_band_ids:
                 await sync_band_name(db, b.get("id") or b.get("band_id"), b.get("name"))
+        from utils.band_admin import sync_admin_bands
+        await sync_admin_bands(db, musician, updates["bands"], member_band_ids, current_user["id"])
 
     updated = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0})
     updated.setdefault("bands", [])

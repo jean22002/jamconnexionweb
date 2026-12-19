@@ -739,7 +739,13 @@ async def _resolve_band(band_id: str):
                 return musician, band
 
     # Format 2 : id direct — chercher via db.musicians dont bands.id matche
-    musician = await db.musicians.find_one({"bands.id": band_id}, {"_id": 0})
+    # Build 320k — le créateur d'abord : les membres ont aussi une copie avec le même id
+    doc = await db.bands.find_one({"id": band_id}, {"_id": 0, "leader_id": 1})
+    musician = None
+    if doc and doc.get("leader_id"):
+        musician = await db.musicians.find_one({"id": doc["leader_id"], "bands.id": band_id}, {"_id": 0})
+    if not musician:
+        musician = await db.musicians.find_one({"bands.id": band_id}, {"_id": 0})
     if musician:
         band = next((b for b in musician.get("bands", []) if b.get("id") == band_id), None)
         if band:
@@ -946,7 +952,8 @@ async def update_band(band_id: str, payload: dict, current_user: dict = Depends(
     musician_id = musician["id"]
     band_name = band.get("name")
 
-    if band.get("admin_id") != current_user["id"]:
+    from utils.band_admin import is_band_admin
+    if musician.get("user_id") != current_user["id"] or not await is_band_admin(db, musician, band, current_user["id"]):
         raise HTTPException(status_code=403, detail="Seul l'administrateur du groupe peut le modifier")
 
     # Partial merge: only update fields present in payload, keep the rest.
@@ -971,6 +978,8 @@ async def update_band(band_id: str, payload: dict, current_user: dict = Depends(
     if "name" in update_fields:
         from utils.band_names import sync_band_name
         await sync_band_name(db, band.get("id") or band.get("band_id") or band_id, new_name)
+    from utils.band_admin import sync_band_to_members
+    await sync_band_to_members(db, musician, band)
 
     return _serialize_band(musician, band)
 
@@ -985,7 +994,8 @@ async def delete_band(band_id: str, current_user: dict = Depends(get_current_use
     musician_id = musician["id"]
     band_name = band.get("name")
 
-    if band.get("admin_id") != current_user["id"]:
+    from utils.band_admin import is_band_admin
+    if musician.get("user_id") != current_user["id"] or not await is_band_admin(db, musician, band, current_user["id"]):
         raise HTTPException(status_code=403, detail="Seul l'administrateur du groupe peut le supprimer")
 
     await db.musicians.update_one(

@@ -46,7 +46,9 @@ def login(page, who):
     page.fill('input[type="email"]', ACCOUNTS[who])
     page.fill('input[type="password"]', PASSWORD)
     page.get_by_role("button", name="Se connecter").click()
-    page.wait_for_load_state("networkidle", timeout=20000)
+    page.wait_for_function("!location.pathname.startsWith('/auth')", timeout=20000)
+    page.wait_for_function("document.body.innerText.trim().length > 200", timeout=20000)
+    page.wait_for_timeout(2500)
 
 
 def assert_alive(page, what):
@@ -144,7 +146,7 @@ def test_musicien_sauvegarde_reste_sur_le_profil(page):
     page.click('[data-testid="profile-btn"]')
     page.click('[data-testid="edit-profile-btn"]')
     page.click('[data-testid="save-profile-btn"]')
-    page.wait_for_timeout(3000)
+    page.wait_for_selector('[data-testid="edit-profile-btn"]', timeout=15000)
     assert page.locator('[data-testid="edit-profile-btn"]').is_visible(), "la sauvegarde a fermé le profil"
     assert_alive(page, "sauvegarde profil")
 

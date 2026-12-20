@@ -32,6 +32,8 @@ async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = 
     if not center:
         return {"center": None, "events": []}
     radius = max(5, min(radius, 200))
+    if current_user["role"] == "melomane":
+        await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_radius": radius}})  # Build 320zv — rayon des alertes
     venues = {}
     async for v in db.venues.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
                                   {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1}):

@@ -602,6 +602,8 @@ async def create_concert_event(data: ConcertEvent, request: Request, current_use
     
     await db.concerts.insert_one(concert_doc)
     concert_doc.pop("_id", None)
+    from utils.nearby_alert import schedule as alert_nearby
+    alert_nearby(db, dict(concert_doc))  # Build 320zv
 
     if plateau:
         from routes.plateaus import book_plateau_concert

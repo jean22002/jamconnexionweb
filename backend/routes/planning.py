@@ -1433,6 +1433,9 @@ async def ensure_application_concert(app: dict, slot: dict, venue: dict):
         concert_doc = {k: v for k, v in concert_doc.items() if v is not None}
         try:
             await db.concerts.insert_one(concert_doc)
+            concert_doc.pop("_id", None)
+            from utils.nearby_alert import schedule as alert_nearby
+            alert_nearby(db, dict(concert_doc))  # Build 320zv
         except Exception as e:
             logger.warning(f"Failed to insert concert from accepted application {app_id}: {e}")
 

@@ -338,7 +338,9 @@ async def get_stats_counts():
     """Return public counts for the landing page"""
     musicians_count = await db.musicians.count_documents({})
     venues_count = await db.venues.count_documents({})
-    return {"musicians": musicians_count, "venues": venues_count}
+    # Build 320zk — inscrits par catégorie (bandeau communauté après les 200 premiers)
+    registered = {r: await db.users.count_documents({"role": r}) for r in ("venue", "musician", "melomane")}
+    return {"musicians": musicians_count, "venues": venues_count, "registered": registered}
 
 
 @api_router.get("/stats/promo")

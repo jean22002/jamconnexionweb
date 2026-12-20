@@ -6,6 +6,7 @@ import { Music, MapPin, Users, Mic2, Guitar, Radio, ArrowRight, Check, Music2, C
 import { useAuth } from "../context/AuthContext";
 import SkeletonLoader, { StatsSkeleton } from "../components/SkeletonLoader";
 import PromoCounter from "../components/PromoCounter";
+import { CommunityCounts } from "../components/CommunityCounts";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -21,6 +22,12 @@ export default function Landing() {
     (user.role === 'musician' && user.tier === 'pro') ||
     (user.role === 'venue' && user.subscription_status === 'active')
   );
+
+  // Build 320zk — après le 200e établissement : bandeau communauté
+  const [promoOpen, setPromoOpen] = useState(null);
+  useEffect(() => {
+    axios.get(`${API}/stats/promo`).then((r) => setPromoOpen(r.data.is_promo_available !== false)).catch(() => setPromoOpen(true));
+  }, []);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -93,13 +100,17 @@ export default function Landing() {
       </nav>
 
       {/* 🎁 Bannière Offre Promotionnelle - Cachée si utilisateur PRO */}
-      {!isPro && (
-        <div className="fixed top-16 left-0 right-0 z-40 bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 text-white py-3 px-4 shadow-lg">
+      {!isPro && promoOpen !== null && (
+        <div className="fixed top-16 left-0 right-0 z-40 bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 text-white py-3 px-4 shadow-lg" data-testid="landing-top-banner">
           <div className="max-w-7xl mx-auto text-center">
-            <p className="font-semibold text-sm sm:text-base flex items-center justify-center gap-2 flex-wrap">
+            {!promoOpen ? (
+              <p className="font-semibold text-sm sm:text-base"><CommunityCounts /></p>
+            ) : (
+            <p className="font-semibold text-sm sm:text-base flex items-center justify-center gap-2 flex-wrap" data-testid="launch-offer-banner">
               <span>🎁 <span className="font-bold">OFFRE DE LANCEMENT</span> • Les 200 premiers établissements : <span className="underline">6 mois gratuits</span> (mensuel) ou <span className="underline">7 mois</span> (annuel) •</span>
               <PromoCounter variant="banner" />
             </p>
+            )}
           </div>
         </div>
       )}
@@ -364,15 +375,18 @@ export default function Landing() {
                   <span className="text-muted-foreground">/mois</span>
                 </div>
                 <div className="mt-3 space-y-1">
-                  <p className="text-orange-400 font-bold text-lg">
-                    🎁 6 mois gratuits (mensuel)
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    pour les 200 premiers établissements
-                  </p>
-                  <p className="text-secondary text-sm font-medium">
-                    ou 7 mois gratuits en annuel • puis 3 mois ensuite
-                  </p>
+                  {promoOpen === false ? (
+                    <>
+                      <p className="text-orange-400 font-bold text-lg" data-testid="landing-venue-offer">🎁 3 mois gratuits (mensuel)</p>
+                      <p className="text-secondary text-sm font-medium">ou 4 mois gratuits en annuel</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-orange-400 font-bold text-lg" data-testid="landing-venue-offer">🎁 6 mois gratuits (mensuel)</p>
+                      <p className="text-xs text-muted-foreground">pour les 200 premiers établissements</p>
+                      <p className="text-secondary text-sm font-medium">ou 7 mois gratuits en annuel • puis 3 mois ensuite</p>
+                    </>
+                  )}
                 </div>
               </div>
               

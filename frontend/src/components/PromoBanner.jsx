@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Building2 } from 'lucide-react';
 import axios from 'axios';
+import { CommunityCounts } from './CommunityCounts';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -50,7 +51,20 @@ const PromoBanner = ({ userRole, onClose }) => {
   const placesRestantes = promoStats.total - promoStats.count;
   const isMusicien = userRole === 'musician';
   // Build 271 — pas de quota « 200 premiers » pour les musiciens ; bandeau masqué quand l'offre est terminée
-  if (isMusicien || (!loading && promoStats.available === false)) return null;
+  if (isMusicien) return null;
+  // Build 320zk — offre des 200 terminée : bandeau communauté
+  if (!loading && promoStats.available === false) {
+    return (
+      <div className="relative bg-gradient-to-r from-orange-600/90 via-pink-600/90 to-purple-600/90">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4 text-white text-sm sm:text-base">
+          <CommunityCounts />
+          <button onClick={onClose} className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/20" aria-label="Fermer la bannière" data-testid="community-banner-close">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`relative overflow-hidden ${

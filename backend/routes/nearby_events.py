@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from utils import get_current_user, haversine_distance
 from utils.db import db
+from utils.visibility import NOT_TEST
 
 router = APIRouter()
 
@@ -36,10 +37,11 @@ async def _center(user: dict) -> Optional[dict]:
     return {"lat": p["latitude"], "lon": p["longitude"], "city": p.get("city")}
 
 
-async def events_around(center: dict, radius: float, date_from: str, date_to: Optional[str] = None) -> list:
+async def events_around(center: dict, radius: float, date_from: str, date_to: Optional[str] = None, include_test: bool = False) -> list:
     """Événements à venir autour d'un point : sa ville d'abord, puis par date et distance."""
     venues = {}
-    async for v in db.venues.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
+    vq = {"latitude": {"$ne": None}, "longitude": {"$ne": None}, **({} if include_test else NOT_TEST())}
+    async for v in db.venues.find(vq,
                                   {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1}):
         d = haversine_distance(center["lat"], center["lon"], v["latitude"], v["longitude"])
         if d <= radius:
@@ -52,7 +54,7 @@ async def events_around(center: dict, radius: float, date_from: str, date_to: Op
                                      "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
             v = venues[e["venue_id"]]
             events.append({
-                "id": e.get("id"), "kind": label, "title": e.get("title") or e.get("artist_name") or label, "date": e.get("date"),
+                "id": e.get("id"), "kind": label, "kind_code": "concert" if col == "concerts" else col, "title": e.get("title") or e.get("artist_name") or label, "date": e.get("date"),
                 "start_time": e.get("start_time"), "venue_id": v["id"], "venue_name": v.get("name") or e.get("venue_name"),
                 "city": v.get("city"), "distance_km": round(v["distance"], 1),
                 "in_my_city": bool(city) and (v.get("city") or "").strip().lower() == city,
@@ -70,7 +72,8 @@ async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = 
     if current_user["role"] == "melomane":
         await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_radius": radius}})  # Build 320zv — rayon des alertes
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    events = await events_around(center, radius, today)
+    from utils.test_accounts import is_test_user
+    events = await events_around(center, radius, today, include_test=await is_test_user(db, current_user["id"]))
     return {"center": {"city": center.get("city"), "radius_km": radius}, "events": events[:max(1, min(limit, 30))]}
 
 

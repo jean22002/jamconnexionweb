@@ -328,6 +328,8 @@ from routes import admin_stripe_health as admin_stripe_health_routes  # Build 31
 api_router.include_router(admin_stripe_health_routes.router)
 from routes import admin_band_duplicates as admin_band_duplicates_routes  # Build 320
 api_router.include_router(admin_band_duplicates_routes.router)
+from routes import admin_test_accounts as admin_test_accounts_routes  # Build 322
+api_router.include_router(admin_test_accounts_routes.router)
 from routes import nearby_events as nearby_events_routes  # Build 320zt
 api_router.include_router(nearby_events_routes.router)
 from routes import admin_double_trials as admin_double_trials_routes  # Build 320zj
@@ -338,10 +340,11 @@ api_router.include_router(files.router)  # NEW: Public file proxy for Object Sto
 @api_router.get("/stats/counts")
 async def get_stats_counts():
     """Return public counts for the landing page"""
-    musicians_count = await db.musicians.count_documents({})
-    venues_count = await db.venues.count_documents({})
+    nt = {"is_test_account": {"$ne": True}}  # Build 322 — comptes de test exclus
+    musicians_count = await db.musicians.count_documents(nt)
+    venues_count = await db.venues.count_documents(nt)
     # Build 320zk — inscrits par catégorie (bandeau communauté après les 200 premiers)
-    registered = {r: await db.users.count_documents({"role": r}) for r in ("venue", "musician", "melomane")}
+    registered = {r: await db.users.count_documents({"role": r, **nt}) for r in ("venue", "musician", "melomane")}
     return {"musicians": musicians_count, "venues": venues_count, "registered": registered}
 
 

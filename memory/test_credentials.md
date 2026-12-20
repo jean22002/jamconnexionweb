@@ -34,3 +34,12 @@ Mot de passe commun : JcTest-qwvfEhPsrAPa
 - melomane.test@jamconnexion-test.fr (mélomane)
 - mineur.test@jamconnexion-test.fr (musicien, né 2010 → mineur)
 Les anciens comptes (free.musicien@…, test@gmail.com…) n'existent PAS dans la base de test.
+
+## Build 322 — comptes de test « officiels » (admin › Comptes de test)
+Créés / réinitialisés par POST /api/admin/test-accounts (admin). Mots de passe aléatoires, affichés une seule fois, REGÉNÉRÉS à chaque clic.
+Preview (20/12/2026, dernier reset) :
+- test.etablissement@jamconnexion-test.fr / Jc-g28_WZrkYDxzzqNt (établissement, essai jusqu'au 20/12/2027, Narbonne)
+- test.musicien@jamconnexion-test.fr / Jc-XJJAgedu8EQ4V4VG (musicien majeur, projet Solo)
+- test.mineur@jamconnexion-test.fr / Jc-y1SkET-oRc3H0jl8 (musicien 16 ans)
+- test.melomane@jamconnexion-test.fr / Jc-5Vc3JkdFziPhBVUp (mélomane Narbonne)
+Production : à créer par le fondateur depuis l'admin après publication (mots de passe différents, non connus de l'agent).

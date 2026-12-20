@@ -210,11 +210,11 @@ async def remove_jam_host(db, ev: dict, venue: dict, kind: str = "jams") -> None
             await _notify(db, ev["jam_host_musician_id"], ev, venue, cancelled=True, kind=kind)
 
 
-async def search_jam_hosts(db, query: str, limit: int = 8, kind: str = "jams") -> list:
+async def search_jam_hosts(db, query: str, limit: int = 8, kind: str = "jams", include_test: bool = False) -> list:
     from utils.visibility import public_musicians_filter
     flag = _k(kind)["flag"]
     q = (query or "").strip().lower()
-    base = await public_musicians_filter(db)
+    base = {} if include_test else await public_musicians_filter(db)  # Build 322 — un compte de test voit les musiciens de test
     out = []
     async for m in db.musicians.find({**base, "bands": {"$elemMatch": {"band_type": "Solo", flag: True}}},
                                      {"_id": 0, "id": 1, "pseudo": 1, "city": 1, "profile_image": 1, "bands": 1, "music_styles": 1}):

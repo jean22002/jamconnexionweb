@@ -291,7 +291,8 @@ async def list_venues(
     limit: int = Query(50, ge=1, le=100, description="Items per page (max 100)")
 ):
     """Get venues with pagination and filters"""
-    query = {}
+    from utils.visibility import NOT_TEST
+    query = NOT_TEST()  # Build 322
     if city:
         query["city"] = {"$regex": re.escape(city), "$options": "i"}
     if style:
@@ -407,9 +408,10 @@ async def get_venue(venue_id: str):
 @router.post("/venues/nearby", response_model=List[VenueProfileResponse])
 async def find_nearby_venues(request: NearbySearchRequest):
     """Find venues within radius of a given position"""
+    from utils.visibility import NOT_TEST
     # Récupérer seulement les champs nécessaires pour le calcul de distance
     venues = await db.venues.find(
-        {},
+        NOT_TEST(),
         {"_id": 0, "id": 1, "user_id": 1, "latitude": 1, "longitude": 1, "name": 1, "city": 1, "venue_type": 1, "music_styles": 1, "address": 1, "photo_url": 1, "is_guso": 1}
     ).to_list(1000)
     

@@ -343,6 +343,8 @@ async def list_planning_slots(
         query["date"] = {"$gte": today}
     
     has_filters = any(x is not None for x in (country, region, department, style, is_guso, artist_category))
+    from utils.visibility import hide_test_venues
+    await hide_test_venues(db, query)  # Build 322
     slots = await db.planning_slots.find(query, {"_id": 0}).sort("date", 1).to_list(2000 if has_filters else limit)
 
     # 🛡️ Build 95 — normalisation défensive YYYY-MM-DD

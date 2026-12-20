@@ -47,7 +47,7 @@ async def notify_nearby_melomanes(db, concert: dict, kind: str = "concert", date
     if not dates:
         return 0
     label, alert_title = KINDS[kind]
-    venue = await db.venues.find_one({"id": concert.get("venue_id")}, {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1})
+    venue = await db.venues.find_one({"id": concert.get("venue_id")}, {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1, "is_test_account": 1})
     if not venue or venue.get("latitude") is None or venue.get("longitude") is None:
         return 0
     subscribers = {s["subscriber_id"] async for s in db.venue_subscriptions.find({"venue_id": venue["id"]}, {"_id": 0, "subscriber_id": 1})}
@@ -58,7 +58,10 @@ async def notify_nearby_melomanes(db, concert: dict, kind: str = "concert", date
     import os
     from utils.email import send_email
     app_url = os.environ["APP_URL"].rstrip("/")
-    async for m in db.melomanes.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
+    # Build 322 — un établissement de test n'alerte que les comptes de test (et inversement)
+    from utils.visibility import NOT_TEST
+    test_q = NOT_TEST() and ({"is_test_account": True} if venue.get("is_test_account") else NOT_TEST())
+    async for m in db.melomanes.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}, **test_q},
                                      {"_id": 0, "user_id": 1, "latitude": 1, "longitude": 1, "nearby_radius": 1, "nearby_alerts": 1}):
         if m["user_id"] in subscribers or not (m["latitude"] or m["longitude"]):
             continue  # les abonnés de l'établissement sont déjà prévenus

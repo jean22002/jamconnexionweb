@@ -34,7 +34,8 @@ def _optout_url(user_id: str) -> str:
 async def expire_venue_trials(db) -> int:
     """Passe en « expired » les établissements dont l'essai d'inscription est terminé, sans attendre leur connexion."""
     now = datetime.now(timezone.utc).isoformat()
-    q = {"role": "venue", "subscription_status": "trial", "has_active_subscription": {"$ne": True}, "trial_end": {"$ne": None, "$lt": now}}
+    q = {"role": "venue", "subscription_status": "trial", "has_active_subscription": {"$ne": True}, "trial_end": {"$ne": None, "$lt": now},
+         "is_test_account": {"$ne": True}}
     ids = [u["id"] async for u in db.users.find(q, {"_id": 0, "id": 1})]
     if ids:
         await db.users.update_many({"id": {"$in": ids}}, {"$set": {"subscription_status": "expired", "trial_expired_at": now}})
@@ -96,7 +97,7 @@ async def send_winbacks(db) -> dict:
     fields = {"_id": 0, "id": 1, "email": 1, "name": 1, "trial_end": 1, "signup_trial_end": 1, "subscription_cancelled": 1,
               "trial_expired_at": 1, "winback_sent_count": 1, "winback_last_sent": 1, "winback_opt_out": 1}
 
-    async for u in db.users.find({"role": "venue", "has_active_subscription": {"$ne": True},
+    async for u in db.users.find({"role": "venue", "has_active_subscription": {"$ne": True}, "is_test_account": {"$ne": True},
                                   "subscription_status": {"$in": ["expired", "cancelled"]}}, fields):
         end = _dt(u.get("subscription_cancelled")) or _dt(u.get("trial_end")) or _dt(u.get("signup_trial_end")) or _dt(u.get("trial_expired_at"))
         if not u.get("email") or not _due(u, end, now) or not await _mark(db, u):
@@ -114,7 +115,7 @@ async def send_winbacks(db) -> dict:
 
     async for m in db.musicians.find({"stripe_subscription_id": {"$nin": [None, ""]}, "subscription_tier": {"$ne": "pro"}},
                                      {"_id": 0, "user_id": 1, "pseudo": 1, "subscription_expires": 1, "subscription_trial_end": 1}):
-        u = await db.users.find_one({"id": m["user_id"], "role": "musician"}, fields)
+        u = await db.users.find_one({"id": m["user_id"], "role": "musician", "is_test_account": {"$ne": True}}, fields)
         if not u or not u.get("email"):
             continue
         end = _dt(u.get("subscription_cancelled")) or _dt(m.get("subscription_expires")) or _dt(m.get("subscription_trial_end"))
@@ -145,7 +146,7 @@ async def _top_cities(db, lo: str, hi: str, limit: int = 3) -> list:
     """Villes des profils créés par les nouveaux inscrits de la semaine (sans ville renseignée : ignorés)."""
     from collections import Counter
     counts, names = Counter(), {}
-    async for u in db.users.find({"role": {"$in": list(PROFILES)}, "created_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "id": 1, "role": 1}):
+    async for u in db.users.find({"role": {"$in": list(PROFILES)}, "created_at": {"$gte": lo, "$lt": hi}, "is_test_account": {"$ne": True}}, {"_id": 0, "id": 1, "role": 1}):
         p = await db[PROFILES[u["role"]]].find_one({"user_id": u["id"]}, {"_id": 0, "city": 1}) or {}
         city = (p.get("city") or "").strip()
         if city:
@@ -184,8 +185,9 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
         return False
     lo, hi = start.isoformat(), end.isoformat()
     prev_lo = (start - timedelta(days=7)).isoformat()
-    signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}}) for r in ("venue", "musician", "melomane")}
-    before = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": prev_lo, "$lt": lo}}) for r in ("venue", "musician", "melomane")}
+    nt = {"is_test_account": {"$ne": True}}  # Build 322
+    signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}, **nt}) for r in ("venue", "musician", "melomane")}
+    before = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": prev_lo, "$lt": lo}, **nt}) for r in ("venue", "musician", "melomane")}
     top_cities = await _top_cities(db, lo, hi)
     week = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
     async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):

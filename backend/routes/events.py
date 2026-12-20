@@ -270,6 +270,11 @@ async def create_jam_event(data: JamEvent, request: Request, current_user: dict 
     return JamEventResponse(**jam_doc)
 
 
+async def hide_test_venues_q(q: dict) -> dict:
+    from utils.visibility import hide_test_venues
+    return await hide_test_venues(db, dict(q))  # Build 322
+
+
 @router.get("/jams", response_model=List[JamEventResponse])
 async def list_jam_events(venue_id: Optional[str] = None, date_from: Optional[str] = None):
     query = {}
@@ -278,6 +283,8 @@ async def list_jam_events(venue_id: Optional[str] = None, date_from: Optional[st
     if date_from:
         query["date"] = {"$gte": date_from}
     
+    from utils.visibility import hide_test_venues
+    await hide_test_venues(db, query)  # Build 322
     jams = await db.jams.find(query, {"_id": 0}).sort("date", 1).to_list(100)
     return [JamEventResponse(**_normalize_event(j)) for j in jams]
 
@@ -462,7 +469,8 @@ async def create_host_series(kind: str, body: dict, current_user: dict = Depends
 async def search_jam_hosts_route(query: str = "", kind: str = "jams", current_user: dict = Depends(get_current_user)):
     """Projets Solo cochés animateur (bœuf / karaoké) ou artiste de spectacle."""
     from utils.jam_host import search_jam_hosts
-    return await search_jam_hosts(db, query, kind=_host_kind(kind))
+    from utils.test_accounts import is_test_user
+    return await search_jam_hosts(db, query, kind=_host_kind(kind), include_test=await is_test_user(db, current_user["id"]))
 
 
 @router.delete("/jams/{jam_id}")
@@ -716,7 +724,7 @@ async def list_concerts(venue_id: Optional[str] = None):
     # Utiliser une agrégation pour compter les participants en une seule requête
     pipeline = [
         # 1. Filtrer les concerts
-        {"$match": match_query} if match_query else {"$match": {}},
+        {"$match": await hide_test_venues_q(match_query)},
         # 2. Joindre avec event_participations pour compter
         {
             "$lookup": {
@@ -1164,6 +1172,8 @@ async def list_karaoke_events(venue_id: Optional[str] = None):
     if venue_id:
         query["venue_id"] = venue_id
     
+    from utils.visibility import hide_test_venues
+    await hide_test_venues(db, query)  # Build 322
     events = await db.karaoke.find(query, {"_id": 0}).sort("date", 1).to_list(100)
     return [KaraokeEventResponse(**e) for e in events]
 
@@ -1266,6 +1276,8 @@ async def list_spectacle_events(venue_id: Optional[str] = None):
     if venue_id:
         query["venue_id"] = venue_id
     
+    from utils.visibility import hide_test_venues
+    await hide_test_venues(db, query)  # Build 322
     events = await db.spectacle.find(query, {"_id": 0}).sort("date", 1).to_list(100)
     return [SpectacleEventResponse(**e) for e in events]
 

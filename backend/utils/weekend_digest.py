@@ -59,7 +59,7 @@ async def send_weekend_digests(db, today: datetime | None = None) -> int:
         if not (center["lat"] or center["lon"]):
             continue
         res = await db.users.update_one(
-            {"id": user_id, "weekend_digest_opt_out": {"$ne": True}, "weekend_digest_sent_for": {"$ne": start}},
+            {"id": user_id, "weekend_digest_opt_out": {"$ne": True}, "is_test_account": {"$ne": True}, "weekend_digest_sent_for": {"$ne": start}},
             {"$set": {"weekend_digest_sent_for": start}},
         )
         if not res.modified_count:

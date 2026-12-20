@@ -11,7 +11,7 @@ YEARLY_BONUS_DAYS = 30
 
 
 async def registered_venues(db) -> int:
-    return await db.users.count_documents({"role": "venue"})
+    return await db.users.count_documents({"role": "venue", "is_test_account": {"$ne": True}})
 
 
 async def signup_trial_days(db) -> int:

@@ -46,4 +46,4 @@ Production : à créer par le fondateur depuis l'admin après publication (mots 
 
 
 ## Build 323a — PRO de test
-- Admin > Comptes de test > « Musicien test PRO + 2 soirées » (POST /api/admin/test-accounts/pro-demo) : test.musicien passe PRO (test_pro, sans Stripe) + bœuf animé 80 € (J+14) et soirée DJ 150 € (J+21) chez test.etablissement, sans notification. Rejouable (remplace le jeu précédent).
+- Admin > Comptes de test > « Musicien test PRO + 2 soirées » (POST /api/admin/test-accounts/pro-demo) : test.musicien passe PRO (test_pro, sans Stripe) + bœuf animé 80 € (J+14, avec facture PDF d'exemple) et soirée DJ 150 € (J+21) chez test.etablissement, sans notification. Rejouable (remplace le jeu précédent).

@@ -126,6 +126,10 @@ async def seed_pro_demo(db) -> dict:
            "payment": "80 €", "amount": 80.0, "payment_method": "facture", "payment_mode": "virement", "payment_status": "pending"}
     await db.jams.insert_one(dict(jam))
     await respond(db, jam, m, True, kind="jams", notify_venue=False)
+    invoice_url = _demo_invoice(mu["id"], jam, venue, solo)
+    await db.jams.update_one({"id": jam["id"]}, {"$set": {"invoice_file": invoice_url, "host_invoice_file": invoice_url, "host_invoice_at": now.isoformat()}})
+    await db.musician_accounting.update_one({"musician_id": mu["id"], "event_id": jam["id"]}, {"$set": {"invoice_file": invoice_url}})
+    await db.musicians.update_one({"id": m["id"], "concerts.id": jam["id"]}, {"$set": {"concerts.$.invoice_file": invoice_url, "concerts.$.invoice_url": invoice_url}})
     dj = {**base, "id": str(uuid.uuid4()), "title": "TEST Soirée DJ", "date": (now + timedelta(days=21)).date().isoformat(),
           "start_time": "22:00", "end_time": "02:00", "bands": [{"name": solo}], "status": "confirmed",
           "amount": 150.0, "payment": "150 €", "payment_method": "facture", "payment_mode": "virement", "payment_status": "pending"}
@@ -141,5 +145,26 @@ async def seed_pro_demo(db) -> dict:
         {"$set": {"event_id": dj["id"], "musician_id": mu["id"], "event_type": "concert", "amount": 150.0, "payment_method": "facture",
                   "payment_status": "pending", "is_guso": False, "notes": f"Soirée DJ — {venue['name']}", "updated_at": now},
          "$setOnInsert": {"created_at": now}}, upsert=True)
-    return {"ok": True, "musician_pro": True, "events": [{"event_kind": "jams", "id": jam["id"], "date": jam["date"], "cachet": 80.0},
+    return {"ok": True, "musician_pro": True, "events": [{"event_kind": "jams", "id": jam["id"], "date": jam["date"], "cachet": 80.0, "invoice_url": invoice_url},
                                                          {"event_kind": "dj", "id": dj["id"], "date": dj["date"], "cachet": 150.0}]}
+
+
+def _demo_invoice(user_id: str, jam: dict, venue: dict, solo: str) -> str:
+    """Build 323c — facture PDF d'exemple (marquée TEST) déposée par l'animateur test."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    from utils.storage import upload_document
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    lines = ["FACTURE D'EXEMPLE - COMPTE DE TEST (sans valeur)", "", f"Émetteur : {solo}", f"Client : {venue['name']}",
+             f"Prestation : animation « {jam['title']} » du {jam['date']} ({jam['start_time']}-{jam['end_time']})",
+             "Montant : 80,00 EUR", "Règlement : virement", f"Référence : TEST-{jam['id'][:8]}"]
+    y = 780
+    for i, t in enumerate(lines):
+        c.setFont("Helvetica-Bold" if i == 0 else "Helvetica", 14 if i == 0 else 11)
+        c.drawString(60, y, t)
+        y -= 24
+    c.save()
+    return upload_document(file_data=buf.getvalue(), user_id=user_id, filename=f"{jam['id']}-animateur.pdf",
+                           content_type="application/pdf", folder="invoices")["url"]

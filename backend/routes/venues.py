@@ -140,6 +140,8 @@ async def update_venue_profile(data: VenueProfile, request: Request, current_use
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     update_data = data.model_dump()
+    # Build 320zb — la galerie ne se gère que par /venues/me/gallery : une sauvegarde du profil ne l'efface plus
+    update_data["gallery"] = venue.get("gallery") or []
     
     # Géocodage si coordonnées absentes, ou adresse modifiée sans nouvelles coordonnées
     def _addr(d):

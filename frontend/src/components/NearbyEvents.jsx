@@ -5,6 +5,7 @@ import { CalendarDays, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const API = process.env.REACT_APP_BACKEND_URL;
+const RADII = [10, 30, 50];
 const fmt = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 const EventRow = ({ e, i }) => (
@@ -28,22 +29,38 @@ const EventRow = ({ e, i }) => (
 );
 
 export const NearbyEvents = () => {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const key = `nearbyRadius:${user?.id || ''}`;
+  const [radius, setRadius] = useState(() => Number(localStorage.getItem(key)) || 30);
   const [data, setData] = useState(null);
   const [all, setAll] = useState(false);
   useEffect(() => {
     if (!token) return;
-    axios.get(`${API}/api/events/nearby`, { headers: { Authorization: `Bearer ${token}` } })
+    localStorage.setItem(key, String(radius));
+    axios.get(`${API}/api/events/nearby`, { params: { radius }, headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setData(r.data)).catch(() => setData({ center: null, events: [] }));
-  }, [token]);
+  }, [token, radius, key]);
   if (!data) return null;
 
   return (
     <section className="glassmorphism rounded-2xl p-5 mb-6" data-testid="nearby-events">
-      <h2 className="font-heading font-semibold text-lg flex items-center gap-2 mb-3">
-        <CalendarDays className="w-5 h-5 text-primary" />
-        Près de chez moi{data.center?.city ? ` · ${data.center.city} et ${data.center.radius_km} km autour` : ''}
-      </h2>
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <h2 className="font-heading font-semibold text-lg flex items-center gap-2">
+          <CalendarDays className="w-5 h-5 text-primary" />
+          Près de chez moi{data.center?.city ? ` · ${data.center.city} et ${data.center.radius_km} km autour` : ''}
+        </h2>
+        {data.center && (
+          <div className="flex gap-1 bg-black/20 rounded-full p-1" role="group" aria-label="Rayon" data-testid="nearby-radius">
+            {RADII.map((r) => (
+              <button key={r} type="button" onClick={() => { setAll(false); setRadius(r); }} aria-pressed={radius === r}
+                data-testid={`nearby-radius-${r}`}
+                className={`px-3 py-1 rounded-full text-sm transition-colors ${radius === r ? 'bg-primary text-white' : 'text-muted-foreground hover:text-white'}`}>
+                {r} km
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {!data.center ? (
         <p className="text-sm text-muted-foreground" data-testid="nearby-events-no-city">Ajoutez votre ville dans votre profil pour voir les concerts près de chez vous.</p>
       ) : data.events.length === 0 ? (

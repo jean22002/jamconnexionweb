@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import { toast } from "sonner";
 
 const AuthContext = createContext(null);
 
@@ -32,6 +33,23 @@ export const AuthProvider = ({ children }) => {
     };
 
     initAuth();
+  }, []);
+
+  // Build 320u — connexion à un autre compte dans un autre onglet : cet onglet suit le nouveau compte
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== "token" || e.newValue === e.oldValue) return;
+      if (e.newValue) sessionStorage.setItem("account_switched", "1");
+      if (!e.newValue) window.location.assign("/auth");
+      else if (window.location.pathname.startsWith("/auth")) window.location.assign("/musician");
+      else window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    if (sessionStorage.getItem("account_switched")) {
+      sessionStorage.removeItem("account_switched");
+      setTimeout(() => toast.info("Vous vous êtes connecté avec un autre compte dans un autre onglet : cet onglet a été mis à jour.", { id: "account-switched", duration: 8000 }), 800);
+    }
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   // Build 320s — session expirée : on vérifie une fois puis on renvoie vers la connexion (au lieu d'écrans vides)

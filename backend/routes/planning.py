@@ -144,7 +144,7 @@ async def notify_venue_subscribers(venue_id: str, notif_type: str, title: str, m
 async def create_planning_slot(data: PlanningSlot, request: Request, current_user: dict = Depends(get_current_user)):
     """Create a planning slot (venue only)"""
     if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can create planning slots")
+        raise HTTPException(status_code=403, detail="Vous êtes connecté avec un compte qui n’est pas un établissement : reconnectez-vous avec le compte établissement pour créer un créneau")
     
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:
@@ -580,7 +580,7 @@ async def backfill_accepts_plateaus() -> int:
 async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Request, current_user: dict = Depends(get_current_user)):
     """Update a planning slot (venue only)"""
     if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can update planning slots")
+        raise HTTPException(status_code=403, detail="Vous êtes connecté avec un compte qui n’est pas un établissement : reconnectez-vous avec le compte établissement pour modifier ce créneau")
     
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:
@@ -687,7 +687,7 @@ def _normalize_payment(d: dict) -> None:
 async def patch_planning_slot(slot_id: str, payload: dict, current_user: dict = Depends(get_current_user)):
     """Partial update d'un créneau de planning (venue only). Whitelist stricte."""
     if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can update planning slots")
+        raise HTTPException(status_code=403, detail="Vous êtes connecté avec un compte qui n’est pas un établissement : reconnectez-vous avec le compte établissement pour modifier ce créneau")
 
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:

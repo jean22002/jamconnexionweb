@@ -510,7 +510,7 @@ export default function VenueDashboard() {
       setTrialDaysLeft(response.data.trial_days_left);
       
       // Check if expired and redirect
-      if (response.data.subscription_status === "expired") {
+      if (["expired", "cancelled"].includes(response.data.subscription_status)) {
         navigate("/trial-expired");
         return;
       }

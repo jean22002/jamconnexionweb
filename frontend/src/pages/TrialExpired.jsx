@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { Button } from "../components/ui/button";
@@ -10,16 +10,23 @@ import { handleCheckoutError } from "../utils/apiError";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function TrialExpired() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [yearlyDays, setYearlyDays] = useState(0);
+  const cancelled = user?.subscription_status === "cancelled";
+  useEffect(() => {
+    if (!token) return;
+    axios.get(`${API}/payments/trial-eligibility`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setYearlyDays(r.data.eligible ? r.data.trial_days?.yearly || 0 : 0)).catch(() => {});
+  }, [token]);
 
-  const handleSubscribe = async () => {
-    setLoading(true);
+  const handleSubscribe = async (cycle = "monthly") => {
+    setLoading(cycle);
     try {
       const originUrl = window.location.origin;
       const response = await axios.post(
         `${API}/payments/checkout`,
-        { origin_url: originUrl },
+        { origin_url: originUrl, billing_cycle: cycle },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       
@@ -42,9 +49,12 @@ export default function TrialExpired() {
           </div>
 
           {/* Title — Build 212 (sync mobile) : durée d'essai Établissement Stripe = 6 mois pour les 200 premiers, sinon 3 mois. */}
-          <h1 className="font-heading font-bold text-4xl md:text-5xl mb-4 text-gradient">
-            Ton essai gratuit est terminé 🎉
+          <h1 className="font-heading font-bold text-4xl md:text-5xl mb-4 text-gradient" data-testid="suspended-title">
+            {cancelled ? "Votre abonnement est arrêté" : "Ton essai gratuit est terminé 🎉"}
           </h1>
+          <p className="text-sm text-muted-foreground mb-4" data-testid="suspended-info">
+            Votre établissement n'est plus visible sur la carte. Vos données sont conservées et tout revient dès votre abonnement.
+          </p>
 
           {/* Message */}
           <p className="text-xl text-muted-foreground mb-8">
@@ -88,14 +98,15 @@ export default function TrialExpired() {
           </div>
 
           {/* CTA Button - Unique, pas d'échappatoire */}
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-3">
             <Button
-              onClick={handleSubscribe}
-              disabled={loading}
+              data-testid="suspended-subscribe-monthly-btn"
+              onClick={() => handleSubscribe("monthly")}
+              disabled={!!loading}
               size="lg"
               className="bg-primary hover:bg-primary/90 rounded-full text-lg px-12 py-7 font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
             >
-              {loading ? (
+              {loading === "monthly" ? (
                 <>
                   <Loader2 className="w-6 h-6 mr-2 animate-spin" />
                   Chargement...
@@ -106,6 +117,16 @@ export default function TrialExpired() {
                   Continuer avec l'abonnement
                 </>
               )}
+            </Button>
+            <Button
+              data-testid="suspended-subscribe-yearly-btn"
+              variant="outline"
+              onClick={() => handleSubscribe("yearly")}
+              disabled={!!loading}
+              className="rounded-full"
+            >
+              {loading === "yearly" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Annuel 99,99 €/an{yearlyDays > 0 ? ` — ${yearlyDays} jours offerts` : ""}
             </Button>
           </div>
 

@@ -382,3 +382,35 @@ async def cron_purge_unverified(request: Request, authorization: str | None = He
             logger.error(f"Welcome email retry failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
+
+
+@router.post("/cron/winback")
+async def cron_winback(request: Request, authorization: str | None = Header(None)):
+    """Build 320zl — suspend les essais établissement terminés et envoie les relances (2 max, 2 mois d'écart)."""
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+    run_id = request.headers.get("x-webhook-id")
+    if run_id:
+        res = await planning.db.cron_runs.update_one({"run_id": run_id}, {"$setOnInsert": {"run_id": run_id, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        if not res.upserted_id:
+            return {"status": "duplicate"}
+
+    async def _safe():
+        from utils.winback import expire_venue_trials, send_winbacks
+        try:
+            await expire_venue_trials(planning.db)
+            await send_winbacks(planning.db)
+        except Exception as e:
+            logger.error(f"Winback failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}
+
+
+@router.get("/email/winback-optout")
+async def winback_optout(u: str, t: str):
+    from fastapi.responses import HTMLResponse
+    from utils.winback import optout_token
+    if not hmac.compare_digest(t, optout_token(u)):
+        raise HTTPException(status_code=400, detail="Lien invalide")
+    await planning.db.users.update_one({"id": u}, {"$set": {"winback_opt_out": True}})
+    return HTMLResponse("<p style='font-family:sans-serif;padding:40px'>C'est noté : vous ne recevrez plus ces rappels de Jam Connexion.</p>")

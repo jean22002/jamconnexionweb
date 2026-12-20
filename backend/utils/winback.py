@@ -1,0 +1,124 @@
+"""Build 320zl — fin d'essai établissement (suspension) et relances « revenez » : 2 maximum, à 2 mois d'intervalle."""
+import hashlib
+import hmac
+import logging
+import os
+from datetime import datetime, timezone, timedelta
+
+logger = logging.getLogger(__name__)
+MAX_SENDS = 2
+INTERVAL = timedelta(days=60)
+GRACE = timedelta(hours=20)  # « le lendemain » de la fin
+
+
+def _dt(v):
+    if not v:
+        return None
+    d = v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def optout_token(user_id: str) -> str:
+    key = os.environ["JWT_SECRET"].encode()
+    return hmac.new(key, f"winback:{user_id}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _app_url() -> str:
+    return os.environ["APP_URL"].rstrip("/")
+
+
+def _optout_url(user_id: str) -> str:
+    return f"{_app_url()}/api/email/winback-optout?u={user_id}&t={optout_token(user_id)}"
+
+
+async def expire_venue_trials(db) -> int:
+    """Passe en « expired » les établissements dont l'essai d'inscription est terminé, sans attendre leur connexion."""
+    now = datetime.now(timezone.utc).isoformat()
+    q = {"role": "venue", "subscription_status": "trial", "has_active_subscription": {"$ne": True}, "trial_end": {"$ne": None, "$lt": now}}
+    ids = [u["id"] async for u in db.users.find(q, {"_id": 0, "id": 1})]
+    if ids:
+        await db.users.update_many({"id": {"$in": ids}}, {"$set": {"subscription_status": "expired", "trial_expired_at": now}})
+        await db.venues.update_many({"user_id": {"$in": ids}}, {"$set": {"subscription_status": "expired"}})
+    return len(ids)
+
+
+def _due(u: dict, end, now) -> bool:
+    count = u.get("winback_sent_count") or 0
+    if u.get("winback_opt_out") or count >= MAX_SENDS or not end or end > now - GRACE:
+        return False
+    last = _dt(u.get("winback_last_sent"))
+    return count == 0 or (last and last <= now - INTERVAL)
+
+
+def _venue_html(name: str, second: bool, yearly_bonus: bool, user_id: str) -> str:
+    bonus = "<p>🎁 Bonus : choisissez l'abonnement <strong>annuel</strong> et profitez d'<strong>1 mois gratuit</strong> avant le premier paiement.</p>" if yearly_bonus else ""
+    intro = "On ne vous a pas oublié !" if second else "Votre période d'essai sur Jam Connexion est terminée."
+    return f"""
+<p>Bonjour {name or ''},</p>
+<p>{intro} Votre fiche n'apparaît plus sur la carte et les musiciens de votre région ne peuvent plus vous trouver.</p>
+<p>Réactivez votre établissement pour retrouver votre visibilité, vos candidatures et votre planning : vos données sont conservées.</p>
+{bonus}
+<p><a href="{_app_url()}/tarifs" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Réactiver mon établissement</a></p>
+<p>À très vite sur scène 🎶<br/>L'équipe Jam Connexion</p>
+<p style="font-size:11px;color:#888">Vous ne recevrez pas plus de {MAX_SENDS} rappels. <a href="{_optout_url(user_id)}">Ne plus recevoir ces emails</a></p>"""
+
+
+def _musician_html(name: str, second: bool, user_id: str) -> str:
+    intro = "Ça fait un moment !" if second else "Ton essai Musicien PRO est terminé."
+    return f"""
+<p>Salut {name or ''},</p>
+<p>{intro} Avec PRO, tu retrouves « Trouver une scène », le filtre GUSO, ton projet solo nommé et ton badge PRO.</p>
+<p><a href="{_app_url()}/tarifs" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Repasser PRO</a></p>
+<p>Merci de faire vivre la scène 🎸<br/>L'équipe Jam Connexion</p>
+<p style="font-size:11px;color:#888">Tu ne recevras pas plus de {MAX_SENDS} rappels. <a href="{_optout_url(user_id)}">Ne plus recevoir ces emails</a></p>"""
+
+
+async def _mark(db, u: dict) -> bool:
+    """Réserve l'envoi (évite les doublons si 2 exécutions se chevauchent)."""
+    count = u.get("winback_sent_count") or 0
+    res = await db.users.update_one(
+        {"id": u["id"], "winback_sent_count": u.get("winback_sent_count")},
+        {"$set": {"winback_sent_count": count + 1, "winback_last_sent": datetime.now(timezone.utc).isoformat()}},
+    )
+    return bool(res.modified_count)
+
+
+async def send_winbacks(db) -> dict:
+    from utils.email import send_email
+    from utils.trial_guard import has_used_trial
+    now = datetime.now(timezone.utc)
+    sent = {"venues": 0, "musicians": 0}
+    fields = {"_id": 0, "id": 1, "email": 1, "name": 1, "trial_end": 1, "signup_trial_end": 1, "subscription_cancelled": 1,
+              "trial_expired_at": 1, "winback_sent_count": 1, "winback_last_sent": 1, "winback_opt_out": 1}
+
+    async for u in db.users.find({"role": "venue", "has_active_subscription": {"$ne": True},
+                                  "subscription_status": {"$in": ["expired", "cancelled"]}}, fields):
+        end = _dt(u.get("subscription_cancelled")) or _dt(u.get("trial_end")) or _dt(u.get("signup_trial_end")) or _dt(u.get("trial_expired_at"))
+        if not u.get("email") or not _due(u, end, now) or not await _mark(db, u):
+            continue
+        venue = await db.venues.find_one({"user_id": u["id"]}, {"_id": 0, "name": 1}) or {}
+        second = (u.get("winback_sent_count") or 0) == 1
+        bonus = not await has_used_trial(db, u["id"], u["email"])
+        try:
+            await send_email(u["email"], "Votre établissement vous attend sur Jam Connexion",
+                             _venue_html(venue.get("name") or u.get("name"), second, bonus, u["id"]))
+            sent["venues"] += 1
+        except Exception as e:
+            logger.warning(f"[winback] venue {u['id']}: {e}")
+
+    async for m in db.musicians.find({"stripe_subscription_id": {"$nin": [None, ""]}, "subscription_tier": {"$ne": "pro"}},
+                                     {"_id": 0, "user_id": 1, "pseudo": 1, "subscription_expires": 1, "subscription_trial_end": 1}):
+        u = await db.users.find_one({"id": m["user_id"], "role": "musician"}, fields)
+        if not u or not u.get("email"):
+            continue
+        end = _dt(u.get("subscription_cancelled")) or _dt(m.get("subscription_expires")) or _dt(m.get("subscription_trial_end"))
+        if not _due(u, end, now) or not await _mark(db, u):
+            continue
+        second = (u.get("winback_sent_count") or 0) == 1
+        try:
+            await send_email(u["email"], "Ton profil PRO t'attend sur Jam Connexion", _musician_html(m.get("pseudo") or u.get("name"), second, u["id"]))
+            sent["musicians"] += 1
+        except Exception as e:
+            logger.warning(f"[winback] musician {u['id']}: {e}")
+    logger.info(f"[winback] relances envoyées : {sent}")
+    return sent

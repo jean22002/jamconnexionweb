@@ -8,6 +8,7 @@ import OnlineStatusSelector from "../../../components/OnlineStatusSelector";
 import BackgroundSyncSettings from "../../../components/BackgroundSyncSettings";
 import { AccountManagement } from "../../../components/AccountManagement";
 import NotificationPreferences from "../../../components/NotificationPreferences";
+import { WeekendDigestToggle } from "../../../components/WeekendDigestToggle";
 import { useAuth } from "../../../context/AuthContext";
 
 export default function SettingsTab({ passwordForm, setPasswordForm, handleChangePassword }) {
@@ -52,6 +53,7 @@ export default function SettingsTab({ passwordForm, setPasswordForm, handleChang
       </div>
 
       <NotificationPreferences token={token} role="musician" />
+      <WeekendDigestToggle />
       <OnlineStatusSelector />
       <BackgroundSyncSettings />
       {/* Build 95.3 — Préférences publicitaires RGPD */}

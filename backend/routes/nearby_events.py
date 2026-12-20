@@ -95,3 +95,20 @@ async def put_nearby_alerts(body: AlertSettings, current_user: dict = Depends(ge
     await db.users.update_one({"id": current_user["id"]}, {"$set": {"weekend_digest_opt_out": not body.weekend_digest}})
     await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_alerts": cfg}})
     return {**cfg, "weekend_digest": body.weekend_digest}
+
+
+class WeekendDigestBody(BaseModel):
+    enabled: bool
+
+
+@router.get("/me/weekend-digest")
+async def get_weekend_digest(current_user: dict = Depends(get_current_user)):
+    """Build 320zz — interrupteur « Email du jeudi »."""
+    u = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "weekend_digest_opt_out": 1}) or {}
+    return {"enabled": not u.get("weekend_digest_opt_out")}
+
+
+@router.put("/me/weekend-digest")
+async def put_weekend_digest(body: WeekendDigestBody, current_user: dict = Depends(get_current_user)):
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"weekend_digest_opt_out": not body.enabled}})
+    return {"enabled": body.enabled}

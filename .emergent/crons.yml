@@ -48,8 +48,8 @@ crons:
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
   - name: weekend-digest
-    description: "Chaque jeudi à 10h : envoie aux mélomanes et musiciens (Musicien / DJ) l'email des sorties du week-end autour d'eux"
-    cron: "0 10 * * 4"
+    description: "Chaque jeudi à 12h30 : envoie aux mélomanes et musiciens (Musicien / DJ) l'email des sorties du week-end autour d'eux"
+    cron: "30 12 * * 4"
     timezone: "Europe/Paris"
     endpoint: "{{BASE_URL}}/api/cron/weekend-digest"
     method: POST

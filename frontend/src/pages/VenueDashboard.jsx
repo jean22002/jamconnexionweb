@@ -1597,32 +1597,50 @@ export default function VenueDashboard() {
   // ============= END PROFITABILITY & HISTORY FUNCTIONS =============
 
   // Gallery Management
-  const uploadGalleryPhoto = async (file) => {
-    if (!file) return;
-    
-    if (gallery.length >= 20) {
+  // Build 320zc — une ou plusieurs photos d'un coup (dans la limite de 20)
+  const uploadGalleryPhoto = async (files) => {
+    const list = Array.from(files?.length !== undefined ? files : [files]).filter(Boolean);
+    if (list.length === 0) return;
+    const room = 20 - gallery.length;
+    if (room <= 0) {
       toast.error("Limite de 20 photos atteinte");
       return;
     }
+    const toSend = list.slice(0, room);
+    if (list.length > room) toast.warning(`Limite de 20 photos : seules ${room} photo(s) seront ajoutées`);
 
     setUploadingPhoto(true);
-    const formData = new FormData();
-    formData.append('file', file);
+    let ok = 0;
+    for (const file of toSend) {
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        await axios.post(`${API}/venues/me/gallery`, formData, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
+        });
+        ok += 1;
+      } catch (error) {
+        toast.error(`${file.name} : ${error.response?.data?.detail || "erreur lors de l'envoi"}`);
+      }
+    }
+    setUploadingPhoto(false);
+    if (ok) toast.success(ok > 1 ? `${ok} photos ajoutées ! 📸` : "Photo ajoutée ! 📸");
+    fetchProfile();
+  };
 
+  const setGalleryPhotoAsCover = async (blob) => {
+    const formData = new FormData();
+    formData.append('file', new File([blob], 'cover.jpg', { type: 'image/jpeg' }));
+    formData.append('photo_type', 'cover');
     try {
-      const response = await axios.post(`${API}/venues/me/gallery`, formData, {
-        headers: { 
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data'
-        }
+      const up = await axios.post(`${API}/upload/venue-photo?photo_type=cover`, formData, {
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
       });
-      
-      toast.success("Photo ajoutée ! 📸");
+      await axios.patch(`${API}/venues/me`, { cover_image: up.data.url }, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success("Image de fond mise à jour ! 🖼️");
       fetchProfile();
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Erreur lors de l'upload");
-    } finally {
-      setUploadingPhoto(false);
+      toast.error(error.response?.data?.detail || "Impossible de changer l'image de fond");
     }
   };
 
@@ -3935,6 +3953,7 @@ export default function VenueDashboard() {
               uploadingPhoto={uploadingPhoto}
               uploadGalleryPhoto={uploadGalleryPhoto}
               deleteGalleryPhoto={deleteGalleryPhoto}
+              setGalleryPhotoAsCover={setGalleryPhotoAsCover}
             />
           </TabsContent>
 

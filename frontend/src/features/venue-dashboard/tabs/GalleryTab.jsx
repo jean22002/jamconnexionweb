@@ -1,15 +1,18 @@
 import { Button } from "../../../components/ui/button";
-import { Music, Loader2, Plus, Trash2, X, Check } from "lucide-react";
+import { Music, Loader2, Plus, Trash2, X, Check, ImageIcon } from "lucide-react";
 import { useState } from "react";
+import ImageCropper from "../../../components/ui/image-cropper";
 
 export default function GalleryTab({
   gallery,
   uploadingPhoto,
   uploadGalleryPhoto,
-  deleteGalleryPhoto
+  deleteGalleryPhoto,
+  setGalleryPhotoAsCover
 }) {
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [viewingPhoto, setViewingPhoto] = useState(null);
+  const [coverSrc, setCoverSrc] = useState(null);
 
   const togglePhotoSelection = (photo) => {
     if (selectedPhotos.includes(photo)) {
@@ -60,7 +63,9 @@ export default function GalleryTab({
               <input
                 type="file"
                 accept="image/*"
-                onChange={(e) => e.target.files[0] && uploadGalleryPhoto(e.target.files[0])}
+                multiple
+                data-testid="gallery-upload-input"
+                onChange={(e) => { if (e.target.files?.length) uploadGalleryPhoto(e.target.files); e.target.value = ""; }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 disabled={uploadingPhoto || gallery.length >= 20}
               />
@@ -76,7 +81,7 @@ export default function GalleryTab({
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    Ajouter
+                    Ajouter des photos
                   </>
                 )}
               </Button>
@@ -88,7 +93,7 @@ export default function GalleryTab({
           <div className="text-center py-12 text-muted-foreground border-2 border-dashed border-white/10 rounded-xl">
             <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
             <p>Aucune photo dans la galerie</p>
-            <p className="text-sm mt-2">Ajoutez des photos de vos soirées !</p>
+            <p className="text-sm mt-2">Ajoutez des photos de vos soirées ! Vous pouvez en sélectionner plusieurs à la fois.</p>
           </div>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
@@ -114,6 +119,18 @@ export default function GalleryTab({
                     }}
                   />
                   
+                  {setGalleryPhotoAsCover && (
+                    <button
+                      type="button"
+                      title="Utiliser comme image de fond"
+                      data-testid={`gallery-cover-btn-${index}`}
+                      onClick={(e) => { e.stopPropagation(); setCoverSrc(photo); }}
+                      className="absolute bottom-2 left-2 right-2 z-10 text-[11px] font-medium rounded-full bg-black/70 hover:bg-primary text-white py-1 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                    >
+                      🖼️ Image de fond
+                    </button>
+                  )}
+
                   {/* Checkbox de sélection */}
                   <div 
                     className="absolute top-2 right-2 z-10"
@@ -158,8 +175,32 @@ export default function GalleryTab({
               className="w-full h-full object-contain rounded-lg"
               onClick={(e) => e.stopPropagation()}
             />
+            {setGalleryPhotoAsCover && (
+              <div className="flex justify-center mt-4" onClick={(e) => e.stopPropagation()}>
+                <Button
+                  onClick={() => { setCoverSrc(viewingPhoto); setViewingPhoto(null); }}
+                  className="rounded-full gap-2 bg-primary hover:bg-primary/90"
+                  data-testid="gallery-set-cover-btn"
+                >
+                  <ImageIcon className="w-4 h-4" />
+                  Utiliser comme image de fond
+                </Button>
+              </div>
+            )}
           </div>
         </div>
+      )}
+      {coverSrc && (
+        <ImageCropper
+          open
+          imageSrc={coverSrc}
+          aspectRatio="1920/400"
+          outputWidth={1920}
+          outputHeight={400}
+          hint="Déplacez et zoomez pour cadrer votre image de fond (1920x400 px)"
+          onCropComplete={async (blob) => { setCoverSrc(null); if (blob) await setGalleryPhotoAsCover(blob); }}
+          onCancel={() => setCoverSrc(null)}
+        />
       )}
     </div>
     </>

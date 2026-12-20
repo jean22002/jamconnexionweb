@@ -1,7 +1,6 @@
 """Build 320zj — offre établissement : 200 premiers inscrits = 6 mois, ensuite 3 mois ; +1 mois si annuel."""
 import logging
 import math
-import os
 from datetime import datetime, timezone, timedelta
 
 from utils.stripe_config import VENUE_EARLY_LIMIT
@@ -36,13 +35,6 @@ def subscription_trial(signup_end: datetime, billing_cycle: str):
     return days, int(max(end + timedelta(hours=1), now + timedelta(hours=49)).timestamp())
 
 
-async def admin_emails(db) -> list:
-    emails = [u["email"] async for u in db.users.find({"role": "admin"}, {"_id": 0, "email": 1}) if u.get("email")]
-    if os.environ.get("ADMIN_EMAIL"):
-        emails.append(os.environ["ADMIN_EMAIL"])
-    return sorted(set(emails))
-
-
 async def alert_limit_reached(db) -> None:
     """Email unique à l'admin quand le 200e établissement s'inscrit."""
     count = await registered_venues(db)
@@ -56,7 +48,8 @@ async def alert_limit_reached(db) -> None:
     if flag:
         return
     from utils.email import send_email
-    admins = await admin_emails(db)
+    from utils.winback import SUMMARY_EMAIL
+    admins = [SUMMARY_EMAIL]  # Build 320zp — alerte envoyée à la boîte Gmail de Jam Connexion
     html = (
         f"<h2>🎉 {VENUE_EARLY_LIMIT} établissements inscrits sur Jam Connexion</h2>"
         f"<p>Le {count}e établissement vient de s'inscrire. L'offre de lancement est terminée.</p>"

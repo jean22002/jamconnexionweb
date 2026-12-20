@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
-import { Mic, Check, X, MapPin, Clock } from "lucide-react";
+import { Mic, Check, X, MapPin, Clock, FileText, Upload } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -30,6 +30,22 @@ export const JamHostInvitations = () => {
 
   useEffect(() => { load(); }, [load]);
 
+  const uploadInvoice = async (id, file) => {
+    if (!file) return;
+    setBusy(id);
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      await axios.post(`${API}/jams/${id}/host-invoice`, fd, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}`, "Content-Type": "multipart/form-data" } });
+      toast.success("Facture envoyée à l'établissement 🧾");
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de l'envoi de la facture");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const answer = async (id, accept) => {
     setBusy(id);
     try {
@@ -47,7 +63,7 @@ export const JamHostInvitations = () => {
 
   return (
     <div className="glassmorphism rounded-2xl p-6 mb-6 border border-amber-500/30" data-testid="jam-host-invitations">
-      <h2 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2"><Mic className="w-5 h-5 text-amber-400" /> Propositions d'animation de bœuf</h2>
+      <h2 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2"><Mic className="w-5 h-5 text-amber-400" /> Mes animations de bœuf</h2>
       <div className="space-y-3">
         {items.map((it) => (
           <div key={it.id} className="p-4 rounded-xl bg-black/20 border border-white/10" data-testid={`jam-invitation-${it.id}`}>
@@ -65,7 +81,22 @@ export const JamHostInvitations = () => {
               {it.instruments_available?.length > 0 && <span className="block mt-1">🎸 {it.instruments_available.join(", ")}</span>}
               {it.additional_info && <span className="block mt-1 text-muted-foreground">{it.additional_info}</span>}
             </div>
-            {it.status === "pending" && (
+            {it.status === "accepted" && it.payment_method !== "promotion" && (
+              <div className="flex items-center gap-3 mt-3 flex-wrap" data-testid={`jam-invitation-invoice-${it.id}`}>
+                {it.host_invoice_file && (
+                  <a href={it.host_invoice_file} target="_blank" rel="noreferrer" className="text-sm text-primary inline-flex items-center gap-1 underline" data-testid={`jam-invitation-invoice-link-${it.id}`}>
+                    <FileText className="w-4 h-4" /> Facture envoyée
+                  </a>
+                )}
+                <label className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-white/15 text-sm cursor-pointer hover:bg-white/5 ${busy === it.id ? "opacity-50 pointer-events-none" : ""}`}>
+                  <Upload className="w-4 h-4" /> {it.host_invoice_file ? "Remplacer la facture" : "Déposer ma facture"}
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" data-testid={`jam-invitation-invoice-input-${it.id}`}
+                    onChange={(e) => { uploadInvoice(it.id, e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+                {it.payment_status && String(it.payment_status).toLowerCase().startsWith("pay") && <span className="text-xs text-green-400">💶 Paiement validé par l'établissement</span>}
+              </div>
+            )}
+                        {it.status === "pending" && (
               <div className="flex gap-2 mt-3">
                 <Button size="sm" disabled={busy === it.id} onClick={() => answer(it.id, true)} className="rounded-full gap-1 bg-green-600 hover:bg-green-500" data-testid={`jam-invitation-accept-${it.id}`}>
                   <Check className="w-4 h-4" /> Accepter

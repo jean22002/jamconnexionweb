@@ -264,6 +264,45 @@ async def send_concert_reminder_emails() -> int:
     return sent
 
 
+async def send_jam_host_reminders() -> int:
+    """Build 320zf — proposition d'animation toujours sans réponse 2 jours avant le bœuf : relance email + notification."""
+    from zoneinfo import ZoneInfo
+    from utils.jam_host import conditions_text
+    from utils.email import send_email, SENDER_EMAIL
+    from routes.planning import create_notification, fr_date
+    db = planning.db
+    day = (datetime.now(ZoneInfo("Europe/Paris")) + timedelta(days=2)).strftime("%Y-%m-%d")
+    app_url = os.environ.get("APP_URL", "https://jamconnexion.com")
+    sent = 0
+    async for j in db.jams.find({"organizer_type": "host", "jam_host_status": "pending", "date": day,
+                                 "host_reminder_sent": {"$ne": True}}, {"_id": 0}):
+        res = await db.jams.update_one({"id": j["id"], "host_reminder_sent": {"$ne": True}}, {"$set": {"host_reminder_sent": True}})
+        if not res.modified_count:
+            continue
+        m = await db.musicians.find_one({"id": j.get("jam_host_musician_id")}, {"_id": 0, "user_id": 1})
+        user = await db.users.find_one({"id": (m or {}).get("user_id")}, {"_id": 0, "email": 1, "name": 1}) if m else None
+        if not user:
+            continue
+        when = fr_date(j.get("date")) + (f" à {j['start_time']}" if j.get("start_time") else "")
+        msg = f"{j.get('venue_name')} attend votre réponse pour animer son bœuf le {when}. Conditions : {conditions_text(j)}."
+        await create_notification(m["user_id"], "jam_host", "⏰ Réponse attendue pour un bœuf", msg, "/musician?tab=my-applications",
+                                  data={"jam_id": j["id"], "date": j.get("date")})
+        if user.get("email"):
+            html = f"""<div style="background:#0f172a;padding:32px 16px;font-family:Arial,sans-serif">
+  <div style="max-width:560px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;color:#e2e8f0">
+    <h1 style="margin:0 0 16px;font-size:22px;color:#f59e0b">⏰ Plus que 2 jours pour répondre</h1>
+    <p style="margin:0 0 8px">Bonjour {user.get('name') or ''},</p>
+    <p style="margin:0 0 24px;line-height:1.6">{msg}</p>
+    <a href="{app_url}/musician?tab=my-applications" style="display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#38bdf8,#9333ea);color:#fff;text-decoration:none;border-radius:50px;font-weight:600">Accepter ou refuser</a>
+  </div>
+</div>"""
+            if await send_email(user["email"], f"⏰ {j.get('venue_name')} attend votre réponse", html,
+                                from_email=f"Jam Connexion <{SENDER_EMAIL}>", idempotency_key=f"jam-host-reminder-{j['id']}"):
+                sent += 1
+    logger.info(f"⏰ Jam host reminders sent: {sent}")
+    return sent
+
+
 @router.post("/cron/band-reminders")
 async def cron_band_reminders(request: Request, authorization: str | None = Header(None)):
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
@@ -287,6 +326,10 @@ async def cron_band_reminders(request: Request, authorization: str | None = Head
             await send_concert_reminder_emails()
         except Exception as e:
             logger.error(f"Concert reminder emails failed: {e}")
+        try:
+            await send_jam_host_reminders()
+        except Exception as e:
+            logger.error(f"Jam host reminders failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
 

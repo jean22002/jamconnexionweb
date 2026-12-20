@@ -345,9 +345,12 @@ async def my_jam_invitations(current_user: dict = Depends(get_current_user)):
     if not musician:
         return []
     from utils.jam_host import conditions_text
+    from datetime import timedelta
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    since = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
     out = []
-    async for j in db.jams.find({"organizer_type": "host", "jam_host_musician_id": musician["id"], "date": {"$gte": today}}, {"_id": 0}).sort("date", 1):
+    async for j in db.jams.find({"organizer_type": "host", "jam_host_musician_id": musician["id"],
+                                 "$or": [{"date": {"$gte": today}}, {"date": {"$gte": since}, "jam_host_status": "accepted"}]}, {"_id": 0}).sort("date", 1):
         venue = await db.venues.find_one({"id": j["venue_id"]}, {"_id": 0, "name": 1, "city": 1, "address": 1}) or {}
         out.append({"id": j["id"], "date": j.get("date"), "start_time": j.get("start_time"), "end_time": j.get("end_time"),
                     "title": j.get("title"), "music_styles": j.get("music_styles") or [], "venue_id": j["venue_id"],
@@ -355,7 +358,9 @@ async def my_jam_invitations(current_user: dict = Depends(get_current_user)):
                     "status": j.get("jam_host_status") or "pending", "conditions": conditions_text(j),
                     "payment": j.get("payment"), "amount": j.get("amount"), "payment_method": j.get("payment_method"),
                     "payment_mode": j.get("payment_mode"), "has_pa_system": j.get("has_pa_system"),
-                    "instruments_available": j.get("instruments_available") or [], "additional_info": j.get("additional_info")})
+                    "instruments_available": j.get("instruments_available") or [], "additional_info": j.get("additional_info"),
+                    "is_past": j.get("date", "") < today, "host_invoice_file": j.get("host_invoice_file"),
+                    "payment_status": j.get("payment_status")})
     return out
 
 
@@ -1852,6 +1857,28 @@ async def upload_jam_invoice(
     invoice_url = await _store_invoice(current_user["id"], jam_id, file)
     await db.jams.update_one({"id": jam_id}, {"$set": {"invoice_file": invoice_url}})
 
+    return {"success": True, "invoice_url": invoice_url}
+
+
+@router.post("/jams/{jam_id}/host-invoice")
+async def upload_jam_host_invoice(jam_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    """Build 320zf — l'animateur dépose sa facture : visible dans la comptabilité de l'établissement et dans la sienne."""
+    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    jam = await db.jams.find_one({"id": jam_id}, {"_id": 0})
+    if not musician or not jam or jam.get("organizer_type") != "host" or jam.get("jam_host_musician_id") != musician["id"] \
+            or jam.get("jam_host_status") != "accepted":
+        raise HTTPException(status_code=404, detail="Animation introuvable ou pas encore acceptée")
+    invoice_url = await _store_invoice(current_user["id"], f"{jam_id}-animateur", file)
+    now = datetime.now(timezone.utc).isoformat()
+    await db.jams.update_one({"id": jam_id}, {"$set": {"invoice_file": invoice_url, "host_invoice_file": invoice_url, "host_invoice_at": now}})
+    await db.musician_accounting.update_one({"musician_id": current_user["id"], "event_id": jam_id}, {"$set": {"invoice_file": invoice_url}})
+    await db.musicians.update_one({"id": musician["id"], "concerts.id": jam_id}, {"$set": {"concerts.$.invoice_file": invoice_url}})
+    venue = await db.venues.find_one({"id": jam["venue_id"]}, {"_id": 0, "user_id": 1}) or {}
+    if venue.get("user_id"):
+        from routes.planning import create_notification, fr_date
+        await create_notification(venue["user_id"], "jam_host_invoice", "🧾 Facture de l'animateur reçue",
+                                  f"{jam.get('jam_host_name')} a déposé sa facture pour le bœuf du {fr_date(jam.get('date'))}. Retrouvez-la dans votre comptabilité.",
+                                  "/venue", data={"jam_id": jam_id})
     return {"success": True, "invoice_url": invoice_url}
 
 

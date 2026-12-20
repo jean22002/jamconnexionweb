@@ -8,7 +8,7 @@ crons:
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
   - name: band-concert-reminder
-    description: "Rappelle à 18h à tous les membres d'un groupe les concerts du lendemain et envoie l'email de rappel avec itinéraire aux musiciens"
+    description: "Rappelle à 18h à tous les membres d'un groupe les concerts du lendemain, envoie l'email de rappel avec itinéraire et relance les animateurs de bœuf sans réponse à J-2"
     cron: "0 18 * * *"
     timezone: "Europe/Paris"
     endpoint: "{{BASE_URL}}/api/cron/band-reminders"

@@ -957,3 +957,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 20/12/2026 Build 320zo : bilan passé en HEBDOMADAIRE (lundi 9h, semaine lundi→dimanche écoulée, cron weekly-summary → /api/cron/winback-weekly, utils/winback.send_weekly_summary) envoyé à jamconnexion11@gmail.com (SUMMARY_EMAIL) ; ajoute les nouveaux inscrits (établissements, musiciens & artistes, mélomanes). L'alerte des 200 reste envoyée aux comptes admin.
 - 20/12/2026 Build 320zp : alerte unique « 200 établissements » envoyée à jamconnexion11@gmail.com (au lieu des comptes admin).
 - 20/12/2026 Build 320zq : bilan hebdo — chaque catégorie d'inscrits comparée à la semaine précédente (▲ vert / ▼ rouge / = stable, écart et %).
+- 20/12/2026 Build 320zr : bilan hebdo — top 3 des villes des nouveaux inscrits (ville du profil établissement/musicien/mélomane, sans tenir compte des majuscules ; sans ville ignorés).

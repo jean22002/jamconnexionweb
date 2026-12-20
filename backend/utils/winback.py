@@ -138,6 +138,30 @@ def _fr(d: datetime) -> str:
     return d.strftime("%d/%m/%Y")
 
 
+PROFILES = {"venue": "venues", "musician": "musicians", "melomane": "melomanes"}
+
+
+async def _top_cities(db, lo: str, hi: str, limit: int = 3) -> list:
+    """Villes des profils créés par les nouveaux inscrits de la semaine (sans ville renseignée : ignorés)."""
+    from collections import Counter
+    counts, names = Counter(), {}
+    async for u in db.users.find({"role": {"$in": list(PROFILES)}, "created_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "id": 1, "role": 1}):
+        p = await db[PROFILES[u["role"]]].find_one({"user_id": u["id"]}, {"_id": 0, "city": 1}) or {}
+        city = (p.get("city") or "").strip()
+        if city:
+            key = city.lower()
+            names.setdefault(key, city)
+            counts[key] += 1
+    return [(names[k], n) for k, n in counts.most_common(limit)]
+
+
+def _cities_html(cities: list) -> str:
+    if not cities:
+        return "<p style='color:#888'>Aucune ville renseignée par les nouveaux inscrits cette semaine.</p>"
+    items = "".join(f"<li>{c} : <strong>{n}</strong> inscrit{'s' if n > 1 else ''}</li>" for c, n in cities)
+    return f"<ol>{items}</ol>"
+
+
 def _trend(now: int, before: int) -> str:
     """Comparaison avec la semaine précédente : ▲ vert, ▼ rouge, = gris."""
     diff = now - before
@@ -162,6 +186,7 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
     prev_lo = (start - timedelta(days=7)).isoformat()
     signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}}) for r in ("venue", "musician", "melomane")}
     before = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": prev_lo, "$lt": lo}}) for r in ("venue", "musician", "melomane")}
+    top_cities = await _top_cities(db, lo, hi)
     week = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
     async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):
         week[l["role"]]["sent"] += 1
@@ -185,6 +210,8 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
 <li>Musiciens & artistes : <strong>{signups['musician']}</strong> {_trend(signups['musician'], before['musician'])}</li>
 <li>Mélomanes : <strong>{signups['melomane']}</strong> {_trend(signups['melomane'], before['melomane'])}</li>
 </ul>
+<h3>Villes les plus actives</h3>
+{_cities_html(top_cities)}
 <h3>Relances</h3>
 <table style="border-collapse:collapse;border:1px solid #ddd">
 <tr style="background:#f4f4f4"><th {td}></th><th {td}>Relances parties</th><th {td}>Réabonnements</th><th {td}>Depuis le début</th></tr>

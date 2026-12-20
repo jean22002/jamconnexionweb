@@ -159,6 +159,8 @@ async def create_jam_event(data: JamEvent, request: Request, current_user: dict 
     
     await db.jams.insert_one(jam_doc)
     jam_doc.pop("_id", None)
+    from utils.nearby_alert import schedule as alert_nearby
+    alert_nearby(db, dict(jam_doc), "jams")  # Build 320zw
     await apply_jam_host(db, jam_doc, venue)
     
     # 🔔 Broadcast temps réel : Nouveau jam créé
@@ -446,6 +448,8 @@ async def create_host_series(kind: str, body: dict, current_user: dict = Depends
         await db[kind].insert_one(doc)
         doc.pop("_id", None)
         created.append(doc)
+    from utils.nearby_alert import schedule as alert_nearby
+    alert_nearby(db, dict(created[0]), kind, dates)  # Build 320zw — une seule alerte pour toute la série
     if base.get("organizer_type") == "host":
         if series_id:
             await _notify(db, base["jam_host_musician_id"], created[0], venue, kind=kind, dates=dates)
@@ -1147,6 +1151,8 @@ async def create_karaoke_event(data: KaraokeEvent, request: Request, current_use
     
     await db.karaoke.insert_one(karaoke_doc)
     karaoke_doc.pop("_id", None)
+    from utils.nearby_alert import schedule as alert_nearby
+    alert_nearby(db, dict(karaoke_doc), "karaoke")  # Build 320zw
     await apply_jam_host(db, karaoke_doc, venue, None, "karaoke")
     
     return KaraokeEventResponse(**karaoke_doc)
@@ -1247,6 +1253,8 @@ async def create_spectacle_event(data: SpectacleEvent, request: Request, current
     
     await db.spectacle.insert_one(spectacle_doc)
     spectacle_doc.pop("_id", None)
+    from utils.nearby_alert import schedule as alert_nearby
+    alert_nearby(db, dict(spectacle_doc), "spectacle")  # Build 320zw
     await apply_jam_host(db, spectacle_doc, venue, None, "spectacle")
     
     return SpectacleEventResponse(**spectacle_doc)

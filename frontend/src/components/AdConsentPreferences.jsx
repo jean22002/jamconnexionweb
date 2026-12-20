@@ -2,6 +2,7 @@ import { useAdConsent } from "../hooks/useAdConsent";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "./ui/button";
 import { Cookie, Check, X } from "lucide-react";
+import { ADS_ENABLED } from "../config/ads";
 
 /**
  * Préférences publicitaires (RGPD — Build 95.3).
@@ -21,7 +22,7 @@ export default function AdConsentPreferences() {
 
   // Build 95.11+ : masquer tant qu'aucune régie pub web n'est active.
   // Le backend continue de sync le consentement (utile pour AdMob mobile).
-  const adsEnabled = !!(
+  const adsEnabled = ADS_ENABLED && !!(
     process.env.REACT_APP_ADSENSE_SLOT_BANNER ||
     process.env.REACT_APP_ADSENSE_SLOT_INTERSTITIAL_APPLY ||
     process.env.REACT_APP_EZOIC_PUBLISHER_ID

@@ -7,6 +7,29 @@ from utils import haversine_distance
 
 logger = logging.getLogger(__name__)
 DEFAULT_RADIUS = 30
+RADII = (10, 30, 50)
+ALL_KINDS = ["concert", "jams", "karaoke", "spectacle"]
+
+
+def alert_settings(m: dict) -> dict:
+    """Réglages d'alerte du mélomane (par défaut : tout activé, notification seule, 30 km)."""
+    a = m.get("nearby_alerts") or {}
+    radius = a.get("radius") or m.get("nearby_radius") or DEFAULT_RADIUS
+    return {
+        "enabled": a.get("enabled", True),
+        "kinds": [k for k in a.get("kinds", ALL_KINDS) if k in ALL_KINDS],
+        "radius": radius if radius in RADII else DEFAULT_RADIUS,
+        "notification": a.get("notification", True),
+        "email": a.get("email", False),
+    }
+
+
+def _email_html(alert_title: str, msg: str, link: str) -> str:
+    return f"""
+<h2>{alert_title}</h2>
+<p>{msg}</p>
+<p><a href="{link}" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Voir l'établissement</a></p>
+<p style="font-size:11px;color:#888">Vous recevez cet email car vous avez activé les alertes par email. Modifiez-les dans Paramètres › Alertes près de chez moi.</p>"""
 
 
 KINDS = {  # libellé, titre de l'alerte
@@ -32,18 +55,29 @@ async def notify_nearby_melomanes(db, concert: dict, kind: str = "concert", date
     when = f"le {fr[0]}" if len(fr) == 1 else f"{len(fr)} dates : " + ", ".join(fr[:4]) + ("…" if len(fr) > 4 else "")
     title = concert.get("title") or concert.get("artist_name") or label
     sent = 0
+    import os
+    from utils.email import send_email
+    app_url = os.environ["APP_URL"].rstrip("/")
     async for m in db.melomanes.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
-                                     {"_id": 0, "user_id": 1, "latitude": 1, "longitude": 1, "nearby_radius": 1}):
+                                     {"_id": 0, "user_id": 1, "latitude": 1, "longitude": 1, "nearby_radius": 1, "nearby_alerts": 1}):
         if m["user_id"] in subscribers or not (m["latitude"] or m["longitude"]):
             continue  # les abonnés de l'établissement sont déjà prévenus
+        cfg = alert_settings(m)
+        if not cfg["enabled"] or kind not in cfg["kinds"] or not (cfg["notification"] or cfg["email"]):
+            continue
         d = haversine_distance(m["latitude"], m["longitude"], venue["latitude"], venue["longitude"])
-        if d > (m.get("nearby_radius") or DEFAULT_RADIUS):
+        if d > cfg["radius"]:
             continue
         where = f"{venue.get('name')}" + (f", {venue['city']}" if venue.get("city") else "")
         msg = f"{title} {when}" + (f" à {concert['start_time']}" if concert.get("start_time") else "") + f" — {where} ({round(d)} km)"
         try:
-            await create_notification(m["user_id"], "nearby_concert" if kind == "concert" else f"nearby_{kind}", alert_title, msg,
-                                      f"/venue/{venue['id']}", data={"venue_id": venue["id"], "event_id": concert.get("id"), "kind": kind})
+            if cfg["notification"]:
+                await create_notification(m["user_id"], "nearby_concert" if kind == "concert" else f"nearby_{kind}", alert_title, msg,
+                                          f"/venue/{venue['id']}", data={"venue_id": venue["id"], "event_id": concert.get("id"), "kind": kind})
+            if cfg["email"]:
+                u = await db.users.find_one({"id": m["user_id"]}, {"_id": 0, "email": 1})
+                if u and u.get("email"):
+                    await send_email(u["email"], alert_title.split(" ", 1)[1], _email_html(alert_title, msg, f"{app_url}/venue/{venue['id']}"))
             sent += 1
         except Exception as e:
             logger.warning(f"[nearby_alert] {m['user_id']}: {e}")

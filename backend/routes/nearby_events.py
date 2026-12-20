@@ -2,12 +2,21 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from utils import get_current_user, haversine_distance
 from utils.db import db
 
 router = APIRouter()
+
+
+class AlertSettings(BaseModel):
+    enabled: bool = True
+    kinds: list[str] = []
+    radius: int = 30
+    notification: bool = True
+    email: bool = False
 KINDS = {"concerts": "Concert", "jams": "Bœuf", "karaoke": "Karaoké", "spectacle": "Spectacle"}
 
 
@@ -55,3 +64,24 @@ async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = 
             })
     events.sort(key=lambda x: (not x["in_my_city"], x["date"], x.get("start_time") or "", x["distance_km"]))
     return {"center": {"city": center.get("city"), "radius_km": radius}, "events": events[:max(1, min(limit, 30))]}
+
+
+@router.get("/melomanes/me/nearby-alerts")
+async def get_nearby_alerts(current_user: dict = Depends(get_current_user)):
+    from utils.nearby_alert import alert_settings
+    if current_user["role"] != "melomane":
+        raise HTTPException(status_code=403, detail="Réservé aux mélomanes")
+    m = await db.melomanes.find_one({"user_id": current_user["id"]}, {"_id": 0}) or {}
+    return {**alert_settings(m), "has_city": m.get("latitude") is not None}
+
+
+@router.put("/melomanes/me/nearby-alerts")
+async def put_nearby_alerts(body: AlertSettings, current_user: dict = Depends(get_current_user)):
+    from utils.nearby_alert import ALL_KINDS, RADII
+    if current_user["role"] != "melomane":
+        raise HTTPException(status_code=403, detail="Réservé aux mélomanes")
+    if body.radius not in RADII:
+        raise HTTPException(status_code=400, detail="Rayon : 10, 30 ou 50 km")
+    cfg = {**body.model_dump(), "kinds": [k for k in body.kinds if k in ALL_KINDS]}
+    await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_alerts": cfg}})
+    return cfg

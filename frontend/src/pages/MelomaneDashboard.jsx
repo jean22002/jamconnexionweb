@@ -33,6 +33,7 @@ import { MelomaneImageUpload } from "../components/ui/image-upload";
 import { CityAutocomplete, reverseGeocode } from "../components/CityAutocomplete";
 import VenuesTab from "../components/venues/VenuesTab";
 import { NearbyEvents } from "../components/NearbyEvents";
+import { NearbyAlertSettings } from "../components/NearbyAlertSettings";
 import { 
   Music, MapPin, LogOut, User, Loader2, Bell, Menu,
   Calendar as CalendarIcon, Check, Trash2, Heart, MessageSquare,
@@ -1386,6 +1387,7 @@ export default function MelomaneDashboard() {
             <div className="glassmorphism rounded-2xl p-6">
               <h2 className="font-heading font-semibold text-xl mb-6">Paramètres</h2>
               <div className="space-y-6">
+                <NearbyAlertSettings />
                 <NotificationPreferences token={token} role="melomane" />
                 <OnlineStatusSelector />
                 <BackgroundSyncSettings />

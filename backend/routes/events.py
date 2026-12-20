@@ -4,6 +4,7 @@ Events router - Handles all event types (jams, concerts, karaoke, spectacles) an
 from fastapi import APIRouter, HTTPException, Depends, Header, UploadFile, File, Query, Body, Request
 from fastapi.responses import FileResponse, StreamingResponse, Response
 from typing import List, Optional
+from pydantic import BaseModel
 import uuid
 from datetime import datetime, timezone
 import jwt
@@ -337,6 +338,43 @@ async def get_venue_jams(venue_id: str):
     return [JamEventResponse(**_normalize_event(jam)) for jam in jams]
 
 
+@router.get("/musicians/me/jam-invitations")
+async def my_jam_invitations(current_user: dict = Depends(get_current_user)):
+    """Build 320ze — propositions d'animation de bœuf reçues (à venir) avec les conditions."""
+    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    if not musician:
+        return []
+    from utils.jam_host import conditions_text
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    out = []
+    async for j in db.jams.find({"organizer_type": "host", "jam_host_musician_id": musician["id"], "date": {"$gte": today}}, {"_id": 0}).sort("date", 1):
+        venue = await db.venues.find_one({"id": j["venue_id"]}, {"_id": 0, "name": 1, "city": 1, "address": 1}) or {}
+        out.append({"id": j["id"], "date": j.get("date"), "start_time": j.get("start_time"), "end_time": j.get("end_time"),
+                    "title": j.get("title"), "music_styles": j.get("music_styles") or [], "venue_id": j["venue_id"],
+                    "venue_name": venue.get("name") or j.get("venue_name"), "city": venue.get("city"), "address": venue.get("address"),
+                    "status": j.get("jam_host_status") or "pending", "conditions": conditions_text(j),
+                    "payment": j.get("payment"), "amount": j.get("amount"), "payment_method": j.get("payment_method"),
+                    "payment_mode": j.get("payment_mode"), "has_pa_system": j.get("has_pa_system"),
+                    "instruments_available": j.get("instruments_available") or [], "additional_info": j.get("additional_info")})
+    return out
+
+
+class JamHostResponse(BaseModel):
+    accept: bool
+
+
+@router.post("/jams/{jam_id}/host-response")
+async def jam_host_response(jam_id: str, body: JamHostResponse, current_user: dict = Depends(get_current_user)):
+    """Build 320ze — l'animateur choisi accepte ou refuse l'animation du bœuf."""
+    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    jam = await db.jams.find_one({"id": jam_id}, {"_id": 0})
+    if not musician or not jam or jam.get("organizer_type") != "host" or jam.get("jam_host_musician_id") != musician["id"]:
+        raise HTTPException(status_code=404, detail="Proposition d'animation introuvable")
+    from utils.jam_host import respond
+    updated = await respond(db, jam, musician, body.accept)
+    return {"status": updated["jam_host_status"]}
+
+
 @router.get("/jam-hosts/search")
 async def search_jam_hosts_route(query: str = "", current_user: dict = Depends(get_current_user)):
     """Build 320zd — projets Solo cochés « animateur de bœuf » (recherche par nom)."""
@@ -406,7 +444,7 @@ async def update_jam_event(jam_id: str, data: JamEvent, request: Request, curren
     update_data = data.model_dump()
     update_data["venue_name"] = venue["name"]
     from utils.jam_host import resolve_jam_host, apply_jam_host
-    update_data.update(await resolve_jam_host(db, update_data))
+    update_data.update(await resolve_jam_host(db, update_data, jam))
     
     await db.jams.update_one(
         {"id": jam_id},
@@ -414,8 +452,7 @@ async def update_jam_event(jam_id: str, data: JamEvent, request: Request, curren
     )
     
     updated = await db.jams.find_one({"id": jam_id}, {"_id": 0})
-    previous = jam.get("jam_host_musician_id") if jam.get("organizer_type") == "host" else None
-    await apply_jam_host(db, updated, venue, previous)
+    await apply_jam_host(db, updated, venue, jam)
     return JamEventResponse(**updated)
 
 
@@ -950,6 +987,9 @@ async def _patch_event(collection_name: str, event_type: str, event_id: str, pay
     updated = await collection.find_one({"id": event_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, event_id, updated)  # Build 320d
+    if collection_name == "jams":
+        from utils.jam_host import sync_host_payment
+        await sync_host_payment(db, event_id)
     participants_count = await db.event_participations.count_documents({
         "event_id": event_id,
         "event_type": event_type,
@@ -1596,6 +1636,7 @@ def generate_participations_ical(events: List[dict], user_name: str) -> str:
 # ============= ACCOUNTING - UPDATE PAYMENT STATUS =============
 
 from pydantic import BaseModel
+from pydantic import BaseModel
 
 class PaymentStatusUpdate(BaseModel):
     payment_status: str
@@ -1628,6 +1669,8 @@ async def update_jam_payment_status(
         {"id": jam_id},
         {"$set": {"payment_status": data.payment_status}}
     )
+    from utils.jam_host import sync_host_payment
+    await sync_host_payment(db, jam_id)
     
     return {"success": True, "payment_status": data.payment_status}
 

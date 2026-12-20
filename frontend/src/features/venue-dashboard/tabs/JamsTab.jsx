@@ -6,7 +6,7 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import TimeSelect from "../../../components/TimeSelect";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../../../utils/eventUtils";
-import { JamOrganizerField } from "./JamOrganizerField";
+import { JamOrganizerField, HOST_STATUS } from "./JamOrganizerField";
 
 export default function JamsTab({ 
   jams,
@@ -120,7 +120,8 @@ export default function JamsTab({
               <h3 className="font-semibold text-lg mb-2">{jam.title || 'Bœuf musical'}</h3>
               <p className="text-sm mb-2" data-testid={`venue-jam-organizer-${jam.id}`}>
                 {jam.organizer_type === "host" && jam.jam_host_name
-                  ? <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong></span>
+                  ? <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong>
+                      <span className={`block text-xs mt-0.5 ${HOST_STATUS[jam.jam_host_status || "pending"].cls}`}>{HOST_STATUS[jam.jam_host_status || "pending"].label}</span></span>
                   : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
               </p>
               <div className="space-y-1 text-sm text-muted-foreground mb-3">

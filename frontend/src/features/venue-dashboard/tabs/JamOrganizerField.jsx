@@ -3,6 +3,13 @@ import axios from "axios";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Mic, X } from "lucide-react";
+import { RemunerationFields } from "./RemunerationFields";
+
+export const HOST_STATUS = {
+  pending: { label: "⏳ En attente de réponse de l'animateur", cls: "text-amber-300" },
+  accepted: { label: "✅ Animation confirmée", cls: "text-green-400" },
+  declined: { label: "❌ Animation refusée — choisissez un autre animateur", cls: "text-red-400" },
+};
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -51,7 +58,12 @@ export const JamOrganizerField = ({ form, setForm }) => {
 
       {isHost && form.jam_host_musician_id && (
         <div className="flex items-center justify-between p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="jam-host-selected">
-          <span className="text-sm font-medium text-amber-300">🎤 Animé par {form.jam_host_name}</span>
+          <div>
+            <span className="text-sm font-medium text-amber-300">🎤 Animé par {form.jam_host_name}</span>
+            {form.jam_host_status && HOST_STATUS[form.jam_host_status] && (
+              <p className={`text-xs mt-1 ${HOST_STATUS[form.jam_host_status].cls}`} data-testid="jam-host-status">{HOST_STATUS[form.jam_host_status].label}</p>
+            )}
+          </div>
           <button type="button" onClick={() => setForm({ ...form, jam_host_musician_id: null, jam_host_name: null })} className="p-1 rounded hover:bg-red-500/20" aria-label="Retirer l'animateur" data-testid="jam-host-clear-btn">
             <X className="w-4 h-4 text-red-400" />
           </button>
@@ -67,7 +79,7 @@ export const JamOrganizerField = ({ form, setForm }) => {
                 <button
                   key={h.musician_id}
                   type="button"
-                  onClick={() => setForm({ ...form, organizer_type: "host", jam_host_musician_id: h.musician_id, jam_host_name: h.name })}
+                  onClick={() => setForm({ ...form, organizer_type: "host", jam_host_musician_id: h.musician_id, jam_host_name: h.name, jam_host_status: "pending" })}
                   data-testid={`jam-host-option-${h.musician_id}`}
                   className="w-full text-left px-3 py-2 hover:bg-white/5 transition-colors flex items-center gap-3"
                 >
@@ -83,6 +95,12 @@ export const JamOrganizerField = ({ form, setForm }) => {
             <p className="text-xs text-muted-foreground" data-testid="jam-host-empty">Aucun animateur de bœuf trouvé. Les musiciens peuvent s'inscrire en cochant « Animateur de bœuf » dans leur projet Solo.</p>
           )}
         </div>
+      )}
+      {isHost && (
+        <>
+          <RemunerationFields planningForm={form} setPlanningForm={setForm} />
+          <p className="text-xs text-muted-foreground">L'animateur verra ces conditions et devra accepter avant que l'animation soit confirmée.</p>
+        </>
       )}
     </div>
   );

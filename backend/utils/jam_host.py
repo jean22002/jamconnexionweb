@@ -15,19 +15,37 @@ def _copy(jam: dict, venue: dict) -> dict:
         "start_time": jam.get("start_time"), "time": jam.get("start_time"), "end_time": jam.get("end_time"),
         "venue_id": venue.get("id"), "venue_name": venue.get("name"), "city": venue.get("city"),
         "band_name": jam.get("jam_host_name"), "status": "confirmed",
+        "payment": jam.get("payment"), "amount": jam.get("amount"), "payment_method": jam.get("payment_method"),
+        "payment_mode": jam.get("payment_mode"), "is_guso": jam.get("payment_method") == "guso",
+        "payment_status": _paid(jam.get("payment_status")),
     }
 
 
-async def resolve_jam_host(db, data: dict) -> dict:
+def _paid(status) -> str:
+    return "paid" if str(status or "").lower() in ("payé", "paye", "paid") else "pending"
+
+
+def conditions_text(jam: dict) -> str:
+    method = {"facture": "Facture", "guso": "GUSO", "promotion": "Gratuit (promotion)"}.get(jam.get("payment_method") or "", "")
+    mode = {"especes": "espèces", "cheque": "chèque", "virement": "virement"}.get(jam.get("payment_mode") or "", "")
+    fee = jam.get("payment") or (f"{jam['amount']:g} €" if jam.get("amount") else "")
+    parts = [p for p in [f"Cachet : {fee}" if fee and jam.get("payment_method") != "promotion" else "", method, f"paiement par {mode}" if mode else ""] if p]
+    return " • ".join(parts) or "Conditions à voir avec l'établissement"
+
+
+async def resolve_jam_host(db, data: dict, previous: dict = None) -> dict:
     """Valide l'animateur choisi (projet Solo coché « animateur de bœuf ») et complète son nom."""
     if data.get("organizer_type") != "host":
-        return {"organizer_type": "venue", "jam_host_musician_id": None, "jam_host_name": None}
+        return {"organizer_type": "venue", "jam_host_musician_id": None, "jam_host_name": None, "jam_host_status": None}
     mid = data.get("jam_host_musician_id")
     musician = await db.musicians.find_one({"id": mid}, {"_id": 0, "id": 1, "pseudo": 1, "bands": 1}) if mid else None
     solo = next((b for b in (musician or {}).get("bands") or [] if isinstance(b, dict) and b.get("band_type") == "Solo" and b.get("jam_host")), None)
     if not solo:
         raise HTTPException(status_code=400, detail="Choisissez un animateur de bœuf inscrit dans la liste")
-    return {"organizer_type": "host", "jam_host_musician_id": mid, "jam_host_name": solo.get("name") or musician.get("pseudo")}
+    same = previous and previous.get("organizer_type") == "host" and previous.get("jam_host_musician_id") == mid
+    status = previous.get("jam_host_status") if same and previous.get("jam_host_status") else "pending"
+    return {"organizer_type": "host", "jam_host_musician_id": mid, "jam_host_name": solo.get("name") or musician.get("pseudo"),
+            "jam_host_status": status}
 
 
 async def _notify(db, musician_id: str, jam: dict, venue: dict, cancelled: bool = False):
@@ -39,8 +57,9 @@ async def _notify(db, musician_id: str, jam: dict, venue: dict, cancelled: bool 
     if cancelled:
         title, msg = "Bœuf annulé", f"Le bœuf que vous deviez animer chez {venue.get('name')} le {when} est annulé ou confié à un autre animateur."
     else:
-        title, msg = "🎤 Vous animez un bœuf !", f"{venue.get('name')} vous a choisi pour animer son bœuf le {when}. Il est ajouté à votre planning."
-    await create_notification(m["user_id"], "jam_host", title, msg, f"/venue/{venue.get('id')}",
+        title, msg = "🎤 Proposition d'animation de bœuf", (f"{venue.get('name')} vous propose d'animer son bœuf le {when}. "
+                                                         f"Conditions : {conditions_text(jam)}. Acceptez ou refusez depuis votre tableau de bord (onglet Candidatures).")
+    await create_notification(m["user_id"], "jam_host", title, msg, "/musician?tab=my-applications",
                               data={"jam_id": jam["id"], "venue_id": venue.get("id"), "date": jam.get("date")})
     asyncio.create_task(_email(db, m["user_id"], title, msg, jam["id"], cancelled))
 
@@ -74,30 +93,86 @@ async def _remove_copy(db, musician_id, jam_id):
     await db.musicians.update_one({"id": musician_id}, {"$pull": {"concerts": {"id": jam_id, "source": "jam_host"}}})
 
 
-async def apply_jam_host(db, jam: dict, venue: dict, previous_host_id: str = None) -> None:
-    """Après création / modification : planning de l'animateur + prévenir l'ancien et le nouveau."""
+async def apply_jam_host(db, jam: dict, venue: dict, previous: dict = None) -> None:
+    """Après création / modification : proposer l'animation au nouvel animateur, prévenir l'ancien."""
     try:
+        previous = previous or {}
+        prev_id = previous.get("jam_host_musician_id") if previous.get("organizer_type") == "host" else None
         new_id = jam.get("jam_host_musician_id") if jam.get("organizer_type") == "host" else None
-        if previous_host_id and previous_host_id != new_id:
-            await _remove_copy(db, previous_host_id, jam["id"])
-            await _notify(db, previous_host_id, jam, venue, cancelled=True)
+        if prev_id and prev_id != new_id:
+            await _remove_copy(db, prev_id, jam["id"])
+            if previous.get("jam_host_status") != "declined":
+                await _notify(db, prev_id, jam, venue, cancelled=True)
         if not new_id:
             return
-        if previous_host_id == new_id:
-            await db.musicians.update_one({"id": new_id, "concerts.id": jam["id"]},
-                                          {"$set": {"concerts.$": _copy(jam, venue)}})
+        if prev_id == new_id:
+            if jam.get("jam_host_status") == "accepted":
+                await db.musicians.update_one({"id": new_id, "concerts.id": jam["id"]}, {"$set": {"concerts.$": _copy(jam, venue)}})
+                await sync_host_payment(db, jam["id"])
             return
-        await _remove_copy(db, new_id, jam["id"])
-        await db.musicians.update_one({"id": new_id}, {"$push": {"concerts": _copy(jam, venue)}})
         await _notify(db, new_id, jam, venue)
     except Exception as e:
         logger.error(f"apply_jam_host failed for {jam.get('id')}: {e}")
 
 
+async def respond(db, jam: dict, musician: dict, accept: bool) -> dict:
+    """L'animateur accepte ou refuse : planning + comptabilité du musicien, notification à l'établissement."""
+    from routes.planning import create_notification, fr_date
+    status = "accepted" if accept else "declined"
+    await db.jams.update_one({"id": jam["id"]}, {"$set": {"jam_host_status": status}})
+    jam = {**jam, "jam_host_status": status}
+    venue = await db.venues.find_one({"id": jam["venue_id"]}, {"_id": 0}) or {}
+    if accept:
+        await _remove_copy(db, musician["id"], jam["id"])
+        await db.musicians.update_one({"id": musician["id"]}, {"$push": {"concerts": _copy(jam, venue)}})
+        await sync_host_payment(db, jam["id"])
+    when = fr_date(jam.get("date"))
+    if venue.get("user_id"):
+        await create_notification(
+            venue["user_id"], "jam_host_response",
+            "🎤 Animateur confirmé" if accept else "Animation refusée",
+            f"{jam.get('jam_host_name')} {'a accepté' if accept else 'a refusé'} d'animer votre bœuf du {when}."
+            + ("" if accept else " Vous pouvez choisir un autre animateur."),
+            "/venue", data={"jam_id": jam["id"], "status": status})
+    return jam
+
+
+async def sync_host_payment(db, jam_id: str) -> None:
+    """Conditions et paiement validés par l'établissement → planning et comptabilité de l'animateur."""
+    jam = await db.jams.find_one({"id": jam_id}, {"_id": 0})
+    if not jam or jam.get("organizer_type") != "host" or jam.get("jam_host_status") != "accepted":
+        return
+    m = await db.musicians.find_one({"id": jam.get("jam_host_musician_id")}, {"_id": 0, "id": 1, "user_id": 1})
+    if not m:
+        return
+    venue = await db.venues.find_one({"id": jam["venue_id"]}, {"_id": 0, "id": 1, "name": 1, "city": 1}) or {}
+    c = _copy(jam, venue)
+    await db.musicians.update_one({"id": m["id"], "concerts.id": jam_id}, {"$set": {"concerts.$": c}})
+    if jam.get("payment_method") == "promotion":
+        return
+    amount = jam.get("amount")
+    if not amount and jam.get("payment"):
+        import re
+        num = re.search(r"\d+(?:[.,]\d+)?", str(jam["payment"]))
+        amount = float(num.group().replace(",", ".")) if num else None
+    entry = {"event_id": jam_id, "musician_id": m["user_id"], "event_type": "jam", "amount": amount,
+             "payment_method": jam.get("payment_method") or "", "payment_status": c["payment_status"],
+             "is_guso": jam.get("payment_method") == "guso", "notes": f"Animation du bœuf — {venue.get('name', '')}"}
+    if entry["is_guso"] and amount:
+        from routes.musician_accounting import _calculate_guso
+        entry["charges_sociales"], entry["cachet_net"] = _calculate_guso(amount)
+    from datetime import datetime, timezone
+    await db.musician_accounting.update_one(
+        {"musician_id": m["user_id"], "event_id": jam_id},
+        {"$set": {**entry, "updated_at": datetime.now(timezone.utc)}, "$setOnInsert": {"created_at": datetime.now(timezone.utc)}},
+        upsert=True)
+
+
 async def remove_jam_host(db, jam: dict, venue: dict) -> None:
     if jam.get("organizer_type") == "host" and jam.get("jam_host_musician_id"):
         await _remove_copy(db, jam["jam_host_musician_id"], jam["id"])
-        await _notify(db, jam["jam_host_musician_id"], jam, venue, cancelled=True)
+        if jam.get("jam_host_status") != "declined":
+            await _notify(db, jam["jam_host_musician_id"], jam, venue, cancelled=True)
 
 
 async def search_jam_hosts(db, query: str, limit: int = 8) -> list:

@@ -127,6 +127,8 @@ export default function MusiciansTab({
   const [searchQuery, setSearchQuery] = useState('');
   // Build 152.2 — filtre "GUSO déclaré uniquement" pour les venues qui préparent une déclaration
   const [gusoOnly, setGusoOnly] = useState(false);
+  const [jamHostOnly, setJamHostOnly] = useState(false);
+  const isJamHost = (m) => (m.bands || []).some(b => b?.band_type === "Solo" && b?.jam_host);
 
   // Filtrer le musicien connecté - Optimisé avec useMemo
   const otherMusicians = useMemo(() => 
@@ -142,6 +144,9 @@ export default function MusiciansTab({
     if (gusoOnly) {
       list = list.filter(m => !!m.guso_number);
     }
+    if (jamHostOnly) {
+      list = list.filter(isJamHost);
+    }
 
     if (!searchQuery.trim()) return list;
 
@@ -153,7 +158,7 @@ export default function MusiciansTab({
       m.solo_profile?.solo_project_name, m.solo_profile?.solo_name,
       ...(m.bands || []).map(b => b?.name),
     ].some(f => norm(f).includes(query)));
-  }, [otherMusicians, searchQuery, gusoOnly]);
+  }, [otherMusicians, searchQuery, gusoOnly, jamHostOnly]);
 
   // Compteur toujours calculé sur otherMusicians (avant filtre GUSO) pour label du toggle
   const gusoCount = useMemo(
@@ -224,6 +229,24 @@ export default function MusiciansTab({
               {gusoCount}
             </span>
             {gusoOnly && <Check className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setJamHostOnly(v => !v)}
+            data-testid="filter-jam-host-toggle"
+            aria-pressed={jamHostOnly}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
+              jamHostOnly
+                ? "bg-amber-500/25 border-amber-500/60 text-amber-200"
+                : "bg-black/20 border-white/10 text-muted-foreground hover:border-amber-500/40 hover:text-amber-300"
+            }`}
+          >
+            <span className="text-base leading-none">🎤</span>
+            Animateurs de bœuf
+            <span className={`text-xs px-2 py-0.5 rounded-full ${jamHostOnly ? "bg-amber-500/40 text-amber-100" : "bg-white/10"}`}>
+              {otherMusicians.filter(isJamHost).length}
+            </span>
+            {jamHostOnly && <Check className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>

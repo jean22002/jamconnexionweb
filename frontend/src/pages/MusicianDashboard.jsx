@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { JamHostInvitations } from "../components/musician/JamHostInvitations";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { NotificationsList } from "../components/NotificationsList";
@@ -2768,6 +2769,7 @@ export default function MusicianDashboard() {
 
           {/* My Applications Tab */}
           <TabsContent value="my-applications">
+            <JamHostInvitations />
             <MyApplicationsTab
               myApplications={myApplications}
               loadingMyApplications={loadingMyApplications}

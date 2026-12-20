@@ -59,6 +59,8 @@ class JamEvent(BaseModel, PaymentValidationMixin):
     organizer_type: Optional[str] = "venue"
     jam_host_musician_id: Optional[str] = None
     jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None  # pending | accepted | declined
+    payment: Optional[str] = None  # cachet proposé à l'animateur (texte libre)
 
 class JamEventResponse(BaseModel):
     id: str
@@ -93,6 +95,8 @@ class JamEventResponse(BaseModel):
     organizer_type: Optional[str] = "venue"
     jam_host_musician_id: Optional[str] = None
     jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None  # pending | accepted | declined
+    payment: Optional[str] = None  # cachet proposé à l'animateur (texte libre)
 
 class ConcertBand(BaseModel):
     name: str

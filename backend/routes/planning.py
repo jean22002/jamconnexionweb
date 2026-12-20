@@ -122,6 +122,16 @@ def fr_date(value) -> str:
         return str(value or "date à venir")
 
 
+
+def _email_application(user_id, status, venue, slot, app_id):
+    """Email au candidat en arrière-plan (ne bloque jamais la réponse)."""
+    import asyncio
+    from utils.email import send_application_response_email
+    asyncio.create_task(send_application_response_email(
+        user_id, status, venue.get("name", "l'établissement"), fr_date(slot.get("date")),
+        slot.get("title"), slot.get("time") or slot.get("start_time"), app_id))
+
+
 async def create_notification(user_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None, data: Optional[dict] = None, push: bool = True):
     """Create a notification for a user"""
     notif_id = str(uuid.uuid4())
@@ -1564,6 +1574,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                 None,
                 data=application_notif_data(other["id"], slot),
             )
+            _email_application(other_musician["user_id"], "slot_filled", venue, slot, other["id"])
 
     # Build 304 — karaoké / spectacle : événement de l'onglet dédié ; DJ et musiciens : concert
     from utils.artist_categories import slot_kind
@@ -1641,6 +1652,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                 )
             except Exception as e:
                 logger.warning(f"Push failed (application_accepted): {e}")
+            _email_application(musician["user_id"], "accepted", venue, slot, app_id)
         
         # 🎵 ADD CONCERT TO MUSICIAN'S PLANNING
         # Create concert entry for the accepted application
@@ -1794,6 +1806,7 @@ async def reject_application(app_id: str, request: Request, current_user: dict =
                 None,
                 data=application_notif_data(app_id, slot),
             )
+        _email_application(musician["user_id"], "rejected", venue, slot, app_id)
     
     return {"message": "Application rejected"}
 

@@ -69,3 +69,12 @@ async def on_trial_started(db, user_id: str, role: str, subscription) -> bool:
             "Cette carte bancaire a déjà bénéficié d'un essai gratuit : votre abonnement démarre dès aujourd'hui.",
         )
     return ended
+
+
+def signup_trial_end(user: dict):
+    """Fin de l'essai offert à l'inscription d'un établissement (None si aucun)."""
+    te = user.get("trial_end")
+    if not te:
+        return None
+    dt = te if isinstance(te, datetime) else datetime.fromisoformat(str(te).replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)

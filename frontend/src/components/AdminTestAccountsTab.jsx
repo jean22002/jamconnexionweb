@@ -30,6 +30,16 @@ export const AdminTestAccountsTab = ({ token }) => {
     } catch { toast.error('Création impossible'); }
     setBusy(false);
   };
+  const [demo, setDemo] = useState(null);
+  const seedDemo = async () => {
+    setBusy(true);
+    try {
+      const r = await axios.post(`${API}/api/admin/test-accounts/pro-demo`, {}, { headers });
+      setDemo(r.data.events);
+      toast.success('Musicien test en PRO + 2 soirées créées');
+    } catch (e) { toast.error(e.response?.data?.detail || 'Action impossible'); }
+    setBusy(false);
+  };
   const copyAll = () => {
     navigator.clipboard.writeText(created.map((a) => `${a.label} : ${a.email} / ${a.password}`).join('\n'));
     toast.success('Identifiants copiés');
@@ -48,6 +58,13 @@ export const AdminTestAccountsTab = ({ token }) => {
         <Button onClick={run} disabled={busy} data-testid="test-accounts-create-btn">
           {busy && <Loader2 className="w-4 h-4 animate-spin mr-2" />}{exists ? 'Réinitialiser les mots de passe' : 'Créer les comptes de test'}
         </Button>
+        {exists && (
+          <div className="space-y-2" data-testid="test-pro-demo-block">
+            <p className="text-muted-foreground">Passe le musicien test en PRO de test (sans paiement) et lui crée 2 soirées acceptées (bœuf animé + DJ) chez l'établissement test, sans aucune notification.</p>
+            <Button variant="outline" onClick={seedDemo} disabled={busy} data-testid="test-pro-demo-btn">Musicien test PRO + 2 soirées</Button>
+            {demo && <p className="text-xs" data-testid="test-pro-demo-result">{demo.map((e) => `${e.event_kind} le ${e.date} (${e.cachet} €)`).join(' · ')}</p>}
+          </div>
+        )}
         {created && (
           <div className="border border-amber-400/40 bg-amber-400/10 rounded-xl p-4 space-y-2" data-testid="test-accounts-passwords">
             <p className="font-semibold text-amber-200">Mots de passe affichés une seule fois : copiez-les maintenant.</p>

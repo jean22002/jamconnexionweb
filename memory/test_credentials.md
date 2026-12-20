@@ -43,3 +43,7 @@ Preview (20/12/2026, dernier reset) :
 - test.mineur@jamconnexion-test.fr / Jc-y1SkET-oRc3H0jl8 (musicien 16 ans)
 - test.melomane@jamconnexion-test.fr / Jc-5Vc3JkdFziPhBVUp (mélomane Narbonne)
 Production : à créer par le fondateur depuis l'admin après publication (mots de passe différents, non connus de l'agent).
+
+
+## Build 323a — PRO de test
+- Admin > Comptes de test > « Musicien test PRO + 2 soirées » (POST /api/admin/test-accounts/pro-demo) : test.musicien passe PRO (test_pro, sans Stripe) + bœuf animé 80 € (J+14) et soirée DJ 150 € (J+21) chez test.etablissement, sans notification. Rejouable (remplace le jeu précédent).

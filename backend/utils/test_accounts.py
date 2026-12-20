@@ -94,3 +94,52 @@ async def status(db) -> list:
 
 async def is_test_user(db, user_id: str) -> bool:
     return bool(await db.users.find_one({"id": user_id, "is_test_account": True}, {"_id": 1}))
+
+
+DEMO = {"is_test_account": True, "test_pro_demo": True}
+
+
+async def seed_pro_demo(db) -> dict:
+    """Build 323a — test.musicien en PRO de test (sans Stripe) + 2 soirées acceptées (bœuf animé, DJ), sans notification."""
+    from utils.jam_host import respond
+    mu = await db.users.find_one({"email": ACCOUNTS[1]["email"], "is_test_account": True}, {"_id": 0, "id": 1})
+    vu = await db.users.find_one({"email": ACCOUNTS[0]["email"], "is_test_account": True}, {"_id": 0, "id": 1})
+    if not mu or not vu:
+        return {"ok": False, "detail": "Créez d'abord les comptes de test"}
+    m = await db.musicians.find_one({"user_id": mu["id"]}, {"_id": 0})
+    venue = await db.venues.find_one({"user_id": vu["id"]}, {"_id": 0})
+    now = datetime.now(timezone.utc)
+    await db.musicians.update_one({"id": m["id"]}, {"$set": {"subscription_tier": "pro", "subscription_status": "active", "is_pro": True,
+                                                            "test_pro": True, "subscription_started": now.isoformat()}})
+    # nettoyage d'un précédent jeu de démo (idempotent)
+    old = [e["id"] async for e in db.jams.find(DEMO, {"_id": 0, "id": 1})] + [e["id"] async for e in db.concerts.find(DEMO, {"_id": 0, "id": 1})]
+    await db.jams.delete_many(DEMO)
+    await db.concerts.delete_many(DEMO)
+    if old:
+        await db.musicians.update_one({"id": m["id"]}, {"$pull": {"concerts": {"id": {"$in": old}}}})
+        await db.musician_accounting.delete_many({"event_id": {"$in": old}})
+    solo = next((b.get("name") for b in m.get("bands") or [] if b.get("band_type") == "Solo"), m.get("pseudo"))
+    base = {"venue_id": venue["id"], "venue_name": venue["name"], "city": venue.get("city"), "created_at": now.isoformat(), **DEMO}
+    jam = {**base, "id": str(uuid.uuid4()), "title": "TEST Bœuf animé", "date": (now + timedelta(days=14)).date().isoformat(),
+           "start_time": "21:00", "end_time": "23:30", "music_styles": ["Rock"], "organizer_type": "host",
+           "jam_host_musician_id": m["id"], "jam_host_name": solo, "jam_host_status": "pending",
+           "payment": "80 €", "amount": 80.0, "payment_method": "facture", "payment_mode": "virement", "payment_status": "pending"}
+    await db.jams.insert_one(dict(jam))
+    await respond(db, jam, m, True, kind="jams", notify_venue=False)
+    dj = {**base, "id": str(uuid.uuid4()), "title": "TEST Soirée DJ", "date": (now + timedelta(days=21)).date().isoformat(),
+          "start_time": "22:00", "end_time": "02:00", "bands": [{"name": solo}], "status": "confirmed",
+          "amount": 150.0, "payment": "150 €", "payment_method": "facture", "payment_mode": "virement", "payment_status": "pending"}
+    await db.concerts.insert_one(dict(dj))
+    await db.musicians.update_one({"id": m["id"]}, {"$push": {"concerts": {
+        "id": dj["id"], "event_kind": "dj", "title": dj["title"], "date": dj["date"], "start_time": dj["start_time"], "time": dj["start_time"],
+        "end_time": dj["end_time"], "venue_id": venue["id"], "venue_name": venue["name"], "city": venue.get("city"),
+        "region": venue.get("region"), "department": venue.get("department"), "band_name": solo, "status": "confirmed",
+        "amount": 150.0, "payment": "150 €", "payment_method": "facture", "payment_mode": "virement", "is_guso": False,
+        "payment_status": "pending", "source": "venue"}}})
+    await db.musician_accounting.update_one(
+        {"musician_id": mu["id"], "event_id": dj["id"]},
+        {"$set": {"event_id": dj["id"], "musician_id": mu["id"], "event_type": "concert", "amount": 150.0, "payment_method": "facture",
+                  "payment_status": "pending", "is_guso": False, "notes": f"Soirée DJ — {venue['name']}", "updated_at": now},
+         "$setOnInsert": {"created_at": now}}, upsert=True)
+    return {"ok": True, "musician_pro": True, "events": [{"event_kind": "jams", "id": jam["id"], "date": jam["date"], "cachet": 80.0},
+                                                         {"event_kind": "dj", "id": dj["id"], "date": dj["date"], "cachet": 150.0}]}

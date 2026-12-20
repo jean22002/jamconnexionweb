@@ -71,7 +71,7 @@ def _wrap(subject: str, preheader: str, body: str, logo: str) -> str:
 
 _THURSDAY = ("<strong>Nouveau : une vitrine gratuite chaque semaine !</strong><br>"
              "Chaque jeudi à 12h30, les mélomanes et les musiciens de votre secteur reçoivent par email les sorties du week-end "
-             "autour de chez eux : vos concerts, bœufs, karaokés et spectacles y apparaissent automatiquement.<br>"
+             "autour de chez eux, proposées par les établissements inscrits sur Jamconnexion : vos concerts, bœufs, karaokés et spectacles y apparaissent automatiquement.<br>"
              "Et dès que vous ajoutez un événement, les mélomanes situés à proximité (10 à 50 km) peuvent être alertés tout de suite.")
 _VENUE_TOOLS = [
     "Confiez un bœuf, un karaoké ou un spectacle à un musicien inscrit : il reçoit votre proposition avec vos conditions (cachet, facture, GUSO, mode de paiement) et l’accepte en un clic.",

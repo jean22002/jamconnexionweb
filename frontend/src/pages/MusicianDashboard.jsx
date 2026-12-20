@@ -25,6 +25,7 @@ import ProSubscriptionManager from "../components/ProSubscriptionManager";
 import AnalyticsTab from "../components/accounting/AnalyticsTab";
 import GuideModal from "../components/GuideModal";
 import PromoBanner from "../components/PromoBanner";
+import { NearbyEvents } from "../components/NearbyEvents";
 import NotificationBadge from "../components/NotificationBadge";
 import { useUnreadNotifications } from "../hooks/useUnreadNotifications";
 // NEW: Import refactored utilities
@@ -2645,6 +2646,9 @@ export default function MusicianDashboard() {
             />
           </div>
         )}
+
+        {/* Build 320zt — événements près de chez moi (musiciens et DJ) */}
+        {profile && ["Musicien", "DJ"].includes(profile.artist_type || "Musicien") && <NearbyEvents />}
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

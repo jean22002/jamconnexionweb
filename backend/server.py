@@ -328,6 +328,8 @@ from routes import admin_stripe_health as admin_stripe_health_routes  # Build 31
 api_router.include_router(admin_stripe_health_routes.router)
 from routes import admin_band_duplicates as admin_band_duplicates_routes  # Build 320
 api_router.include_router(admin_band_duplicates_routes.router)
+from routes import nearby_events as nearby_events_routes  # Build 320zt
+api_router.include_router(nearby_events_routes.router)
 from routes import admin_double_trials as admin_double_trials_routes  # Build 320zj
 api_router.include_router(admin_double_trials_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage

@@ -32,6 +32,7 @@ import {
 import { MelomaneImageUpload } from "../components/ui/image-upload";
 import { CityAutocomplete, reverseGeocode } from "../components/CityAutocomplete";
 import VenuesTab from "../components/venues/VenuesTab";
+import { NearbyEvents } from "../components/NearbyEvents";
 import { 
   Music, MapPin, LogOut, User, Loader2, Bell, Menu,
   Calendar as CalendarIcon, Check, Trash2, Heart, MessageSquare,
@@ -878,6 +879,8 @@ export default function MelomaneDashboard() {
           </h1>
           <p className="text-muted-foreground">Découvrez les événements musicaux près de chez vous</p>
         </div>
+
+        <NearbyEvents />
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

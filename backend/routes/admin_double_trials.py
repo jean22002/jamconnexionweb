@@ -51,3 +51,35 @@ async def double_trials(_: dict = Depends(get_admin_user)):
         })
     rows.sort(key=lambda r: -r["extra_days"])
     return {"total_venues": total, "subscribed": subscribed, "affected": sum(1 for r in rows if r["extra_days"] > 0), "rows": rows}
+
+
+@router.get("/winback")
+async def winback_stats(_: dict = Depends(get_admin_user)):
+    """Build 320zm — relances envoyées et comptes réabonnés après une relance."""
+    per_user = {}
+    async for l in db.winback_log.find({}, {"_id": 0}).sort("sent_at", 1):
+        p = per_user.setdefault(l["user_id"], {"role": l["role"], "first": l["sent_at"], "last": l["sent_at"], "count": 0})
+        p["count"] += 1
+        p["last"] = l["sent_at"]
+    stats = {r: {"sent": 0, "accounts": 0, "second": 0, "resubscribed": 0} for r in ("venue", "musician")}
+    rows = []
+    for uid, p in per_user.items():
+        u = await db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "name": 1, "has_active_subscription": 1, "subscription_started": 1, "winback_opt_out": 1}) or {}
+        if p["role"] == "musician":
+            m = await db.musicians.find_one({"user_id": uid}, {"_id": 0, "subscription_tier": 1}) or {}
+            active = m.get("subscription_tier") == "pro"
+        else:
+            active = bool(u.get("has_active_subscription"))
+        started = _dt(u.get("subscription_started"))
+        back = active and started and started > _dt(p["first"])
+        st = stats[p["role"]]
+        st["sent"] += p["count"]
+        st["accounts"] += 1
+        st["second"] += p["count"] >= 2
+        st["resubscribed"] += bool(back)
+        rows.append({"name": u.get("name"), "email": _mask(u.get("email")), "role": p["role"], "count": p["count"],
+                     "last": p["last"], "resubscribed_at": started.isoformat() if back else None, "opt_out": bool(u.get("winback_opt_out"))})
+    for st in stats.values():
+        st["rate"] = round(100 * st["resubscribed"] / st["accounts"]) if st["accounts"] else 0
+    rows.sort(key=lambda r: r["last"], reverse=True)
+    return {"stats": stats, "rows": rows[:200]}

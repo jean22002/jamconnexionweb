@@ -19,6 +19,7 @@ import { AdminBackupsTab } from '../components/AdminBackupsTab';
 import { AdminStripeTab } from '../components/AdminStripeTab';
 import { AdminBandDuplicatesTab } from '../components/AdminBandDuplicatesTab';
 import { AdminDoubleTrialsTab } from '../components/AdminDoubleTrialsTab';
+import { AdminWinbackTab } from '../components/AdminWinbackTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -263,7 +264,7 @@ export default function AdminDashboard() {
         )}
 
         <Tabs defaultValue="reports" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:w-[760px]">
+          <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1">
             <TabsTrigger value="reports">Signalements</TabsTrigger>
             <TabsTrigger value="stats">Statistiques</TabsTrigger>
             <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
@@ -271,6 +272,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="stripe" data-testid="admin-tab-stripe">Stripe</TabsTrigger>
             <TabsTrigger value="band-duplicates" data-testid="admin-tab-band-duplicates">Doublons</TabsTrigger>
             <TabsTrigger value="double-trials" data-testid="admin-tab-double-trials">Doubles essais</TabsTrigger>
+            <TabsTrigger value="winback" data-testid="admin-tab-winback">Relances</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -490,6 +492,9 @@ export default function AdminDashboard() {
           </TabsContent>
           <TabsContent value="double-trials">
             <AdminDoubleTrialsTab token={token} />
+          </TabsContent>
+          <TabsContent value="winback">
+            <AdminWinbackTab token={token} />
           </TabsContent>
 
           <TabsContent value="apple">

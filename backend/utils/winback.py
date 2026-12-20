@@ -83,6 +83,11 @@ async def _mark(db, u: dict) -> bool:
     return bool(res.modified_count)
 
 
+async def _log(db, u: dict, role: str) -> None:
+    await db.winback_log.insert_one({"user_id": u["id"], "role": role, "n": (u.get("winback_sent_count") or 0) + 1,
+                                     "sent_at": datetime.now(timezone.utc).isoformat()})
+
+
 async def send_winbacks(db) -> dict:
     from utils.email import send_email
     from utils.trial_guard import has_used_trial
@@ -103,6 +108,7 @@ async def send_winbacks(db) -> dict:
             await send_email(u["email"], "Votre établissement vous attend sur Jam Connexion",
                              _venue_html(venue.get("name") or u.get("name"), second, bonus, u["id"]))
             sent["venues"] += 1
+            await _log(db, u, "venue")
         except Exception as e:
             logger.warning(f"[winback] venue {u['id']}: {e}")
 
@@ -118,6 +124,7 @@ async def send_winbacks(db) -> dict:
         try:
             await send_email(u["email"], "Ton profil PRO t'attend sur Jam Connexion", _musician_html(m.get("pseudo") or u.get("name"), second, u["id"]))
             sent["musicians"] += 1
+            await _log(db, u, "musician")
         except Exception as e:
             logger.warning(f"[winback] musician {u['id']}: {e}")
     logger.info(f"[winback] relances envoyées : {sent}")

@@ -329,8 +329,7 @@ export default function MusiciansTab({
               REGIONS_FRANCE.forEach(region => {
                 musiciansByRegion[region] = [];
               });
-              otherMusicians
-                .filter(m => !m.country || m.country === 'France')
+              franceMusicians
                 .forEach(m => {
                   if (m.region && musiciansByRegion[m.region]) {
                     musiciansByRegion[m.region].push(m);
@@ -419,8 +418,7 @@ export default function MusiciansTab({
                   musicians: []
                 };
               });
-              otherMusicians
-                .filter(m => !m.country || m.country === 'France')
+              franceMusicians
                 .forEach(m => {
                   // Build 320b : code (« 34 ») ou nom (« Hérault », profils enregistrés depuis le mobile)
                   const key = musiciansByDepartment[m.department]

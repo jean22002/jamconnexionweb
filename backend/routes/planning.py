@@ -108,6 +108,20 @@ def application_notif_data(app_id: str, slot: dict, plateau_id: Optional[str] = 
     return data
 
 
+
+_FR_DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+_FR_MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+def fr_date(value) -> str:
+    """'2027-04-13' → 'mardi 13 avril 2027' (notifications lisibles)."""
+    try:
+        d = datetime.strptime(str(value)[:10], "%Y-%m-%d")
+        return f"{_FR_DAYS[d.weekday()]} {d.day} {_FR_MONTHS[d.month - 1]} {d.year}"
+    except (ValueError, TypeError):
+        return str(value or "date à venir")
+
+
 async def create_notification(user_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None, data: Optional[dict] = None, push: bool = True):
     """Create a notification for a user"""
     notif_id = str(uuid.uuid4())
@@ -757,7 +771,7 @@ async def delete_planning_slot(slot_id: str, request: Request, current_user: dic
         if musician:
             await create_notification(
                 musician["user_id"], "slot_deleted", "Créneau supprimé",
-                f"Le créneau du {slot['date']} chez {venue['name']} a été supprimé par l'établissement.",
+                f"Le créneau du {fr_date(slot.get('date'))} chez {venue['name']} a été supprimé par l'établissement.",
                 None,
             )
     await db.applications.delete_many({"planning_slot_id": slot_id})
@@ -851,7 +865,7 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
             await notify_new_application(
                 venue["user_id"],
                 band_name,
-                f"Créneau du {slot.get('date', 'date inconnue')}",
+                f"Créneau du {fr_date(slot.get('date'))}",
                 app_id
             )
             # Legacy notification DB
@@ -859,7 +873,7 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
                 venue["user_id"], 
                 "application_received",
                 "Nouvelle candidature",
-                f"{band_name} a postulé pour le {slot.get('date', 'un créneau')}",
+                f"{band_name} a postulé pour le {fr_date(slot.get('date'))}",
                 "/venue",
                 data=application_notif_data(app_id, slot),
             )
@@ -1023,9 +1037,9 @@ async def create_application(data: ConcertApplication, request: Request, current
     venue = await db.venues.find_one({"id": slot["venue_id"]}, {"_id": 0})
     if venue:
         notif_msg = (
-            f"🎸 Plateau \"{plateau_title}\" ({len(plateau_members)} artistes) a postulé pour le {slot['date']}"
+            f"🎸 Plateau \"{plateau_title}\" ({len(plateau_members)} artistes) a postulé pour le {fr_date(slot.get('date'))}"
             if data.plateau_id else
-            f"{band_name} a postulé pour le {slot['date']}"
+            f"{band_name} a postulé pour le {fr_date(slot.get('date'))}"
         )
         await create_notification(
             venue["user_id"],
@@ -1525,6 +1539,31 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
     # Close slot only if we have enough accepted bands
     if accepted_count >= num_bands_needed:
         await db.planning_slots.update_one({"id": slot["id"]}, {"$set": {"is_open": False}})
+        # Build 320x — créneau complet : les autres candidatures en attente sont closes et les candidats prévenus
+        others = await db.applications.find(
+            {"planning_slot_id": slot["id"], "status": "pending", "id": {"$ne": app_id}}, {"_id": 0}
+        ).to_list(200)
+        for other in others:
+            await db.applications.update_one(
+                {"id": other["id"], "status": "pending"},
+                {"$set": {"status": "rejected", "auto_rejected": True, "rejected_reason": "slot_filled"}},
+            )
+            other_musician = await db.musicians.find_one({"id": other.get("musician_id")}, {"_id": 0, "user_id": 1})
+            if not other_musician:
+                continue
+            try:
+                from websocket import notify_application_status
+                await notify_application_status(other_musician["user_id"], "rejected", f"Créneau du {fr_date(slot.get('date'))}", venue.get("name", "un établissement"))
+            except Exception as e:
+                logger.warning(f"Could not send WebSocket notification: {e}")
+            await create_notification(
+                other_musician["user_id"],
+                "application_rejected",
+                "Créneau pourvu",
+                f"Le créneau du {fr_date(slot.get('date'))} chez {venue.get('name', 'l’établissement')} a été pourvu : votre candidature n'a pas été retenue",
+                None,
+                data=application_notif_data(other["id"], slot),
+            )
 
     # Build 304 — karaoké / spectacle : événement de l'onglet dédié ; DJ et musiciens : concert
     from utils.artist_categories import slot_kind
@@ -1565,7 +1604,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
             await notify_application_status(
                 musician["user_id"],
                 "accepted",
-                f"Créneau du {slot['date']}",
+                f"Créneau du {fr_date(slot.get('date'))}",
                 venue.get("name", "un établissement")
             )
         except Exception as e:
@@ -1580,7 +1619,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                 musician["user_id"],
                 "application_accepted",
                 "Candidature acceptée!",
-                f"Votre candidature pour le {slot['date']} chez {venue['name']} a été acceptée!",
+                f"Votre candidature pour le {fr_date(slot.get('date'))} chez {venue['name']} a été acceptée!",
                 f"/venue/{venue['id']}",
                 data=application_notif_data(app_id, slot),
                 push=False,
@@ -1591,7 +1630,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                     recipients=[musician["user_id"]],
                     data={
                         "title": "🎉 Candidature acceptée !",
-                        "message": f"{venue['name']} a accepté votre candidature du {slot['date']}",
+                        "message": f"{venue['name']} a accepté votre candidature du {fr_date(slot.get('date'))}",
                         "action_url": "/(tabs)/applications",
                         # Build 152.18 — deeplink explicite pour SuprSend (route liste mobile)
                         "deeplink": "jamconnexion:///(tabs)/applications",
@@ -1647,7 +1686,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                                 admin_musician["user_id"], 
                                 "band_concert_confirmed",
                                 f"🎉 Concert confirmé pour {band_name}",
-                                f"{venue['name']} a validé votre groupe pour le {slot['date']}. Vous pouvez maintenant communiquer avec l'établissement.",
+                                f"{venue['name']} a validé votre groupe pour le {fr_date(slot.get('date'))}. Vous pouvez maintenant communiquer avec l'établissement.",
                                 f"/venue/{venue['id']}"
                             )
                             
@@ -1736,7 +1775,7 @@ async def reject_application(app_id: str, request: Request, current_user: dict =
             await notify_application_status(
                 musician["user_id"],
                 "rejected",
-                f"Créneau du {slot['date']}",
+                f"Créneau du {fr_date(slot.get('date'))}",
                 venue.get("name", "un établissement")
             )
         except Exception as e:
@@ -1751,7 +1790,7 @@ async def reject_application(app_id: str, request: Request, current_user: dict =
                 musician["user_id"], 
                 "application_rejected",
                 "Candidature non retenue",
-                f"Votre candidature pour le {slot['date']} n'a pas été retenue",
+                f"Votre candidature pour le {fr_date(slot.get('date'))} n'a pas été retenue",
                 None,
                 data=application_notif_data(app_id, slot),
             )
@@ -1801,7 +1840,7 @@ async def cancel_my_application(app_id: str, request: Request, current_user: dic
                     venue["user_id"],
                     "application_cancelled",
                     "Candidature annulée",
-                    f"{app.get('musician_name', 'Un musicien')} a annulé sa candidature pour le créneau du {slot.get('date', 'TBD')}",
+                    f"{app.get('musician_name', 'Un musicien')} a annulé sa candidature pour le créneau du {fr_date(slot.get('date'))}",
                     None,
                     data=application_notif_data(app_id, slot, app.get("plateau_id")),
                 )
@@ -1838,7 +1877,7 @@ async def delete_application(app_id: str, request: Request, current_user: dict =
                 musician["user_id"],
                 "application_cancelled",
                 "Candidature annulée",
-                f"Votre candidature acceptée pour le {slot['date']} chez {venue['name']} a été annulée par l'établissement.",
+                f"Votre candidature acceptée pour le {fr_date(slot.get('date'))} chez {venue['name']} a été annulée par l'établissement.",
                 None,
                 data=application_notif_data(app_id, slot, app.get("plateau_id")),
             )

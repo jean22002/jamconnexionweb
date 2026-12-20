@@ -530,6 +530,8 @@ async def get_my_musician_profile(request: Request, current_user: dict = Depends
     from utils.age import age_info
     from utils.band_admin import annotate_bands
     await annotate_bands(db, musician, current_user["id"])
+    from utils.concert_sync import enrich_all
+    musician["concerts"] = enrich_all(musician.get("concerts"), musician)  # Build 323b — event_kind / role / cachet comme calendar-events
     return MusicianProfileResponse(**{**musician, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
@@ -3271,6 +3273,8 @@ async def get_analytics(
         "summary": {
             "total_revenue": round(total_revenue, 2),
             "total_concerts": total_concerts,
+            "paid_events": total_concerts,  # Build 323b — soirées payées, tous types
+            "total_events": len(year_concerts),  # Build 323b — toutes les soirées de l'année, tous types
             "avg_cachet": round(avg_cachet, 2),
             "min_cachet": round(min_cachet, 2),
             "max_cachet": round(max_cachet, 2),

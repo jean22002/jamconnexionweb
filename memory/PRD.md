@@ -977,3 +977,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## Build 323a (déc. 2026)
 - Admin Comptes de test : bouton « Musicien test PRO + 2 soirées » (POST /api/admin/test-accounts/pro-demo) — PRO de test sans Stripe, bœuf animé + DJ acceptés, aucune notification, rejouable.
+- Build 323b : GET /api/musicians/me enrichit concerts[] (event_kind/role/cachet) ; analytics summary + paid_events/total_events (total_concerts = soirées payées tous types, inchangé).

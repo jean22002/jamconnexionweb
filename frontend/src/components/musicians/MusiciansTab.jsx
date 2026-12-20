@@ -114,6 +114,14 @@ function MusicianCard({ musician, onSendFriendRequest, onCancelRequest, sentRequ
   );
 }
 
+const HOST_FILTERS = [
+  { key: "jam_host", label: "Animateurs de bœuf", icon: "🎸", testId: "filter-jam-host-toggle" },
+  { key: "karaoke_host", label: "Animateurs karaoké", icon: "🎤", testId: "filter-karaoke-host-toggle" },
+  { key: "spectacle_host", label: "Artistes de spectacle", icon: "🎭", testId: "filter-spectacle-host-toggle" },
+];
+const hasHostRole = (m, key) => (m.bands || []).some(b => b?.band_type === "Solo" && b?.[key]);
+
+
 export default function MusiciansTab({ 
   musicians, 
   currentUserId,
@@ -127,8 +135,7 @@ export default function MusiciansTab({
   const [searchQuery, setSearchQuery] = useState('');
   // Build 152.2 — filtre "GUSO déclaré uniquement" pour les venues qui préparent une déclaration
   const [gusoOnly, setGusoOnly] = useState(false);
-  const [jamHostOnly, setJamHostOnly] = useState(false);
-  const isJamHost = (m) => (m.bands || []).some(b => b?.band_type === "Solo" && b?.jam_host);
+  const [hostFilter, setHostFilter] = useState(null);
 
   // Filtrer le musicien connecté - Optimisé avec useMemo
   const otherMusicians = useMemo(() => 
@@ -144,8 +151,8 @@ export default function MusiciansTab({
     if (gusoOnly) {
       list = list.filter(m => !!m.guso_number);
     }
-    if (jamHostOnly) {
-      list = list.filter(isJamHost);
+    if (hostFilter) {
+      list = list.filter(m => hasHostRole(m, hostFilter));
     }
 
     if (!searchQuery.trim()) return list;
@@ -158,7 +165,7 @@ export default function MusiciansTab({
       m.solo_profile?.solo_project_name, m.solo_profile?.solo_name,
       ...(m.bands || []).map(b => b?.name),
     ].some(f => norm(f).includes(query)));
-  }, [otherMusicians, searchQuery, gusoOnly, jamHostOnly]);
+  }, [otherMusicians, searchQuery, gusoOnly, hostFilter]);
 
   // Compteur toujours calculé sur otherMusicians (avant filtre GUSO) pour label du toggle
   const gusoCount = useMemo(
@@ -211,7 +218,7 @@ export default function MusiciansTab({
         )}
 
         {/* Toggle "GUSO déclaré uniquement" — Build 152.2 */}
-        <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
+        <div className="mt-4 flex items-center gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => setGusoOnly(v => !v)}
@@ -230,24 +237,30 @@ export default function MusiciansTab({
             </span>
             {gusoOnly && <Check className="w-3.5 h-3.5" />}
           </button>
-          <button
-            type="button"
-            onClick={() => setJamHostOnly(v => !v)}
-            data-testid="filter-jam-host-toggle"
-            aria-pressed={jamHostOnly}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
-              jamHostOnly
-                ? "bg-amber-500/25 border-amber-500/60 text-amber-200"
-                : "bg-black/20 border-white/10 text-muted-foreground hover:border-amber-500/40 hover:text-amber-300"
-            }`}
-          >
-            <span className="text-base leading-none">🎤</span>
-            Animateurs de bœuf
-            <span className={`text-xs px-2 py-0.5 rounded-full ${jamHostOnly ? "bg-amber-500/40 text-amber-100" : "bg-white/10"}`}>
-              {otherMusicians.filter(isJamHost).length}
-            </span>
-            {jamHostOnly && <Check className="w-3.5 h-3.5" />}
-          </button>
+          {HOST_FILTERS.map(f => {
+            const active = hostFilter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setHostFilter(active ? null : f.key)}
+                data-testid={f.testId}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
+                  active
+                    ? "bg-amber-500/25 border-amber-500/60 text-amber-200"
+                    : "bg-black/20 border-white/10 text-muted-foreground hover:border-amber-500/40 hover:text-amber-300"
+                }`}
+              >
+                <span className="text-base leading-none">{f.icon}</span>
+                {f.label}
+                <span data-testid={`${f.testId}-count`} className={`text-xs px-2 py-0.5 rounded-full ${active ? "bg-amber-500/40 text-amber-100" : "bg-white/10"}`}>
+                  {otherMusicians.filter(m => hasHostRole(m, f.key)).length}
+                </span>
+                {active && <Check className="w-3.5 h-3.5" />}
+              </button>
+            );
+          })}
         </div>
       </div>
 

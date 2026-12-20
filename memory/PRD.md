@@ -111,7 +111,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Cloudflare redirect www → non-www configuré
 - `ENVIRONMENT='production'` active MongoDB Atlas
 
-## Changelog 2026-02-05 — Fix Flux Acceptation Candidature (Mobile sync)
+## Changelog
+- 20/12/2026 Build 320zh : filtres « Animateurs karaoké » et « Artistes de spectacle » dans l’onglet Musiciens (MusiciansTab.jsx, HOST_FILTERS) 2026-02-05 — Fix Flux Acceptation Candidature (Mobile sync)
 - **`POST /api/applications/{id}/accept`** insère désormais dans `db.concerts` (source unique de vérité)
   - Champs : `id={app_id}_concert`, `band_id` (résolu), `band_type`, `musician_id`, `source="application_accepted"`, `application_id`
   - Idempotent (pas de doublon si rappelé)

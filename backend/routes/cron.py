@@ -148,6 +148,51 @@ async def send_band_reminders() -> int:
     return sent
 
 
+_WMO = {0: ("☀️", "Ciel dégagé"), 1: ("🌤️", "Plutôt ensoleillé"), 2: ("⛅", "Partiellement nuageux"), 3: ("☁️", "Couvert"),
+        45: ("🌫️", "Brouillard"), 48: ("🌫️", "Brouillard givrant"), 51: ("🌦️", "Bruine légère"), 53: ("🌦️", "Bruine"),
+        55: ("🌧️", "Bruine forte"), 61: ("🌦️", "Pluie faible"), 63: ("🌧️", "Pluie"), 65: ("🌧️", "Forte pluie"),
+        66: ("🌧️", "Pluie verglaçante"), 67: ("🌧️", "Pluie verglaçante"), 71: ("🌨️", "Neige faible"), 73: ("🌨️", "Neige"),
+        75: ("❄️", "Forte neige"), 77: ("🌨️", "Grésil"), 80: ("🌦️", "Averses"), 81: ("🌧️", "Averses"), 82: ("⛈️", "Fortes averses"),
+        85: ("🌨️", "Averses de neige"), 86: ("❄️", "Averses de neige"), 95: ("⛈️", "Orage"), 96: ("⛈️", "Orage avec grêle"), 99: ("⛈️", "Orage avec grêle")}
+
+
+async def _weather_html(lat, lon, date: str, time: str | None) -> str:
+    """Build 320za — météo prévue à l'heure du concert (Open-Meteo, sans clé). Vide si indisponible."""
+    if not lat or not lon:
+        return ""
+    try:
+        import httpx
+        async with httpx.AsyncClient() as client:
+            r = await client.get("https://api.open-meteo.com/v1/forecast", timeout=6.0, params={
+                "latitude": lat, "longitude": lon, "timezone": "Europe/Paris", "start_date": date, "end_date": date,
+                "hourly": "temperature_2m,precipitation_probability,weather_code,wind_speed_10m",
+                "daily": "temperature_2m_min,temperature_2m_max"})
+        d = r.json()
+        hour = 21
+        if time and str(time)[:2].isdigit():
+            hour = min(int(str(time)[:2]), 23)
+        h = d["hourly"]
+        idx = next((i for i, t in enumerate(h["time"]) if t.endswith(f"T{hour:02d}:00")), None)
+        if idx is None:
+            return ""
+        icon, label = _WMO.get(int(h["weather_code"][idx]), ("🌡️", "Météo"))
+        temp = round(h["temperature_2m"][idx])
+        rain = h["precipitation_probability"][idx]
+        wind = round(h["wind_speed_10m"][idx])
+        tmin, tmax = round(d["daily"]["temperature_2m_min"][0]), round(d["daily"]["temperature_2m_max"][0])
+        tip = ""
+        if rain is not None and rain >= 50:
+            tip = " • ☂️ Pensez à protéger votre matériel"
+        elif temp <= 8:
+            tip = " • 🧥 Prévoyez une tenue chaude"
+        return (f'<p style="margin:0 0 14px;padding:10px 14px;background:#1e293b;border-radius:10px;color:#e2e8f0">'
+                f'{icon} <strong>Météo à {hour}h :</strong> {label}, {temp}°C • 💧 pluie {rain if rain is not None else "?"}% • '
+                f'💨 vent {wind} km/h<br><span style="font-size:12px;color:#94a3b8">Journée : {tmin}°C à {tmax}°C{tip}</span></p>')
+    except Exception as e:
+        logger.warning(f"Weather lookup failed: {e}")
+        return ""
+
+
 async def send_concert_reminder_emails() -> int:
     """Build 320z — email la veille (18h) à chaque musicien qui joue demain : lieu, adresse, itinéraire Google Maps / Waze."""
     from zoneinfo import ZoneInfo
@@ -191,6 +236,7 @@ async def send_concert_reminder_emails() -> int:
                 gmaps = f"https://www.google.com/maps/dir/?api=1&destination={q}"
                 waze = f"https://waze.com/ul?q={q}&navigate=yes"
             time = c.get("time") or c.get("start_time")
+            weather = await _weather_html(lat, lon, tomorrow, time)
             title = c.get("title") or "Concert"
             band = c.get("band_name")
             blocks.append(f"""<div style="background:#0f172a;border-radius:12px;padding:20px;margin:0 0 16px">
@@ -198,6 +244,7 @@ async def send_concert_reminder_emails() -> int:
       <p style="margin:0 0 6px">🕘 {fr_date(tomorrow)}{f' à {time}' if time else ''}</p>
       <p style="margin:0 0 6px">📍 <strong>{name}</strong></p>
       {f'<p style="margin:0 0 14px;color:#cbd5e1">{address}</p>' if address else ''}
+      {weather}
       <a href="{gmaps}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;background:#fff;color:#1a73e8;text-decoration:none;border-radius:50px;font-weight:600">Itinéraire Google Maps</a>
       <a href="{waze}" style="display:inline-block;margin:0 0 8px;padding:10px 18px;background:#33ccff;color:#0f172a;text-decoration:none;border-radius:50px;font-weight:600">Itinéraire Waze</a>
     </div>""")

@@ -129,3 +129,50 @@ async def send_winbacks(db) -> dict:
             logger.warning(f"[winback] musician {u['id']}: {e}")
     logger.info(f"[winback] relances envoyées : {sent}")
     return sent
+
+
+MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+async def send_monthly_summary(db, today: datetime | None = None) -> bool:
+    """Build 320zn — le 1er du mois : bilan du mois écoulé (relances et réabonnements) envoyé aux admins."""
+    from routes.admin_double_trials import winback_stats
+    from utils.email import send_email
+    from utils.venue_offer import admin_emails
+    today = today or datetime.now(timezone.utc)
+    end = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    start = (end - timedelta(days=1)).replace(day=1)
+    key = f"winback_monthly:{start:%Y-%m}"
+    if await db.app_settings.find_one_and_update({"key": key}, {"$setOnInsert": {"key": key, "at": today.isoformat()}}, upsert=True):
+        return False
+    lo, hi = start.isoformat(), end.isoformat()
+    month = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
+    async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):
+        month[l["role"]]["sent"] += 1
+    data = await winback_stats(None)
+    for r in data["rows"]:
+        if r["resubscribed_at"] and lo <= r["resubscribed_at"] < hi:
+            month[r["role"]]["back"] += 1
+    total = data["stats"]
+    label = f"{MONTHS[start.month - 1]} {start.year}"
+
+    def line(role, name):
+        return (f"<tr><td style='padding:6px 12px'>{name}</td><td style='padding:6px 12px'>{month[role]['sent']}</td>"
+                f"<td style='padding:6px 12px'>{month[role]['back']}</td>"
+                f"<td style='padding:6px 12px'>{total[role]['sent']} relances · {total[role]['resubscribed']} réabonnés ({total[role]['rate']} %)</td></tr>")
+
+    html = f"""
+<h2>Relances Jam Connexion — {label}</h2>
+<table style="border-collapse:collapse;border:1px solid #ddd">
+<tr style="background:#f4f4f4"><th style='padding:6px 12px;text-align:left'></th><th style='padding:6px 12px'>Relances parties</th>
+<th style='padding:6px 12px'>Réabonnements</th><th style='padding:6px 12px;text-align:left'>Depuis le début</th></tr>
+{line("venue", "Établissements")}
+{line("musician", "Musiciens PRO")}
+</table>
+<p>Le détail compte par compte est dans votre admin, onglet « Relances ».</p>"""
+    for email in await admin_emails(db):
+        try:
+            await send_email(email, f"Bilan des relances — {label}", html)
+        except Exception as e:
+            logger.warning(f"[winback] bilan mensuel non envoyé : {e}")
+    return True

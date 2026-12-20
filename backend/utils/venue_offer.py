@@ -36,6 +36,13 @@ def subscription_trial(signup_end: datetime, billing_cycle: str):
     return days, int(max(end + timedelta(hours=1), now + timedelta(hours=49)).timestamp())
 
 
+async def admin_emails(db) -> list:
+    emails = [u["email"] async for u in db.users.find({"role": "admin"}, {"_id": 0, "email": 1}) if u.get("email")]
+    if os.environ.get("ADMIN_EMAIL"):
+        emails.append(os.environ["ADMIN_EMAIL"])
+    return sorted(set(emails))
+
+
 async def alert_limit_reached(db) -> None:
     """Email unique à l'admin quand le 200e établissement s'inscrit."""
     count = await registered_venues(db)
@@ -49,18 +56,16 @@ async def alert_limit_reached(db) -> None:
     if flag:
         return
     from utils.email import send_email
-    admins = [u["email"] async for u in db.users.find({"role": "admin"}, {"_id": 0, "email": 1}) if u.get("email")]
-    if os.environ.get("ADMIN_EMAIL"):
-        admins.append(os.environ["ADMIN_EMAIL"])
+    admins = await admin_emails(db)
     html = (
         f"<h2>🎉 {VENUE_EARLY_LIMIT} établissements inscrits sur Jam Connexion</h2>"
         f"<p>Le {count}e établissement vient de s'inscrire. L'offre de lancement est terminée.</p>"
         "<p>À partir de maintenant, les nouveaux établissements reçoivent <strong>3 mois gratuits</strong>, "
         "puis l'abonnement mensuel. S'ils choisissent l'abonnement annuel, ils ont <strong>1 mois gratuit de plus</strong>.</p>"
     )
-    for email in set(admins):
+    for email in admins:
         try:
             await send_email(to_email=email, subject=f"Jam Connexion : {VENUE_EARLY_LIMIT} établissements atteints", html_content=html)
         except Exception as e:
             logger.error(f"[venue_offer] alerte admin non envoyée : {e}")
-    logger.info(f"[venue_offer] limite {VENUE_EARLY_LIMIT} atteinte ({count}), admins alertés : {len(set(admins))}")
+    logger.info(f"[venue_offer] limite {VENUE_EARLY_LIMIT} atteinte ({count}), admins alertés : {len(admins)}")

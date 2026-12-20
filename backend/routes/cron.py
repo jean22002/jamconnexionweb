@@ -414,3 +414,19 @@ async def winback_optout(u: str, t: str):
         raise HTTPException(status_code=400, detail="Lien invalide")
     await planning.db.users.update_one({"id": u}, {"$set": {"winback_opt_out": True}})
     return HTMLResponse("<p style='font-family:sans-serif;padding:40px'>C'est noté : vous ne recevrez plus ces rappels de Jam Connexion.</p>")
+
+
+@router.post("/cron/winback-monthly")
+async def cron_winback_monthly(request: Request, authorization: str | None = Header(None)):
+    """Build 320zn — bilan mensuel des relances envoyé aux admins (le 1er du mois)."""
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+
+    async def _safe():
+        from utils.winback import send_monthly_summary
+        try:
+            await send_monthly_summary(planning.db)
+        except Exception as e:
+            logger.error(f"Winback monthly failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}

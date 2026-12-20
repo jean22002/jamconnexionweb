@@ -131,48 +131,57 @@ async def send_winbacks(db) -> dict:
     return sent
 
 
-MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+SUMMARY_EMAIL = "jamconnexion11@gmail.com"
 
 
-async def send_monthly_summary(db, today: datetime | None = None) -> bool:
-    """Build 320zn — le 1er du mois : bilan du mois écoulé (relances et réabonnements) envoyé aux admins."""
+def _fr(d: datetime) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+async def send_weekly_summary(db, today: datetime | None = None) -> bool:
+    """Build 320zo — chaque lundi : bilan des 7 derniers jours (inscriptions, relances, réabonnements)."""
     from routes.admin_double_trials import winback_stats
     from utils.email import send_email
-    from utils.venue_offer import admin_emails
     today = today or datetime.now(timezone.utc)
-    end = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    start = (end - timedelta(days=1)).replace(day=1)
-    key = f"winback_monthly:{start:%Y-%m}"
+    end = today.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=today.weekday())
+    start = end - timedelta(days=7)
+    key = f"winback_weekly:{start:%Y-%m-%d}"
     if await db.app_settings.find_one_and_update({"key": key}, {"$setOnInsert": {"key": key, "at": today.isoformat()}}, upsert=True):
         return False
     lo, hi = start.isoformat(), end.isoformat()
-    month = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
+    signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}}) for r in ("venue", "musician", "melomane")}
+    week = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
     async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):
-        month[l["role"]]["sent"] += 1
+        week[l["role"]]["sent"] += 1
     data = await winback_stats(None)
     for r in data["rows"]:
         if r["resubscribed_at"] and lo <= r["resubscribed_at"] < hi:
-            month[r["role"]]["back"] += 1
+            week[r["role"]]["back"] += 1
     total = data["stats"]
-    label = f"{MONTHS[start.month - 1]} {start.year}"
+    label = f"du {_fr(start)} au {_fr(end - timedelta(days=1))}"
+    td = "style='padding:6px 12px'"
 
     def line(role, name):
-        return (f"<tr><td style='padding:6px 12px'>{name}</td><td style='padding:6px 12px'>{month[role]['sent']}</td>"
-                f"<td style='padding:6px 12px'>{month[role]['back']}</td>"
-                f"<td style='padding:6px 12px'>{total[role]['sent']} relances · {total[role]['resubscribed']} réabonnés ({total[role]['rate']} %)</td></tr>")
+        return (f"<tr><td {td}>{name}</td><td {td}>{week[role]['sent']}</td><td {td}>{week[role]['back']}</td>"
+                f"<td {td}>{total[role]['sent']} relances · {total[role]['resubscribed']} réabonnés ({total[role]['rate']} %)</td></tr>")
 
     html = f"""
-<h2>Relances Jam Connexion — {label}</h2>
+<h2>Bilan Jam Connexion — semaine {label}</h2>
+<h3>Nouveaux inscrits</h3>
+<ul>
+<li>Établissements : <strong>{signups['venue']}</strong></li>
+<li>Musiciens & artistes : <strong>{signups['musician']}</strong></li>
+<li>Mélomanes : <strong>{signups['melomane']}</strong></li>
+</ul>
+<h3>Relances</h3>
 <table style="border-collapse:collapse;border:1px solid #ddd">
-<tr style="background:#f4f4f4"><th style='padding:6px 12px;text-align:left'></th><th style='padding:6px 12px'>Relances parties</th>
-<th style='padding:6px 12px'>Réabonnements</th><th style='padding:6px 12px;text-align:left'>Depuis le début</th></tr>
+<tr style="background:#f4f4f4"><th {td}></th><th {td}>Relances parties</th><th {td}>Réabonnements</th><th {td}>Depuis le début</th></tr>
 {line("venue", "Établissements")}
 {line("musician", "Musiciens PRO")}
 </table>
 <p>Le détail compte par compte est dans votre admin, onglet « Relances ».</p>"""
-    for email in await admin_emails(db):
-        try:
-            await send_email(email, f"Bilan des relances — {label}", html)
-        except Exception as e:
-            logger.warning(f"[winback] bilan mensuel non envoyé : {e}")
+    try:
+        await send_email(SUMMARY_EMAIL, f"Bilan de la semaine {label}", html)
+    except Exception as e:
+        logger.warning(f"[winback] bilan hebdo non envoyé : {e}")
     return True

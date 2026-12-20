@@ -416,17 +416,17 @@ async def winback_optout(u: str, t: str):
     return HTMLResponse("<p style='font-family:sans-serif;padding:40px'>C'est noté : vous ne recevrez plus ces rappels de Jam Connexion.</p>")
 
 
-@router.post("/cron/winback-monthly")
-async def cron_winback_monthly(request: Request, authorization: str | None = Header(None)):
-    """Build 320zn — bilan mensuel des relances envoyé aux admins (le 1er du mois)."""
+@router.post("/cron/winback-weekly")
+async def cron_winback_weekly(request: Request, authorization: str | None = Header(None)):
+    """Build 320zo — bilan hebdomadaire (inscriptions, relances, réabonnements) chaque lundi."""
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     _check_auth(authorization)
 
     async def _safe():
-        from utils.winback import send_monthly_summary
+        from utils.winback import send_weekly_summary
         try:
-            await send_monthly_summary(planning.db)
+            await send_weekly_summary(planning.db)
         except Exception as e:
-            logger.error(f"Winback monthly failed: {e}")
+            logger.error(f"Weekly summary failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}

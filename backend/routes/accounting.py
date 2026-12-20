@@ -175,7 +175,15 @@ async def get_accounting_events(
         all_events.append(spectacle)
     
     # Enrichir avec les participants
+    from utils.concert_sync import _num
     for event in all_events:
+        # Build 323 — animateur / artiste confié + cachet au champ habituel
+        if not event.get("cachet") and event.get("payment_method") != "promotion":
+            event["cachet"] = _num(event.get("amount")) or _num(event.get("payment"))
+        if event.get("organizer_type") == "host" and event.get("jam_host_musician_id"):
+            event["host"] = {"musician_id": event["jam_host_musician_id"], "name": event.get("jam_host_name"),
+                             "status": event.get("jam_host_status"), "invoice_url": event.get("host_invoice_file"),
+                             "role": "artist" if event.get("event_type") == "spectacle" else "host"}
         participants = await db.event_participations.find({
             "event_id": event["id"],
             "active": True

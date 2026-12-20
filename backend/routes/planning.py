@@ -2072,6 +2072,8 @@ async def get_musician_calendar_events(request: Request, current_user: dict = De
     _vids = list({x.get("venue_id") for x in _slots.values() if x.get("venue_id")})
     _venues = {v["id"]: v for v in await db.venues.find({"id": {"$in": _vids}}, {"_id": 0, "id": 1, "name": 1, "city": 1, "department": 1, "latitude": 1, "longitude": 1}).to_list(len(_vids) or 1)} if _vids else {}
 
+    from utils.concert_sync import enrich, _dj_bands
+    dj_set = _dj_bands(musician)
     for app in accepted_apps:
         slot = _slots.get(app.get("planning_slot_id"))
         if not slot:
@@ -2098,7 +2100,12 @@ async def get_musician_calendar_events(request: Request, current_user: dict = De
             "title": f"Concert - {venue.get('name')}",
             "description": slot.get("description"),
             "slot_id": slot.get("id"),
-            "application_id": app.get("id")
+            "application_id": app.get("id"),
+            # Build 323
+            "event_kind": enrich({"band_name": app.get("band_name")}, musician, dj_set)["event_kind"],
+            "role": "artist",
+            "cachet": enrich({"payment": slot.get("payment"), "amount": slot.get("amount")}, musician, dj_set).get("cachet"),
+            "payment_status": "pending",
         }
         events.append(event)
         
@@ -2108,7 +2115,8 @@ async def get_musician_calendar_events(request: Request, current_user: dict = De
         events_by_date[date].append(event)
     
     # 2. Get confirmed concerts from musician's concerts list
-    concerts = musician.get("concerts", [])
+    from utils.concert_sync import enrich_all
+    concerts = enrich_all(musician.get("concerts", []), musician)  # Build 323 — event_kind / role / cachet
     for concert in concerts:
         date = concert.get("date")
         if not date:
@@ -2129,8 +2137,19 @@ async def get_musician_calendar_events(request: Request, current_user: dict = De
             "venue_longitude": concert.get("longitude"),
             "title": f"Concert - {concert.get('venue_name', 'Lieu non spécifié')}",
             "description": concert.get("description"),
-            "concert_id": concert.get("id")
+            "concert_id": concert.get("id"),
+            # Build 323 — même format pour concerts, DJ, animations et spectacles
+            "event_kind": concert["event_kind"],
+            "role": concert["role"],
+            "cachet": concert.get("cachet"),
+            "payment_status": concert.get("payment_status"),
+            "payment_method": concert.get("payment_method"),
+            "invoice_url": concert.get("invoice_url"),
+            "series_id": concert.get("series_id"),
+            "status": concert.get("status"),
         }
+        if concert["event_kind"] != "concert" and concert["event_kind"] != "dj":
+            event["title"] = f"{concert.get('title') or concert['event_kind'].capitalize()} - {concert.get('venue_name', '')}"
         events.append(event)
         
         # Add to events_by_date

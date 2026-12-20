@@ -43,3 +43,42 @@ async def sync_slot_events(db, slot: dict) -> None:
             {"$set": {f"{arr}.$[e].{k}": v for k, v in fields.items()}},
             array_filters=[{"e.planning_slot_id": slot["id"]}],
         )
+
+
+# Build 323 — DJ, animateurs et artistes de spectacle comptés comme un concert PRO
+HOST_KINDS = {"jams", "karaoke"}
+
+
+def _num(v):
+    import re as _re
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = _re.search(r"\d+(?:[.,]\d+)?", str(v or ""))
+    return float(m.group().replace(",", ".")) if m else None
+
+
+def _dj_bands(musician: dict) -> set:
+    return {b.get("name") for b in musician.get("bands") or [] if isinstance(b, dict) and b.get("artist_type") == "DJ"}
+
+
+def enrich(c: dict, musician: dict, dj_bands: set | None = None) -> dict:
+    """Ajoute event_kind (concert|jams|karaoke|spectacle|dj), role (host|artist), cachet et invoice_url à une copie de concert."""
+    c = dict(c)
+    dj_bands = _dj_bands(musician) if dj_bands is None else dj_bands
+    kind = c.get("event_kind") or "concert"
+    if kind == "concert" and (c.get("band_name") in dj_bands or (musician.get("artist_type") == "DJ" and not c.get("band_name"))):
+        kind = "dj"
+    c["event_kind"] = kind
+    c["role"] = "host" if kind in HOST_KINDS else "artist"
+    if not c.get("cachet"):
+        amount = _num(c.get("amount")) or (_num(c.get("payment")) if kind in ("jams", "karaoke", "spectacle") else None)
+        if amount and c.get("payment_method") != "promotion":
+            c["cachet"] = amount
+    if not c.get("invoice_url") and c.get("invoice_file"):
+        c["invoice_url"] = c["invoice_file"]
+    return c
+
+
+def enrich_all(concerts: list, musician: dict) -> list:
+    dj = _dj_bands(musician)
+    return [enrich(c, musician, dj) for c in concerts or [] if isinstance(c, dict)]

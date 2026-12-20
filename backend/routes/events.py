@@ -440,7 +440,11 @@ async def create_host_series(kind: str, body: dict, current_user: dict = Depends
     if not 1 <= len(dates) <= 26:
         raise HTTPException(status_code=400, detail="Choisissez entre 1 et 26 dates")
     model = {"jams": JamEvent, "karaoke": KaraokeEvent, "spectacle": SpectacleEvent}[kind]
-    base = model(**{**(body.get("event") or {}), "date": dates[0]}).model_dump()
+    from pydantic import ValidationError
+    try:
+        base = model(**{**(body.get("event") or {}), "date": dates[0]}).model_dump()
+    except ValidationError as e:  # Build 323 — erreur lisible au lieu d'une erreur 500
+        raise HTTPException(status_code=422, detail="; ".join(str(x.get("msg", "")).replace("Value error, ", "") for x in e.errors()))
     base.update(await resolve_jam_host(db, base, None, kind))
     taken = {e["date"] async for e in db[kind].find({"venue_id": venue["id"], "date": {"$in": dates}}, {"_id": 0, "date": 1})}
     dates = [d for d in dates if d not in taken]

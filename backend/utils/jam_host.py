@@ -32,7 +32,7 @@ def _paid(status) -> str:
 def _copy(ev: dict, venue: dict, kind: str = "jams") -> dict:
     k = _k(kind)
     return {
-        "id": ev["id"], "jam_id": ev["id"], "event_kind": kind, "type": k["type"], "source": k["source"], "role": "animateur",
+        "id": ev["id"], "jam_id": ev["id"], "event_kind": kind, "type": k["type"], "source": k["source"],
         "title": ev.get("title") or ev.get("type") or k["title"], "date": ev.get("date"),
         "start_time": ev.get("start_time"), "time": ev.get("start_time"), "end_time": ev.get("end_time"),
         "venue_id": venue.get("id"), "venue_name": venue.get("name"), "city": venue.get("city"),
@@ -40,6 +40,11 @@ def _copy(ev: dict, venue: dict, kind: str = "jams") -> dict:
         "payment": ev.get("payment"), "amount": ev.get("amount"), "payment_method": ev.get("payment_method"),
         "payment_mode": ev.get("payment_mode"), "is_guso": ev.get("payment_method") == "guso",
         "payment_status": _paid(ev.get("payment_status")),
+        # Build 323 — même format qu'un concert PRO
+        "role": "artist" if kind == "spectacle" else "host",
+        "cachet": __import__("utils.concert_sync", fromlist=["x"]).enrich({"amount": ev.get("amount"), "payment": ev.get("payment"),
+                  "payment_method": ev.get("payment_method"), "event_kind": kind}, {}).get("cachet"),
+        "series_id": ev.get("series_id"),
     }
 
 
@@ -183,7 +188,7 @@ async def sync_host_payment(db, event_id: str, kind: str = "jams") -> None:
     venue = await db.venues.find_one({"id": ev["venue_id"]}, {"_id": 0, "id": 1, "name": 1, "city": 1}) or {}
     c = _copy(ev, venue, kind)
     if ev.get("host_invoice_file"):
-        c["invoice_file"] = ev["host_invoice_file"]
+        c["invoice_file"] = c["invoice_url"] = ev["host_invoice_file"]
     await db.musicians.update_one({"id": m["id"], "concerts.id": event_id}, {"$set": {"concerts.$": c}})
     if ev.get("payment_method") == "promotion":
         return

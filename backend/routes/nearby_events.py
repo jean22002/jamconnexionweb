@@ -17,6 +17,7 @@ class AlertSettings(BaseModel):
     radius: int = 30
     notification: bool = True
     email: bool = False
+    weekend_digest: bool = True
 KINDS = {"concerts": "Concert", "jams": "Bœuf", "karaoke": "Karaoké", "spectacle": "Spectacle"}
 
 
@@ -35,6 +36,31 @@ async def _center(user: dict) -> Optional[dict]:
     return {"lat": p["latitude"], "lon": p["longitude"], "city": p.get("city")}
 
 
+async def events_around(center: dict, radius: float, date_from: str, date_to: Optional[str] = None) -> list:
+    """Événements à venir autour d'un point : sa ville d'abord, puis par date et distance."""
+    venues = {}
+    async for v in db.venues.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
+                                  {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1}):
+        d = haversine_distance(center["lat"], center["lon"], v["latitude"], v["longitude"])
+        if d <= radius:
+            venues[v["id"]] = {**v, "distance": d}
+    city = (center.get("city") or "").strip().lower()
+    date_q = {"$gte": date_from, **({"$lte": date_to} if date_to else {})}
+    events = []
+    for col, label in KINDS.items():
+        async for e in db[col].find({"venue_id": {"$in": list(venues)}, "date": date_q,
+                                     "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
+            v = venues[e["venue_id"]]
+            events.append({
+                "id": e.get("id"), "kind": label, "title": e.get("title") or e.get("artist_name") or label, "date": e.get("date"),
+                "start_time": e.get("start_time"), "venue_id": v["id"], "venue_name": v.get("name") or e.get("venue_name"),
+                "city": v.get("city"), "distance_km": round(v["distance"], 1),
+                "in_my_city": bool(city) and (v.get("city") or "").strip().lower() == city,
+            })
+    events.sort(key=lambda x: (not x["in_my_city"], x["date"], x.get("start_time") or "", x["distance_km"]))
+    return events
+
+
 @router.get("/events/nearby")
 async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = Depends(get_current_user)):
     center = await _center(current_user)
@@ -43,26 +69,8 @@ async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = 
     radius = max(5, min(radius, 200))
     if current_user["role"] == "melomane":
         await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_radius": radius}})  # Build 320zv — rayon des alertes
-    venues = {}
-    async for v in db.venues.find({"latitude": {"$ne": None}, "longitude": {"$ne": None}},
-                                  {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1}):
-        d = haversine_distance(center["lat"], center["lon"], v["latitude"], v["longitude"])
-        if d <= radius:
-            venues[v["id"]] = {**v, "distance": d}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    city = (center.get("city") or "").strip().lower()
-    events = []
-    for col, label in KINDS.items():
-        async for e in db[col].find({"venue_id": {"$in": list(venues)}, "date": {"$gte": today},
-                                     "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
-            v = venues[e["venue_id"]]
-            events.append({
-                "id": e.get("id"), "kind": label, "title": e.get("title") or label, "date": e.get("date"),
-                "start_time": e.get("start_time"), "venue_id": v["id"], "venue_name": v.get("name") or e.get("venue_name"),
-                "city": v.get("city"), "distance_km": round(v["distance"], 1),
-                "in_my_city": bool(city) and (v.get("city") or "").strip().lower() == city,
-            })
-    events.sort(key=lambda x: (not x["in_my_city"], x["date"], x.get("start_time") or "", x["distance_km"]))
+    events = await events_around(center, radius, today)
     return {"center": {"city": center.get("city"), "radius_km": radius}, "events": events[:max(1, min(limit, 30))]}
 
 
@@ -72,7 +80,8 @@ async def get_nearby_alerts(current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "melomane":
         raise HTTPException(status_code=403, detail="Réservé aux mélomanes")
     m = await db.melomanes.find_one({"user_id": current_user["id"]}, {"_id": 0}) or {}
-    return {**alert_settings(m), "has_city": m.get("latitude") is not None}
+    u = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "weekend_digest_opt_out": 1}) or {}
+    return {**alert_settings(m), "has_city": m.get("latitude") is not None, "weekend_digest": not u.get("weekend_digest_opt_out")}
 
 
 @router.put("/melomanes/me/nearby-alerts")
@@ -82,6 +91,7 @@ async def put_nearby_alerts(body: AlertSettings, current_user: dict = Depends(ge
         raise HTTPException(status_code=403, detail="Réservé aux mélomanes")
     if body.radius not in RADII:
         raise HTTPException(status_code=400, detail="Rayon : 10, 30 ou 50 km")
-    cfg = {**body.model_dump(), "kinds": [k for k in body.kinds if k in ALL_KINDS]}
+    cfg = {**body.model_dump(exclude={"weekend_digest"}), "kinds": [k for k in body.kinds if k in ALL_KINDS]}
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"weekend_digest_opt_out": not body.weekend_digest}})
     await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_alerts": cfg}})
-    return cfg
+    return {**cfg, "weekend_digest": body.weekend_digest}

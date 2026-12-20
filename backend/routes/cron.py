@@ -430,3 +430,29 @@ async def cron_winback_weekly(request: Request, authorization: str | None = Head
             logger.error(f"Weekly summary failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
+
+
+@router.post("/cron/weekend-digest")
+async def cron_weekend_digest(request: Request, authorization: str | None = Header(None)):
+    """Build 320zy — email du jeudi : sorties du week-end autour des mélomanes et musiciens."""
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    _check_auth(authorization)
+
+    async def _safe():
+        from utils.weekend_digest import send_weekend_digests
+        try:
+            await send_weekend_digests(planning.db)
+        except Exception as e:
+            logger.error(f"Weekend digest failed: {e}")
+    asyncio.create_task(_safe())
+    return {"status": "accepted"}
+
+
+@router.get("/email/weekend-optout")
+async def weekend_optout(u: str, t: str):
+    from fastapi.responses import HTMLResponse
+    from utils.weekend_digest import optout_token
+    if not hmac.compare_digest(t, optout_token(u)):
+        raise HTTPException(status_code=400, detail="Lien invalide")
+    await planning.db.users.update_one({"id": u}, {"$set": {"weekend_digest_opt_out": True}})
+    return HTMLResponse("<p style='font-family:sans-serif;padding:40px'>C'est noté : vous ne recevrez plus l'email du jeudi de Jam Connexion.</p>")

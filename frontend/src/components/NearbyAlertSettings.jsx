@@ -79,6 +79,13 @@ export const NearbyAlertSettings = () => {
           </div>
         </>
       )}
+      <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+        <div>
+          <p className="text-sm">✉️ Email du jeudi</p>
+          <p className="text-xs text-muted-foreground">Les sorties du week-end autour de vous, chaque jeudi matin.</p>
+        </div>
+        <Switch checked={cfg.weekend_digest !== false} onCheckedChange={(v) => set({ weekend_digest: v })} data-testid="weekend-digest-toggle" />
+      </div>
       <Button onClick={save} disabled={saving} size="sm" className="rounded-full" data-testid="nearby-alerts-save">
         {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Enregistrer
       </Button>

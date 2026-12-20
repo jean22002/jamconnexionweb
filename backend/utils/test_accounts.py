@@ -48,7 +48,7 @@ async def _profile(db, acc: dict, user_id: str, now: str) -> None:
                                        "members": [{"id": m["id"], "user_id": user_id, "name": acc["name"], "role": "leader"}], **flag})
         # projet Solo visible dans le profil (copie dans musicians.bands, comme après une sauvegarde)
         await db.musicians.update_one({"user_id": user_id, "bands.band_type": {"$ne": "Solo"}}, {"$push": {"bands": {
-            "id": f"band_test_{band['id'][:8]}", "band_id": band["id"], "name": f"{acc['name']} (Solo)", "band_type": "Solo",
+            "id": band["id"], "band_id": band["id"], "name": f"{acc['name']} (Solo)", "band_type": "Solo",
             "admin_id": user_id, "description": "Projet Solo de test", "music_styles": ["Rock"], "city": LOC["city"],
             "postal_code": LOC["postal_code"], "department": LOC["department"], "region": LOC["region"], "members_count": 1,
             "is_public": False, "jam_host": False, "karaoke_host": False, "spectacle_host": False}}})

@@ -746,8 +746,14 @@ async def _resolve_band(band_id: str):
         musician = await db.musicians.find_one({"id": doc["leader_id"], "bands.id": band_id}, {"_id": 0})
     if not musician:
         musician = await db.musicians.find_one({"bands.id": band_id}, {"_id": 0})
+    # Build 322a — accepte aussi l'id du groupe (bands[].band_id = db.bands.id)
+    if not musician and doc and doc.get("leader_id"):
+        musician = await db.musicians.find_one({"id": doc["leader_id"], "bands.band_id": band_id}, {"_id": 0})
+    if not musician:
+        musician = await db.musicians.find_one({"bands.band_id": band_id}, {"_id": 0})
     if musician:
-        band = next((b for b in musician.get("bands", []) if b.get("id") == band_id), None)
+        band = next((b for b in musician.get("bands", []) if b.get("id") == band_id), None) \
+            or next((b for b in musician.get("bands", []) if b.get("band_id") == band_id), None)
         if band:
             return musician, band
 
@@ -792,6 +798,10 @@ def _build_band_payload(data: dict) -> dict:
         # Build 307 — projet Solo : type d'artiste + genres de spectacle
         "artist_type": normalize_artist_type(data.get("artist_type")),
         "spectacle_genres": normalize_spectacle_genres(data.get("spectacle_genres")),
+        # Build 322a — options du projet Solo
+        "jam_host": bool(data.get("jam_host", False)),
+        "karaoke_host": bool(data.get("karaoke_host", False)),
+        "spectacle_host": bool(data.get("spectacle_host", False)),
     }
 
 
@@ -837,6 +847,14 @@ def _serialize_band(musician: dict, band: dict) -> dict:
         "payment_methods": band.get("payment_methods", []),
         "equipment": band.get("equipment", []),
         "is_public": band.get("is_public", True),
+        # Build 322a — identifiants directs + projet Solo (type d'artiste, animateur / artiste)
+        "band_id": band.get("band_id") or band.get("id"),
+        "inline_id": band.get("id"),
+        "artist_type": band.get("artist_type"),
+        "spectacle_genres": band.get("spectacle_genres", []),
+        "jam_host": bool(band.get("jam_host")),
+        "karaoke_host": bool(band.get("karaoke_host")),
+        "spectacle_host": bool(band.get("spectacle_host")),
     }
 
 
@@ -939,7 +957,9 @@ async def get_band_by_id(band_id: str):
     if not musician or not band:
         raise HTTPException(status_code=404, detail="Groupe non trouvé")
 
-    return _serialize_band(musician, band)
+    out = _serialize_band(musician, band)
+    out.pop("invite_code", None)  # Build 322a — fiche publique : le code d'invitation reste privé
+    return out
 
 
 @router.put("/musicians/bands/{band_id}")

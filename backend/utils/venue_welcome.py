@@ -69,6 +69,20 @@ def _wrap(subject: str, preheader: str, body: str, logo: str) -> str:
 </table></td></tr></table></body></html>"""
 
 
+_THURSDAY = ("<strong>Nouveau : une vitrine gratuite chaque semaine !</strong><br>"
+             "Chaque jeudi à 12h30, les mélomanes et les musiciens de votre secteur reçoivent par email les sorties du week-end "
+             "autour de chez eux : vos concerts, bœufs, karaokés et spectacles y apparaissent automatiquement.<br>"
+             "Et dès que vous ajoutez un événement, les mélomanes situés à proximité (10 à 50 km) peuvent être alertés tout de suite.")
+_VENUE_TOOLS = [
+    "Confiez un bœuf, un karaoké ou un spectacle à un musicien inscrit : il reçoit votre proposition avec vos conditions (cachet, facture, GUSO, mode de paiement) et l’accepte en un clic.",
+    "Proposez toute une série en une fois, par exemple tous les jeudis du mois.",
+    "Candidatures centralisées : acceptez un artiste et le concert est créé, son planning et le vôtre sont mis à jour, et il est prévenu par notification et email.",
+    "Comptabilité : cachets, factures des artistes et paiements validés au même endroit.",
+    "Profil soigné : adresse localisée sur la carte, photo de profil et image de fond recadrées, galerie de plusieurs photos d’un coup.",
+    "Itinéraire Google Maps et Waze en un clic sur votre fiche, pour les artistes comme pour le public.",
+]
+
+
 def build_html(assets_base: str) -> str:
     logo = f"{assets_base}/email/logo-jamconnexion.png"
     banner = f"{assets_base}/email/bandeau-jamconnexion.png"
@@ -81,6 +95,12 @@ def build_html(assets_base: str) -> str:
         _p("Jamconnexion vous permet de centraliser progressivement toutes ces demandes depuis un seul espace, pour faciliter vos échanges avec les artistes et organiser votre programmation musicale."),
         _p("Pendant que notre communauté se développe, nous vous invitons à conserver vos canaux de recrutement habituels tout en encourageant les artistes à utiliser Jamconnexion."),
         _p("À terme, vous pourrez centraliser l’ensemble de vos candidatures sur la plateforme et ainsi désengorger votre boîte mail."),
+        _h2("✉️ Vos événements dans l’email du jeudi"),
+        f'<div style="margin:0 0 16px;padding:16px 18px;background:#f6f0fb;border-left:4px solid {CYAN};border-radius:10px;'
+        f'font-size:15px;line-height:1.65;color:{TEXT};">{_THURSDAY}</div>',
+        _p("<strong>Plus vous publiez de dates, plus vous apparaissez</strong> : pensez à renseigner votre adresse exacte et à publier vos événements quelques jours à l’avance."),
+        _h2("🛠️ Vos nouveaux outils"),
+        _ul(_VENUE_TOOLS),
         _h2("📢 Faites savoir que vous êtes sur Jamconnexion !"),
         _p("Nous vous recommandons d’ajouter dès maintenant une mention dans la biographie de vos réseaux sociaux."),
         _p("Voici un exemple prêt à copier :"),
@@ -147,6 +167,13 @@ Vous recevez de nombreuses candidatures par email, Messenger, Instagram ou d’a
 Jamconnexion vous permet de centraliser progressivement toutes ces demandes depuis un seul espace, pour faciliter vos échanges avec les artistes et organiser votre programmation musicale.
 Pendant que notre communauté se développe, nous vous invitons à conserver vos canaux de recrutement habituels tout en encourageant les artistes à utiliser Jamconnexion.
 À terme, vous pourrez centraliser l’ensemble de vos candidatures sur la plateforme et ainsi désengorger votre boîte mail.
+
+✉️ VOS ÉVÉNEMENTS DANS L’EMAIL DU JEUDI
+{_THURSDAY.replace("<strong>", "").replace("</strong>", "").replace("<br>", chr(10))}
+Plus vous publiez de dates, plus vous apparaissez : pensez à renseigner votre adresse exacte et à publier vos événements quelques jours à l’avance.
+
+🛠️ VOS NOUVEAUX OUTILS
+{chr(10).join("- " + t for t in _VENUE_TOOLS)}
 
 📢 FAITES SAVOIR QUE VOUS ÊTES SUR JAMCONNEXION !
 Nous vous recommandons d’ajouter dès maintenant une mention dans la biographie de vos réseaux sociaux.

@@ -49,6 +49,19 @@ MUSICIAN_CONTENT = [
     ("h2", "🎸 Votre talent mérite une scène !"),
     ("p", "Jamconnexion vous permet de découvrir des établissements, de consulter leurs dates disponibles et de postuler directement auprès d’eux."),
     ("p", "Notre ambition est de simplifier progressivement vos démarches, de réduire les recherches interminables et les multiples emails envoyés aux établissements, pour vous permettre de consacrer davantage de temps à votre passion : la musique."),
+    ("h2", "✉️ Chaque jeudi, les sorties du week-end près de chez vous"),
+    ("quote", ["<strong>Nouveau : l’email du jeudi !</strong>",
+               "Chaque jeudi à 12h30, recevez gratuitement les concerts, bœufs, karaokés et spectacles du week-end autour de votre ville.",
+               "Idéal pour repérer les scènes ouvertes, aller écouter les autres artistes et rencontrer les établissements qui programment près de chez vous."]),
+    ("p", "Pensez à indiquer votre ville dans votre profil pour le recevoir. Vous pouvez l’activer ou l’arrêter à tout moment dans Mon Profil › Paramètres."),
+    ("h2", "🛠️ Vos outils sur Jamconnexion"),
+    ("ul", ["<strong>Près de chez moi</strong> : les prochains événements à 10, 30 ou 50 km, dès votre tableau de bord.",
+            "<strong>Animateur de bœuf, animateur karaoké ou artiste de spectacle</strong> : activez ces options sur votre projet Solo pour que les établissements vous proposent directement des dates, même une série complète (par exemple tous les jeudis du mois).",
+            "Acceptez ou refusez une proposition en un clic, retrouvez les conditions (cachet, facture, GUSO) et déposez votre facture en ligne.",
+            "Candidatures suivies de bout en bout : notification et email dès qu’un établissement vous répond, concert ajouté automatiquement à votre planning.",
+            "La veille de chaque concert : un rappel avec l’adresse, l’itinéraire Google Maps / Waze et la météo prévue.",
+            "Mode « En déplacement » : en tournée ou en vacances, voyez les scènes de la ville où vous êtes.",
+            "Groupes : seul le créateur administre le groupe et ses candidatures, les membres rejoignent avec un code d’invitation."]),
     ("h2", "🚀 Faites la différence avec votre profil artistique"),
     ("p", "Pour augmenter vos chances d’être sélectionné par les établissements :"),
     ("ul", ["Complétez soigneusement votre profil artistique.", "Ajoutez des photos de qualité.",
@@ -100,6 +113,16 @@ MELOMANE_CONTENT = [
     ("p", "Explorez les profils des musiciens, chanteurs, DJ, groupes et autres formations musicales présents sur Jamconnexion."),
     ("p", "Découvrez de nouveaux univers musicaux, suivez vos artistes préférés et retrouvez leurs prochaines dates."),
     ("p", "Votre prochain coup de cœur musical vous attend peut-être déjà sur Jamconnexion !"),
+    ("h2", "✉️ Chaque jeudi, vos sorties du week-end"),
+    ("quote", ["<strong>Nouveau : l’email du jeudi !</strong>",
+               "Chaque jeudi à 12h30, recevez gratuitement la liste des concerts, bœufs, karaokés et spectacles du week-end autour de chez vous.",
+               "Plus besoin de chercher : votre programme du week-end arrive directement dans votre boîte mail."]),
+    ("p", "Vous pouvez l’activer ou l’arrêter à tout moment dans Paramètres."),
+    ("h2", "🔔 Ne manquez plus aucun événement près de chez vous"),
+    ("ul", ["<strong>Près de chez moi</strong> : dès votre tableau de bord, les prochains événements de votre ville puis des alentours, à 10, 30 ou 50 km.",
+            "<strong>Alertes</strong> : soyez prévenu dès qu’un concert, un bœuf, un karaoké ou un spectacle est ajouté près de chez vous, par notification et/ou par email.",
+            "Choisissez vos types de sorties préférés et votre rayon dans Paramètres › Alertes près de chez moi.",
+            "Sur chaque fiche d’établissement, l’itinéraire en un clic avec Google Maps ou Waze."]),
     ("h2", "📍 Découvrez les lieux qui font vivre la musique"),
     ("p", "Bars, pubs, restaurants, hôtels, clubs, salles de concert et autres établissements participent à la vie musicale."),
     ("p", "Découvrez ces lieux, suivez vos établissements préférés et consultez leurs prochains événements musicaux."),
@@ -146,18 +169,22 @@ def _render_html(content) -> str:
     return "".join(out) + _signature()
 
 
+def _plain(t: str) -> str:
+    return t.replace("<strong>", "").replace("</strong>", "")
+
+
 def _render_text(subject: str, content) -> str:
     out = [subject, ""]
     for kind, value in content:
-        plain = value.replace("<strong>", "").replace("</strong>", "") if isinstance(value, str) else value
+        plain = _plain(value) if isinstance(value, str) else [_plain(v) for v in value]
         if kind == "p":
             out += [plain, ""]
         elif kind == "h2":
             out += [plain.upper(), ""]
         elif kind == "ul":
-            out += [f"- {i}" for i in value] + [""]
+            out += [f"- {i}" for i in plain] + [""]
         else:
-            out += list(value) + [""]
+            out += plain + [""]
     return "\n".join(out) + "\n" + _TEXT_SIGNATURE
 
 

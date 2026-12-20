@@ -57,9 +57,10 @@ async def register(request: Request, data: UserRegister):
     subscription_status = None
     if data.role == "venue":
         # 🎁 Offre de lancement : 6 mois gratuits pour les 200 premiers, 3 mois ensuite
-        venue_count = await db.venues.count_documents({})
-        
-        if venue_count < 200:
+        from utils.stripe_config import VENUE_EARLY_LIMIT
+        from utils.venue_offer import registered_venues
+        venue_count = await registered_venues(db)  # Build 320zj — établissements inscrits
+        if venue_count < VENUE_EARLY_LIMIT:
             # Les 200 premiers : 6 mois gratuits (180 jours)
             trial_days = 180
             logger.info(f"🎁 OFFRE LANCEMENT: Établissement #{venue_count + 1}/200 - 6 mois gratuits attribués")
@@ -80,6 +81,7 @@ async def register(request: Request, data: UserRegister):
         "created_at": now,
         "subscription_status": subscription_status,
         "trial_end": trial_end,
+        **({"signup_trial_end": trial_end} if trial_end else {}),
         "email_verified": False,
         "verification_token": verification_token,
         "verification_token_expires": verification_expires,
@@ -161,6 +163,13 @@ async def register(request: Request, data: UserRegister):
         }
         await db.melomanes.insert_one(melomane_profile)
     
+    if data.role == "venue":
+        try:
+            from utils.venue_offer import alert_limit_reached
+            await alert_limit_reached(db)
+        except Exception as e:
+            logger.error(f"[venue_offer] alerte 200 : {e}")
+
     # Build 263 — aucun jeton tant que l'email n'est pas confirmé
     # Envoyer l'email de vérification (non-bloquant)
     try:

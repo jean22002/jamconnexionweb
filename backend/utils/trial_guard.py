@@ -72,8 +72,13 @@ async def on_trial_started(db, user_id: str, role: str, subscription) -> bool:
 
 
 def signup_trial_end(user: dict):
-    """Fin de l'essai offert à l'inscription d'un établissement (None si aucun)."""
-    te = user.get("trial_end")
+    """Fin de l'essai offert à l'inscription d'un établissement (None si aucun).
+    trial_end est effacé à l'abonnement : on garde signup_trial_end, sinon création + 180 j."""
+    from datetime import timedelta
+    te = user.get("signup_trial_end") or user.get("trial_end")
+    if not te and user.get("role") == "venue" and user.get("created_at"):
+        created = user["created_at"] if isinstance(user["created_at"], datetime) else datetime.fromisoformat(str(user["created_at"]).replace("Z", "+00:00"))
+        te = (created if created.tzinfo else created.replace(tzinfo=timezone.utc)) + timedelta(days=180)
     if not te:
         return None
     dt = te if isinstance(te, datetime) else datetime.fromisoformat(str(te).replace("Z", "+00:00"))

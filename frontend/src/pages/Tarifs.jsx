@@ -21,11 +21,11 @@ export default function Tarifs() {
   const ageInfo = useAgeInfo();
   // Build 283 — un seul essai gratuit par personne
   const [trialEligible, setTrialEligible] = useState(true);
-  const [signupTrialLeft, setSignupTrialLeft] = useState(null);
+  const [signupTrial, setSignupTrial] = useState(null);
   useEffect(() => {
     if (!token) return;
     axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/payments/trial-eligibility`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => { setTrialEligible(r.data.eligible !== false); if (r.data.signup_trial) setSignupTrialLeft(r.data.trial_days?.monthly ?? 0); }).catch(() => {});
+      .then((r) => { setTrialEligible(r.data.eligible !== false); if (r.data.signup_trial) setSignupTrial(r.data.trial_days || {}); }).catch(() => {});
   }, [token]);
   // Build 269 — un musicien ne voit que ses offres, un établissement la sienne, un visiteur tout
   const role = user?.role;
@@ -54,6 +54,7 @@ export default function Tarifs() {
     }
   };
 
+  const signupTrialLeft = signupTrial ? (signupTrial[billingCycle] ?? 0) : null;
   const venueMonths = yearly ? promo?.current_offer_months_yearly : promo?.current_offer_months;
 
   const musicianFeatures = [
@@ -372,7 +373,7 @@ export default function Tarifs() {
               data-testid="tarifs-venue-btn"
               className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 text-lg font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
             >
-              {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (!trialEligible ? "S'abonner" : signupTrialLeft ? `S'abonner (encore ${signupTrialLeft} jour${signupTrialLeft > 1 ? "s" : ""} gratuit${signupTrialLeft > 1 ? "s" : ""})` : venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
+              {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (!trialEligible || signupTrialLeft === 0 ? "S'abonner" : signupTrialLeft ? `S'abonner (encore ${signupTrialLeft} jour${signupTrialLeft > 1 ? "s" : ""} gratuit${signupTrialLeft > 1 ? "s" : ""})` : venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
             </Button>
           </div>
           )}

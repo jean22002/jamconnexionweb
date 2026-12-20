@@ -328,6 +328,8 @@ from routes import admin_stripe_health as admin_stripe_health_routes  # Build 31
 api_router.include_router(admin_stripe_health_routes.router)
 from routes import admin_band_duplicates as admin_band_duplicates_routes  # Build 320
 api_router.include_router(admin_band_duplicates_routes.router)
+from routes import admin_double_trials as admin_double_trials_routes  # Build 320zj
+api_router.include_router(admin_double_trials_routes.router)
 api_router.include_router(files.router)  # NEW: Public file proxy for Object Storage
 
 # Stats endpoint for Landing page
@@ -343,7 +345,8 @@ async def get_stats_counts():
 async def get_promo_stats():
     """Build 259 — places restantes sur les 200 premiers établissements (même règle que /payments/checkout)."""
     from utils.stripe_config import VENUE_EARLY_LIMIT, VENUE_TRIAL_DAYS
-    taken = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
+    from utils.venue_offer import registered_venues
+    taken = await registered_venues(db)  # Build 320zj — établissements inscrits
     is_available = taken < VENUE_EARLY_LIMIT
     i = 0 if is_available else 1
     return {

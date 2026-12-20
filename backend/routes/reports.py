@@ -159,7 +159,7 @@ async def send_report_email(report_data: dict):
         await send_email(
             to_email=admin_email,
             subject=subject,
-            body=body
+            html_content=body
         )
         logger.info(f"Report email sent to admin for report {report_data['id']}")
         

@@ -53,26 +53,17 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
         success_url = f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
         cancel_url = f"{origin}/payment/cancel"
         
-        # ✨ Compter les venues PRO actuelles pour déterminer la durée du trial
-        # 200 premiers : 180 jours (6 mois) — au-delà : 90 jours (3 mois)
-        # Build 258 — compteur « 200 premiers » : établissements ayant déjà souscrit via Stripe (essai ou payant, même résiliés)
+        # Build 320zj — essai = jours restants de l'essai d'inscription (+1 mois si annuel), jamais un 2e essai
         venue_pro_count = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
         billing_cycle = "yearly" if data.billing_cycle == "yearly" else "monthly"
-        early, late = VENUE_TRIAL_DAYS[billing_cycle]
-        trial_days = early if venue_pro_count < VENUE_EARLY_LIMIT else late
         from utils.trial_guard import has_used_trial, signup_trial_end
-        trial_end_ts = None
+        from utils.venue_offer import subscription_trial
+        trial_days, trial_end_ts = 0, None
         signup_end = signup_trial_end(current_user)
         if await has_used_trial(db, current_user["id"], current_user["email"]):
             trial_days = 0  # Build 283 — un seul essai par personne
         elif signup_end:
-            # Build 320zi — essai d'inscription déjà accordé : seuls les jours restants, pas de 2e essai
-            now_dt = datetime.now(timezone.utc)
-            remaining = (signup_end - now_dt).total_seconds()
-            trial_days = math.ceil(remaining / 86400) if remaining > 0 else 0
-            if trial_days:
-                # Stripe impose une fin d'essai à 48 h minimum
-                trial_end_ts = int(max(signup_end, now_dt + timedelta(hours=49)).timestamp())
+            trial_days, trial_end_ts = subscription_trial(signup_end, billing_cycle)
         line_item = {'price': price_id("venue", billing_cycle), 'quantity': 1}
         
         # Create Stripe checkout session for subscription
@@ -81,7 +72,7 @@ async def create_checkout(data: CheckoutRequest, request: Request, current_user:
             mode='subscription',
             line_items=[line_item],
             subscription_data={
-                **({'trial_end': trial_end_ts} if trial_end_ts else {'trial_period_days': trial_days} if trial_days else {}),
+                **({'trial_end': trial_end_ts} if trial_end_ts else {}),
                 'default_tax_rates': [get_vat_rate_id()],
                 'metadata': {
                     'trial_days': str(trial_days),
@@ -376,13 +367,12 @@ async def trial_eligibility(current_user: dict = Depends(get_current_user)):
     if (await age_info(db, current_user["id"]))["is_adult"] is False:
         return {"eligible": False, "reason": "ADULT_REQUIRED", "trial_days": {"monthly": 0, "yearly": 0}}
     if current_user["role"] == "venue":
-        count = await db.venues.count_documents({"stripe_subscription_id": {"$nin": [None, ""]}})
-        days = {c: (VENUE_TRIAL_DAYS[c][0] if count < VENUE_EARLY_LIMIT else VENUE_TRIAL_DAYS[c][1]) for c in ("monthly", "yearly")}
         from utils.trial_guard import signup_trial_end
+        from utils.venue_offer import subscription_trial
         signup_end = signup_trial_end(current_user)
-        if eligible and signup_end:
-            left = max(0, math.ceil((signup_end - datetime.now(timezone.utc)).total_seconds() / 86400))
-            return {"eligible": left > 0, "signup_trial": True, "trial_days": {"monthly": left, "yearly": left}}
+        days = {c: (subscription_trial(signup_end, c)[0] if signup_end else 0) for c in ("monthly", "yearly")}
+        if eligible:
+            return {"eligible": days["yearly"] > 0, "signup_trial": True, "trial_days": days}
     else:
         days = dict(MUSICIAN_TRIAL_DAYS)
     return {"eligible": eligible, "trial_days": days if eligible else {"monthly": 0, "yearly": 0}}

@@ -138,6 +138,16 @@ def _fr(d: datetime) -> str:
     return d.strftime("%d/%m/%Y")
 
 
+def _trend(now: int, before: int) -> str:
+    """Comparaison avec la semaine précédente : ▲ vert, ▼ rouge, = gris."""
+    diff = now - before
+    if diff == 0:
+        return f"<span style='color:#888'>= stable (semaine précédente : {before})</span>"
+    pct = f" ({'+' if diff > 0 else ''}{round(100 * diff / before)} %)" if before else ""
+    color, arrow = ("#16a34a", "▲") if diff > 0 else ("#dc2626", "▼")
+    return f"<span style='color:{color}'>{arrow} {'+' if diff > 0 else ''}{diff}{pct} vs semaine précédente ({before})</span>"
+
+
 async def send_weekly_summary(db, today: datetime | None = None) -> bool:
     """Build 320zo — chaque lundi : bilan des 7 derniers jours (inscriptions, relances, réabonnements)."""
     from routes.admin_double_trials import winback_stats
@@ -149,7 +159,9 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
     if await db.app_settings.find_one_and_update({"key": key}, {"$setOnInsert": {"key": key, "at": today.isoformat()}}, upsert=True):
         return False
     lo, hi = start.isoformat(), end.isoformat()
+    prev_lo = (start - timedelta(days=7)).isoformat()
     signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}}) for r in ("venue", "musician", "melomane")}
+    before = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": prev_lo, "$lt": lo}}) for r in ("venue", "musician", "melomane")}
     week = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
     async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):
         week[l["role"]]["sent"] += 1
@@ -169,9 +181,9 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
 <h2>Bilan Jam Connexion — semaine {label}</h2>
 <h3>Nouveaux inscrits</h3>
 <ul>
-<li>Établissements : <strong>{signups['venue']}</strong></li>
-<li>Musiciens & artistes : <strong>{signups['musician']}</strong></li>
-<li>Mélomanes : <strong>{signups['melomane']}</strong></li>
+<li>Établissements : <strong>{signups['venue']}</strong> {_trend(signups['venue'], before['venue'])}</li>
+<li>Musiciens & artistes : <strong>{signups['musician']}</strong> {_trend(signups['musician'], before['musician'])}</li>
+<li>Mélomanes : <strong>{signups['melomane']}</strong> {_trend(signups['melomane'], before['melomane'])}</li>
 </ul>
 <h3>Relances</h3>
 <table style="border-collapse:collapse;border:1px solid #ddd">

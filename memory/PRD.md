@@ -970,3 +970,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 20/12/2026 Build 321a : bloc « Préférences publicitaires » masqué (mélomane, musicien, établissement) tant que ADS_ENABLED=false.
 - 20/12/2026 Build 321b : emails de bienvenue (établissement, musicien, mélomane) enrichis — mise en avant de l'email du jeudi (vitrine gratuite pour les établissements), Près de chez moi, alertes, animateurs/séries, candidatures, rappel veille, itinéraire ; textes existants conservés (utils/welcome_emails.py, utils/venue_welcome.py).
 - 20/12/2026 Build 321c : emails de bienvenue — précision « proposés par les établissements inscrits sur Jamconnexion » dans la phrase de l'email du jeudi (3 emails).
+- 20/12/2026 Build 321d : email du jeudi — phrase d'introduction précise « proposées par les établissements inscrits sur Jamconnexion ».

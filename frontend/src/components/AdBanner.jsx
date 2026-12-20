@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ADS_ENABLED } from "../config/ads";
 
 const ADSENSE_CLIENT = process.env.REACT_APP_ADSENSE_CLIENT || "";
 const ADSENSE_SLOT_BANNER = process.env.REACT_APP_ADSENSE_SLOT_BANNER || "";
@@ -17,7 +18,7 @@ const ADSENSE_SLOT_BANNER = process.env.REACT_APP_ADSENSE_SLOT_BANNER || "";
  */
 export default function AdBanner({ position = "sticky-bottom", testId = "ad-banner" }) {
   const adRef = useRef(null);
-  const adConfigured = !!ADSENSE_CLIENT && !!ADSENSE_SLOT_BANNER;
+  const adConfigured = ADS_ENABLED && !!ADSENSE_CLIENT && !!ADSENSE_SLOT_BANNER;
 
   useEffect(() => {
     if (!adConfigured) return;

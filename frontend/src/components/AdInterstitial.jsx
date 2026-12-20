@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { X } from "lucide-react";
+import { ADS_ENABLED } from "../config/ads";
 
 const ADSENSE_CLIENT = process.env.REACT_APP_ADSENSE_CLIENT || "";
 const ADSENSE_SLOT = process.env.REACT_APP_ADSENSE_SLOT_BANNER || "";
@@ -52,8 +53,16 @@ export default function AdInterstitial({ open, onClose, onContinue, countdown = 
     }
   }, [open]);
 
+  // Build 321 — pubs masquées : on passe directement à l'action demandée
+  useEffect(() => {
+    if (open && !ADS_ENABLED) { onClose(); onContinue(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const canContinue = secondsLeft <= 0;
   const adConfigured = !!ADSENSE_CLIENT && !!ADSENSE_SLOT;
+
+  if (!ADS_ENABLED) return null;
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>

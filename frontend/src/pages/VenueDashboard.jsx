@@ -1716,6 +1716,11 @@ export default function VenueDashboard() {
     // Cas 1 : On a reçu un événement complet (objet avec type, data, date)
     if (eventOrDate && typeof eventOrDate === 'object' && eventOrDate.type && eventOrDate.data) {
       const { type, data } = eventOrDate;
+      // Build 320v — créneau : infos du créneau + candidatures reçues (validation possible)
+      if (type === 'slot') {
+        handleSlotCardClick(data);
+        return;
+      }
       
       console.log(`✅ Événement direct reçu : ${type}`);
       console.log('🎯 Data de l\'événement:', data);
@@ -2436,53 +2441,13 @@ export default function VenueDashboard() {
   // Convert planning slot to concert with selected applications
   const handleConvertToConcert = async (slot, selectedAppIds, allApplications) => {
     try {
-      // Get selected applications details
-      const selectedApps = allApplications.filter(app => selectedAppIds.includes(app.id));
-      
-      // Build bands array from selected applications
-      const bands = selectedApps.map(app => ({
-        name: app.band_name || app.musician_name,
-        musician_id: app.musician_id,
-        members_count: app.members_count || null
-      }));
-
-      // Create concert from slot data
-      const concertData = {
-        date: slot.date,
-        start_time: slot.time || "20:00",
-        end_time: null,
-        title: slot.title || `Concert ${bands.map(b => b.name).join(' & ')}`,
-        description: slot.description || "",
-        bands: bands,
-        price: "",
-        music_styles: slot.music_styles || [],
-        is_guso: slot.is_guso || false,
-        has_catering: slot.has_catering || false,
-        catering_drinks: slot.catering_drinks || 0,
-        catering_respect: slot.catering_respect || false,
-        catering_tbd: slot.catering_tbd || false,
-        has_accommodation: slot.has_accommodation || false,
-        accommodation_capacity: slot.accommodation_capacity || 0,
-        accommodation_tbd: slot.accommodation_tbd || false
-      };
-
-      // Create the concert
-      await axios.post(
-        `${API}/concerts`,
-        concertData,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      // Accept all selected applications
+      // Build 320v — l'acceptation crée elle-même le concert (1 par groupe), met à jour le créneau,
+      // la candidature et le planning du musicien : plus de concert en double ni de suppression du créneau
+      const bands = allApplications.filter(app => selectedAppIds.includes(app.id));
       for (const appId of selectedAppIds) {
-        await handleApplication(appId, "accept");
+        await axios.post(`${API}/applications/${appId}/accept`, {}, { headers: { Authorization: `Bearer ${token}` } });
       }
-
-      // Close/archive the planning slot
-      await axios.delete(
-        `${API}/planning/${slot.id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      if (slot?.id) await fetchApplications(slot.id);
 
       toast.success(`Concert créé avec ${bands.length} groupe${bands.length > 1 ? 's' : ''} !`);
       
@@ -2538,6 +2503,7 @@ export default function VenueDashboard() {
       toast.success(action === "accept" ? "Candidature acceptée!" : "Candidature refusée");
       if (viewingApplications) viewApplications(viewingApplications);
       fetchEvents();
+      fetchPlanningSlots();
     } catch (error) {
       toast.error("Erreur");
     }
@@ -4371,6 +4337,12 @@ export default function VenueDashboard() {
           handleAcceptApplication={handleAcceptApplication}
           handleRejectApplication={handleRejectApplication}
           onConvertToConcert={handleConvertToConcert}
+          onEditSlot={(slot) => { setShowApplicationsModal(false); openEditSlot(slot); }}
+          onDeleteSlot={async (slot) => {
+            await deletePlanningSlot(slot.id);
+            setShowApplicationsModal(false);
+            fetchPlanningSlots();
+          }}
         />
 
         {/* Modale de sélection d'événements multiples */}

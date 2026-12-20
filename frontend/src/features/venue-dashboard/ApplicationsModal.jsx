@@ -19,9 +19,12 @@ export default function ApplicationsModal({
   handleAcceptApplication,
   handleRejectApplication,
   onConvertToConcert,
+  onEditSlot,
+  onDeleteSlot,
 }) {
   const [selectedApplications, setSelectedApplications] = useState([]);
   const [showConvertModal, setShowConvertModal] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const toggleApplicationSelection = (appId) => {
     setSelectedApplications((prev) =>
@@ -56,11 +59,32 @@ export default function ApplicationsModal({
 
           <div className="space-y-4 mt-4">
             {selectedSlot && (
-              <div className="p-4 bg-primary/10 rounded-lg border border-primary/30">
-                <p className="text-sm">
-                  📅 {new Date(selectedSlot.date).toLocaleDateString("fr-FR")} à {selectedSlot.time}
+              <div className="p-4 bg-primary/10 rounded-lg border border-primary/30 space-y-1" data-testid="slot-details">
+                <p className="text-sm font-medium">
+                  📅 {new Date(`${selectedSlot.date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}{selectedSlot.time ? ` à ${selectedSlot.time}` : ""}
                 </p>
-                {selectedSlot.title && <p className="text-sm mt-1">🎵 {selectedSlot.title}</p>}
+                {selectedSlot.title && <p className="text-sm">🎵 {selectedSlot.title}</p>}
+                {selectedSlot.music_styles?.length > 0 && <p className="text-sm">🎸 Styles : {selectedSlot.music_styles.join(", ")}</p>}
+                <p className="text-sm">👥 {selectedSlot.num_bands_needed || 1} groupe{(selectedSlot.num_bands_needed || 1) > 1 ? "s" : ""} recherché{(selectedSlot.num_bands_needed || 1) > 1 ? "s" : ""}{selectedSlot.accepted_bands_count ? ` • ${selectedSlot.accepted_bands_count} accepté${selectedSlot.accepted_bands_count > 1 ? "s" : ""}` : ""}</p>
+                {(selectedSlot.payment || selectedSlot.payment_method) && (
+                  <p className="text-sm">💶 {selectedSlot.payment_method === "promotion" ? "Promotion (sans cachet)" : [selectedSlot.payment, selectedSlot.payment_method?.toUpperCase()].filter(Boolean).join(" • ")}</p>
+                )}
+                {selectedSlot.description && <p className="text-sm text-muted-foreground">{selectedSlot.description}</p>}
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {onEditSlot && (
+                    <Button size="sm" variant="outline" className="rounded-full" onClick={() => onEditSlot(selectedSlot)} data-testid="slot-edit-btn">
+                      Modifier le créneau
+                    </Button>
+                  )}
+                  {onDeleteSlot && !selectedSlot.accepted_bands_count && (
+                    <Button size="sm" variant="outline" className="rounded-full border-red-500/40 text-red-400 hover:bg-red-500/10"
+                      onClick={() => { if (confirmDelete) { setConfirmDelete(false); onDeleteSlot(selectedSlot); } else setConfirmDelete(true); }}
+                      onBlur={() => setConfirmDelete(false)}
+                      data-testid="slot-delete-btn">
+                      {confirmDelete ? "Confirmer la suppression" : "Supprimer le créneau"}
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
 

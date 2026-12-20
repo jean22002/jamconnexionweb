@@ -6,6 +6,7 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import TimeSelect from "../../../components/TimeSelect";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../../../utils/eventUtils";
+import { JamOrganizerField } from "./JamOrganizerField";
 
 export default function JamsTab({ 
   jams,
@@ -34,6 +35,7 @@ export default function JamsTab({
               <DialogTitle>Créer un bœuf musical</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-4">
+              <JamOrganizerField form={jamForm} setForm={setJamForm} />
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>Date</Label>
@@ -116,6 +118,11 @@ export default function JamsTab({
                 </div>
               )}
               <h3 className="font-semibold text-lg mb-2">{jam.title || 'Bœuf musical'}</h3>
+              <p className="text-sm mb-2" data-testid={`venue-jam-organizer-${jam.id}`}>
+                {jam.organizer_type === "host" && jam.jam_host_name
+                  ? <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong></span>
+                  : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
+              </p>
               <div className="space-y-1 text-sm text-muted-foreground mb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />

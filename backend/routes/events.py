@@ -145,16 +145,20 @@ async def create_jam_event(data: JamEvent, request: Request, current_user: dict 
     
     jam_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
+    from utils.jam_host import resolve_jam_host, apply_jam_host
     
     jam_doc = {
         "id": jam_id,
         "venue_id": venue["id"],
         "venue_name": venue["name"],
         **data.model_dump(),
+        **await resolve_jam_host(db, data.model_dump()),
         "created_at": now
     }
     
     await db.jams.insert_one(jam_doc)
+    jam_doc.pop("_id", None)
+    await apply_jam_host(db, jam_doc, venue)
     
     # 🔔 Broadcast temps réel : Nouveau jam créé
     try:
@@ -333,6 +337,13 @@ async def get_venue_jams(venue_id: str):
     return [JamEventResponse(**_normalize_event(jam)) for jam in jams]
 
 
+@router.get("/jam-hosts/search")
+async def search_jam_hosts_route(query: str = "", current_user: dict = Depends(get_current_user)):
+    """Build 320zd — projets Solo cochés « animateur de bœuf » (recherche par nom)."""
+    from utils.jam_host import search_jam_hosts
+    return await search_jam_hosts(db, query)
+
+
 @router.delete("/jams/{jam_id}")
 async def delete_jam_event(jam_id: str, request: Request, current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "venue":
@@ -348,6 +359,8 @@ async def delete_jam_event(jam_id: str, request: Request, current_user: dict = D
     result = await db.jams.delete_one({"id": jam_id, "venue_id": venue["id"]})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Jam event not found")
+    from utils.jam_host import remove_jam_host
+    await remove_jam_host(db, jam or {}, venue)
     
     # Audit log: Jam event deleted
     await log_action(
@@ -392,6 +405,8 @@ async def update_jam_event(jam_id: str, data: JamEvent, request: Request, curren
     
     update_data = data.model_dump()
     update_data["venue_name"] = venue["name"]
+    from utils.jam_host import resolve_jam_host, apply_jam_host
+    update_data.update(await resolve_jam_host(db, update_data))
     
     await db.jams.update_one(
         {"id": jam_id},
@@ -399,6 +414,8 @@ async def update_jam_event(jam_id: str, data: JamEvent, request: Request, curren
     )
     
     updated = await db.jams.find_one({"id": jam_id}, {"_id": 0})
+    previous = jam.get("jam_host_musician_id") if jam.get("organizer_type") == "host" else None
+    await apply_jam_host(db, updated, venue, previous)
     return JamEventResponse(**updated)
 
 

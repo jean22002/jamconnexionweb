@@ -947,6 +947,13 @@ export default function VenueDetail() {
                         </div>
                       )}
                     </div>
+                    <p className="text-sm mt-2" data-testid={`jam-organizer-${jam.id}`}>
+                      {jam.organizer_type === "host" && jam.jam_host_name ? (
+                        <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong></span>
+                      ) : (
+                        <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>
+                      )}
+                    </p>
                     <div className="flex flex-wrap gap-2 mt-3">
                       {jam.music_styles.map((s) => <span key={s} className="px-2 py-1 bg-primary/20 text-primary text-xs rounded-full">{s}</span>)}
                     </div>

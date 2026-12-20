@@ -59,6 +59,7 @@ const EMPTY_SOLO = {
   has_label: false,
   label_name: "",
   has_sound_engineer: false,
+  jam_host: false,
   payment_methods: [],
   looking_for_concerts: true,
   looking_for_members: false,
@@ -193,6 +194,7 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
       has_label: !!form.has_label,
       label_name: form.has_label ? form.label_name || null : null,
       has_sound_engineer: !!form.has_sound_engineer,
+      jam_host: !!form.jam_host,
       payment_methods: form.payment_methods,
       looking_for_concerts: !!form.looking_for_concerts,
       looking_for_members: !!form.looking_for_members,
@@ -484,6 +486,14 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
               <div className="flex items-center justify-between gap-3 p-3 bg-black/10 rounded-md border border-white/5">
                 <Label className="cursor-pointer">Dispose d&apos;un ingénieur son</Label>
                 <Switch checked={form.has_sound_engineer} onCheckedChange={(v) => setForm({ ...form, has_sound_engineer: v })} data-testid="solo-sound-eng-switch" />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 bg-amber-500/10 rounded-md border border-amber-500/30">
+                <div>
+                  <Label className="cursor-pointer">🎤 Animateur de bœuf</Label>
+                  <p className="text-xs text-muted-foreground mt-1">Les établissements pourront vous trouver et vous choisir pour animer leurs bœufs</p>
+                </div>
+                <Switch checked={!!form.jam_host} onCheckedChange={(v) => setForm({ ...form, jam_host: v })} data-testid="solo-jam-host-switch" />
               </div>
 
               <div className="space-y-2 p-3 bg-black/10 rounded-md border border-white/5">

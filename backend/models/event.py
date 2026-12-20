@@ -55,6 +55,10 @@ class JamEvent(BaseModel, PaymentValidationMixin):
     amount: Optional[float] = None
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
+    # Build 320zd — organisé par l'établissement ou animé par un projet Solo « animateur de bœuf »
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
 
 class JamEventResponse(BaseModel):
     id: str
@@ -86,6 +90,9 @@ class JamEventResponse(BaseModel):
     has_catering: Optional[bool] = None
     catering_drinks: Optional[int] = None
     catering_meals: Optional[int] = None
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
 
 class ConcertBand(BaseModel):
     name: str

@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
+import { JamOrganizerField } from "../tabs/JamOrganizerField";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -436,6 +437,15 @@ export function EventDetailsDialog({
             {/* Champs spécifiques au Bœuf */}
             {selectedEventType === 'jam' && (
               <>
+                {isEditing ? (
+                  <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} />
+                ) : (
+                  <p className="text-sm" data-testid="event-jam-organizer">
+                    {selectedEvent.organizer_type === "host" && selectedEvent.jam_host_name
+                      ? <span className="text-amber-300">🎤 Animé par <strong>{selectedEvent.jam_host_name}</strong></span>
+                      : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
+                  </p>
+                )}
                 <div className="space-y-2">
                   <Label>Styles musicaux</Label>
                   <Input

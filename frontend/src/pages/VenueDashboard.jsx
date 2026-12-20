@@ -433,6 +433,7 @@ export default function VenueDashboard() {
     date: "", start_time: "", end_time: "", music_styles: [],
     rules: "", has_instruments: false, has_pa_system: false,
     instruments_available: [], additional_info: "",
+    organizer_type: "venue", jam_host_musician_id: null, jam_host_name: null,
     // Comptabilité
     payment_method: "", amount: "", payment_status: "pending"
   });
@@ -2167,7 +2168,7 @@ export default function VenueDashboard() {
       triggerBadgeCheck();
       
       setShowJamDialog(false);
-      setJamForm({ date: "", start_time: "", end_time: "", music_styles: [], rules: "", has_instruments: false, has_pa_system: false, instruments_available: [], additional_info: "" });
+      setJamForm({ date: "", start_time: "", end_time: "", music_styles: [], rules: "", has_instruments: false, has_pa_system: false, instruments_available: [], additional_info: "", organizer_type: "venue", jam_host_musician_id: null, jam_host_name: null });
       fetchEvents();
     } catch (error) {
       const errorMsg = typeof error.response?.data?.detail === 'string' 

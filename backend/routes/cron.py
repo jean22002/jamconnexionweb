@@ -148,6 +148,75 @@ async def send_band_reminders() -> int:
     return sent
 
 
+async def send_concert_reminder_emails() -> int:
+    """Build 320z — email la veille (18h) à chaque musicien qui joue demain : lieu, adresse, itinéraire Google Maps / Waze."""
+    from zoneinfo import ZoneInfo
+    from urllib.parse import quote
+    from utils.email import send_email, SENDER_EMAIL
+    from utils.notification_preferences import should_send_notification
+    from routes.planning import fr_date
+
+    db = planning.db
+    tomorrow = (datetime.now(ZoneInfo("Europe/Paris")) + timedelta(days=1)).strftime("%Y-%m-%d")
+    app_url = os.environ.get("APP_URL", "https://jamconnexion.com")
+    sent = 0
+    async for m in db.musicians.find({"concerts.date": tomorrow}, {"_id": 0, "user_id": 1, "pseudo": 1, "concerts": 1}):
+        uid = m.get("user_id")
+        gigs = [c for c in m.get("concerts") or [] if isinstance(c, dict) and c.get("date") == tomorrow
+                and str(c.get("status") or "").lower() not in ("cancelled", "canceled", "annulé", "annule")]
+        if not uid or not gigs or not await should_send_notification(uid, "upcoming_events", "musician"):
+            continue
+        res = await db.concert_email_reminders.update_one(
+            {"user_id": uid, "date": tomorrow},
+            {"$setOnInsert": {"user_id": uid, "date": tomorrow, "sent_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
+        if not res.upserted_id:
+            continue
+        user = await db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "name": 1})
+        if not user or not user.get("email"):
+            continue
+        blocks = []
+        for c in gigs:
+            venue = await db.venues.find_one({"id": c.get("venue_id")}, {"_id": 0, "name": 1, "address": 1, "postal_code": 1, "city": 1, "latitude": 1, "longitude": 1}) if c.get("venue_id") else None
+            venue = venue or {}
+            name = venue.get("name") or c.get("venue_name") or "Lieu à confirmer"
+            address = ", ".join(x for x in [venue.get("address"), " ".join(y for y in [venue.get("postal_code"), venue.get("city") or c.get("city")] if y)] if x)
+            lat, lon = venue.get("latitude"), venue.get("longitude")
+            if lat and lon:
+                gmaps = f"https://www.google.com/maps/dir/?api=1&destination={lat},{lon}"
+                waze = f"https://waze.com/ul?ll={lat},{lon}&navigate=yes"
+            else:
+                q = quote(f"{name} {address}".strip())
+                gmaps = f"https://www.google.com/maps/dir/?api=1&destination={q}"
+                waze = f"https://waze.com/ul?q={q}&navigate=yes"
+            time = c.get("time") or c.get("start_time")
+            title = c.get("title") or "Concert"
+            band = c.get("band_name")
+            blocks.append(f"""<div style="background:#0f172a;border-radius:12px;padding:20px;margin:0 0 16px">
+      <p style="margin:0 0 6px;font-size:18px;font-weight:700;color:#fff">🎵 {title}{f' — {band}' if band else ''}</p>
+      <p style="margin:0 0 6px">🕘 {fr_date(tomorrow)}{f' à {time}' if time else ''}</p>
+      <p style="margin:0 0 6px">📍 <strong>{name}</strong></p>
+      {f'<p style="margin:0 0 14px;color:#cbd5e1">{address}</p>' if address else ''}
+      <a href="{gmaps}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;background:#fff;color:#1a73e8;text-decoration:none;border-radius:50px;font-weight:600">Itinéraire Google Maps</a>
+      <a href="{waze}" style="display:inline-block;margin:0 0 8px;padding:10px 18px;background:#33ccff;color:#0f172a;text-decoration:none;border-radius:50px;font-weight:600">Itinéraire Waze</a>
+    </div>""")
+        html = f"""<div style="background:#0f172a;padding:32px 16px;font-family:Arial,sans-serif">
+  <div style="max-width:560px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;color:#e2e8f0">
+    <h1 style="margin:0 0 16px;font-size:22px;color:#38bdf8">⏰ C'est demain !</h1>
+    <p style="margin:0 0 20px">Bonjour {user.get('name') or m.get('pseudo') or ''}, petit rappel {'de vos concerts' if len(gigs) > 1 else 'de votre concert'} de demain :</p>
+    {''.join(blocks)}
+    <a href="{app_url}/musician" style="display:inline-block;margin-top:8px;padding:14px 28px;background:linear-gradient(135deg,#38bdf8,#9333ea);color:#fff;text-decoration:none;border-radius:50px;font-weight:600">Voir mon planning</a>
+    <p style="margin:24px 0 0;font-size:12px;color:#94a3b8">Bon concert ! Vous pouvez désactiver ces rappels dans Paramètres → Notifications (Rappels de concerts).</p>
+  </div>
+</div>"""
+        subject = f"⏰ Demain : {gigs[0].get('title') or 'Concert'}" + (f" et {len(gigs) - 1} autre(s)" if len(gigs) > 1 else "")
+        if await send_email(user["email"], subject, html, from_email=f"Jam Connexion <{SENDER_EMAIL}>", idempotency_key=f"concert-reminder-{uid}-{tomorrow}"):
+            sent += 1
+    logger.info(f"⏰ Concert reminder emails sent: {sent}")
+    return sent
+
+
 @router.post("/cron/band-reminders")
 async def cron_band_reminders(request: Request, authorization: str | None = Header(None)):
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
@@ -167,6 +236,10 @@ async def cron_band_reminders(request: Request, authorization: str | None = Head
             await send_band_reminders()
         except Exception as e:
             logger.error(f"Band reminders failed: {e}")
+        try:
+            await send_concert_reminder_emails()
+        except Exception as e:
+            logger.error(f"Concert reminder emails failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
 

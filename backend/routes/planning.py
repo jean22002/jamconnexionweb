@@ -123,13 +123,23 @@ def fr_date(value) -> str:
 
 
 
-def _email_application(user_id, status, venue, slot, app_id):
+def _email_application(user_id, status, venue, slot, app_id, plateau_title=None):
     """Email au candidat en arrière-plan (ne bloque jamais la réponse)."""
     import asyncio
     from utils.email import send_application_response_email
     asyncio.create_task(send_application_response_email(
         user_id, status, venue.get("name", "l'établissement"), fr_date(slot.get("date")),
-        slot.get("title"), slot.get("time") or slot.get("start_time"), app_id))
+        slot.get("title"), slot.get("time") or slot.get("start_time"), app_id, plateau_title))
+
+
+async def _email_plateau_members(app, status, venue, slot):
+    """Build 320z — candidature de plateau : email à chaque membre accepté du plateau (admin compris)."""
+    plateau = await db.plateaus.find_one({"id": app.get("plateau_id")}, {"_id": 0, "title": 1, "admin_user_id": 1, "members": 1})
+    if not plateau:
+        return
+    users = {plateau.get("admin_user_id")} | {m.get("user_id") for m in plateau.get("members") or [] if m.get("status") == "accepted"}
+    for uid in users - {None, ""}:
+        _email_application(uid, status, venue, slot, f"{app['id']}-{uid}", plateau.get("title") or app.get("plateau_title"))
 
 
 async def create_notification(user_id: str, notif_type: str, title: str, message: str, link: Optional[str] = None, data: Optional[dict] = None, push: bool = True):
@@ -1574,7 +1584,10 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
                 None,
                 data=application_notif_data(other["id"], slot),
             )
-            _email_application(other_musician["user_id"], "slot_filled", venue, slot, other["id"])
+            if other.get("plateau_id"):
+                await _email_plateau_members(other, "slot_filled", venue, slot)
+            else:
+                _email_application(other_musician["user_id"], "slot_filled", venue, slot, other["id"])
 
     # Build 304 — karaoké / spectacle : événement de l'onglet dédié ; DJ et musiciens : concert
     from utils.artist_categories import slot_kind
@@ -1624,6 +1637,7 @@ async def accept_application(app_id: str, request: Request, current_user: dict =
         if app.get("plateau_id"):
             from routes.plateaus import notify_plateau_application_response
             await notify_plateau_application_response(app, slot, venue, accepted=True)
+            await _email_plateau_members(app, "accepted", venue, slot)
         else:
             # Legacy notification DB
             await create_notification(
@@ -1796,6 +1810,7 @@ async def reject_application(app_id: str, request: Request, current_user: dict =
         if app.get("plateau_id"):
             from routes.plateaus import notify_plateau_application_response
             await notify_plateau_application_response(app, slot, venue, accepted=False)
+            await _email_plateau_members(app, "rejected", venue, slot)
         else:
             # Legacy notification DB
             await create_notification(

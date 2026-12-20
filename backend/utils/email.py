@@ -673,7 +673,8 @@ async def send_password_reset_email(name: str, email: str, reset_token: str) -> 
 
 
 async def send_application_response_email(user_id: str, status: str, venue_name: str, date_label: str,
-                                          slot_title: str = None, time: str = None, app_id: str = None) -> bool:
+                                          slot_title: str = None, time: str = None, app_id: str = None,
+                                          plateau_title: str = None) -> bool:
     """Build 320y — email au musicien : candidature acceptée, refusée ou créneau pourvu."""
     try:
         from utils import get_db
@@ -686,20 +687,23 @@ async def send_application_response_email(user_id: str, status: str, venue_name:
         app_url = os.environ.get("APP_URL", "https://jamconnexion.com")
         when = f"{date_label}{f' à {time}' if time else ''}"
         title_line = f"<p style='margin:0 0 8px;color:#cbd5e1'>🎵 {slot_title}</p>" if slot_title else ""
+        if plateau_title:
+            title_line += f"<p style='margin:0 0 8px;color:#fbbf24'>🎸 Plateau « {plateau_title} »</p>"
+        who = f"du plateau « {plateau_title} »" if plateau_title else ""
         if status == "accepted":
-            subject = f"🎉 Candidature acceptée chez {venue_name}"
+            subject = f"🎉 {'Plateau accepté' if plateau_title else 'Candidature acceptée'} chez {venue_name}"
             headline = "Votre candidature est acceptée !"
-            body = f"<strong>{venue_name}</strong> a retenu votre candidature pour le <strong>{when}</strong>. Le concert est ajouté à votre planning et vous pouvez maintenant échanger avec l'établissement."
+            body = f"<strong>{venue_name}</strong> a retenu votre candidature {who} pour le <strong>{when}</strong>. Le concert est ajouté à votre planning et vous pouvez maintenant échanger avec l'établissement."
             color = "#22c55e"
         elif status == "slot_filled":
             subject = f"Créneau pourvu chez {venue_name}"
             headline = "Créneau pourvu"
-            body = f"Le créneau du <strong>{when}</strong> chez <strong>{venue_name}</strong> a été pourvu : votre candidature n'a pas été retenue. D'autres créneaux vous attendent sur Jam Connexion !"
+            body = f"Le créneau du <strong>{when}</strong> chez <strong>{venue_name}</strong> a été pourvu : votre candidature {who} n'a pas été retenue. D'autres créneaux vous attendent sur Jam Connexion !"
             color = "#f59e0b"
         else:
-            subject = f"Candidature non retenue chez {venue_name}"
+            subject = f"{'Plateau non retenu' if plateau_title else 'Candidature non retenue'} chez {venue_name}"
             headline = "Candidature non retenue"
-            body = f"Votre candidature pour le <strong>{when}</strong> chez <strong>{venue_name}</strong> n'a pas été retenue cette fois-ci. D'autres créneaux vous attendent sur Jam Connexion !"
+            body = f"Votre candidature {who} pour le <strong>{when}</strong> chez <strong>{venue_name}</strong> n'a pas été retenue cette fois-ci. D'autres créneaux vous attendent sur Jam Connexion !"
             color = "#ef4444"
         html = f"""<div style="background:#0f172a;padding:32px 16px;font-family:Arial,sans-serif">
   <div style="max-width:560px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;color:#e2e8f0">

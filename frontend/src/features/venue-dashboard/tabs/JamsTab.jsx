@@ -6,7 +6,7 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import TimeSelect from "../../../components/TimeSelect";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../../../utils/eventUtils";
-import { JamOrganizerField, HOST_STATUS } from "./JamOrganizerField";
+import { JamOrganizerField, RepeatWeeklyField, HOST_STATUS } from "./JamOrganizerField";
 
 export default function JamsTab({ 
   jams,
@@ -82,6 +82,7 @@ export default function JamsTab({
                   rows={3}
                 />
               </div>
+              <RepeatWeeklyField form={jamForm} setForm={setJamForm} />
               <Button 
                 onClick={handleCreateJam} 
                 className="w-full bg-primary hover:bg-primary/90 rounded-full"

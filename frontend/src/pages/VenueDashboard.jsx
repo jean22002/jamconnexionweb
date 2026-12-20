@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { JamOrganizerField, RepeatWeeklyField, weeklyDates } from "../features/venue-dashboard/tabs/JamOrganizerField";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { NotificationsList } from "../components/NotificationsList";
@@ -2161,8 +2162,16 @@ export default function VenueDashboard() {
         return;
       }
       
-      await axios.post(`${API}/jams`, jamForm, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success("Boeuf musical créé!");
+      const seriesDates = weeklyDates(jamForm.date, jamForm.repeat_until);
+      if (seriesDates.length > 1) {
+        const { repeat_until, ...event } = jamForm;
+        const res = await axios.post(`${API}/host-series/jams`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
+      } else {
+        const { repeat_until, ...event } = jamForm;
+        await axios.post(`${API}/jams`, event, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success("Boeuf musical créé!");
+      }
       
       // ⭐ Check for new badges after creating event
       triggerBadgeCheck();
@@ -2237,14 +2246,22 @@ export default function VenueDashboard() {
         return;
       }
       
-      await axios.post(`${API}/karaoke`, karaokeForm, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success("Soirée karaoké créée!");
+      const seriesDates = weeklyDates(karaokeForm.date, karaokeForm.repeat_until);
+      if (seriesDates.length > 1) {
+        const { repeat_until, ...event } = karaokeForm;
+        const res = await axios.post(`${API}/host-series/karaoke`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
+      } else {
+        const { repeat_until, ...event } = karaokeForm;
+        await axios.post(`${API}/karaoke`, event, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success("Soirée karaoké créée!");
+      }
       
       // ⭐ Check for new badges after creating event
       triggerBadgeCheck();
       
       setShowKaraokeDialog(false);
-      setKaraokeForm({ date: "", start_time: "", end_time: "", title: "", description: "", music_styles: [] });
+      setKaraokeForm({ date: "", start_time: "", end_time: "", title: "", description: "", music_styles: [], organizer_type: "venue", jam_host_musician_id: null, jam_host_name: null });
       fetchEvents();
     } catch (error) {
       const errorMsg = typeof error.response?.data?.detail === 'string' 
@@ -2266,14 +2283,22 @@ export default function VenueDashboard() {
         return;
       }
       
-      await axios.post(`${API}/spectacle`, spectacleForm, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success("Spectacle créé!");
+      const seriesDates = weeklyDates(spectacleForm.date, spectacleForm.repeat_until);
+      if (seriesDates.length > 1) {
+        const { repeat_until, ...event } = spectacleForm;
+        const res = await axios.post(`${API}/host-series/spectacle`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
+      } else {
+        const { repeat_until, ...event } = spectacleForm;
+        await axios.post(`${API}/spectacle`, event, { headers: { Authorization: `Bearer ${token}` } });
+        toast.success("Spectacle créé!");
+      }
       
       // ⭐ Check for new badges after creating event
       triggerBadgeCheck();
       
       setShowSpectacleDialog(false);
-      setSpectacleForm({ date: "", start_time: "", end_time: "", type: "", artist_name: "", description: "", price: "" });
+      setSpectacleForm({ date: "", start_time: "", end_time: "", type: "", artist_name: "", description: "", price: "", organizer_type: "venue", jam_host_musician_id: null, jam_host_name: null });
       fetchEvents();
     } catch (error) {
       const errorMsg = typeof error.response?.data?.detail === 'string' 
@@ -3277,6 +3302,7 @@ export default function VenueDashboard() {
                   <DialogContent className="glassmorphism border-white/10 max-w-lg max-h-[90vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>Créer un spectacle</DialogTitle></DialogHeader>
                     <div className="space-y-4 mt-4">
+                      <JamOrganizerField form={spectacleForm} setForm={setSpectacleForm} kind="spectacle" />
                       <div className="grid grid-cols-3 gap-4">
                         <div className="space-y-2">
                           <Label>Date</Label>
@@ -3499,6 +3525,7 @@ export default function VenueDashboard() {
                     </div>
                     <DialogFooter>
                       <Button onClick={() => setShowSpectacleDialog(false)} variant="outline">Annuler</Button>
+                      <RepeatWeeklyField form={spectacleForm} setForm={setSpectacleForm} />
                       <Button onClick={createSpectacle} className="bg-primary hover:bg-primary/90">Créer</Button>
                     </DialogFooter>
                   </DialogContent>

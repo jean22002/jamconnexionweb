@@ -237,9 +237,9 @@ async def update_payment_status(
         raise HTTPException(status_code=404, detail="Event not found")
     from utils.artist_categories import sync_musician_event_copies
     await sync_musician_event_copies(db, event_id, {"payment_status": payment_status})  # Build 308
-    if collection_name == "jams":
+    if collection_name in ("jams", "karaoke", "spectacle"):
         from utils.jam_host import sync_host_payment
-        await sync_host_payment(db, event_id)  # Build 320ze — paiement validé → comptabilité de l'animateur
+        await sync_host_payment(db, event_id, collection_name)  # Build 320ze — paiement validé → comptabilité de l'animateur
     
     return {"message": "Payment status updated", "payment_status": payment_status}
 

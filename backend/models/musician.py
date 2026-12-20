@@ -24,6 +24,8 @@ class BandInfo(BaseModel):
     # Nouveaux champs
     band_type: Optional[str] = None
     jam_host: bool = False  # Build 320zd — projet Solo « animateur de bœuf »
+    karaoke_host: bool = False
+    spectacle_host: bool = False
     repertoire_type: Optional[str] = None
     show_duration: Optional[str] = None
     admin_id: Optional[str] = None

@@ -1,4 +1,5 @@
 import { Button } from "../../../components/ui/button";
+import { JamOrganizerField, RepeatWeeklyField, HOST_STATUS } from "./JamOrganizerField";
 import { Plus, Edit, Trash2, Calendar, Clock, Mic, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Label } from "../../../components/ui/label";
@@ -34,6 +35,7 @@ export default function KaraokeTab({
               <DialogTitle>Créer une soirée karaoké</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-4">
+              <JamOrganizerField form={karaokeForm} setForm={setKaraokeForm} kind="karaoke" />
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>Date</Label>
@@ -112,6 +114,7 @@ export default function KaraokeTab({
                 </div>
               </div>
 
+              <RepeatWeeklyField form={karaokeForm} setForm={setKaraokeForm} />
               <Button 
                 onClick={handleCreateKaraoke} 
                 className="w-full bg-primary hover:bg-primary/90 rounded-full"
@@ -148,6 +151,10 @@ export default function KaraokeTab({
                 </div>
               )}
               <h3 className="font-semibold text-lg mb-2">{karaoke.title || 'Soirée Karaoké'}</h3>
+              {karaoke.organizer_type === "host" && karaoke.jam_host_name && (
+                <p className="text-sm mb-2 text-amber-300" data-testid={`venue-karaoke-host-${karaoke.id}`}>🎤 Animé par <strong>{karaoke.jam_host_name}</strong>
+                  <span className={`block text-xs ${HOST_STATUS[karaoke.jam_host_status || "pending"].cls}`}>{HOST_STATUS[karaoke.jam_host_status || "pending"].label}</span></p>
+              )}
               <div className="space-y-1 text-sm text-muted-foreground mb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />

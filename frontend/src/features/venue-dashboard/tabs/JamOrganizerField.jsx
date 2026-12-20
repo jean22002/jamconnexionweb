@@ -13,8 +13,16 @@ export const HOST_STATUS = {
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Build 320zd — bœuf organisé par l'établissement ou animé par un projet Solo « animateur de bœuf »
-export const JamOrganizerField = ({ form, setForm }) => {
+const LABELS = {
+  jams: { host: "🎤 Un animateur", who: "animateur de bœuf", by: "Animé par", opt: "« Animateur de bœuf »" },
+  karaoke: { host: "🎤 Un animateur", who: "animateur karaoké", by: "Animé par", opt: "« Animateur karaoké »" },
+  spectacle: { host: "🎭 Un artiste inscrit", who: "artiste de spectacle", by: "Joué par", opt: "« Artiste de spectacle »" },
+};
+
+// Build 320zd/zg — organisé par l'établissement ou confié à un projet Solo (bœuf, karaoké, spectacle)
+export const JamOrganizerField = ({ form, setForm, kind = "jams" }) => {
+  const L = LABELS[kind];
+  const nameField = kind === "karaoke" ? "host_name" : kind === "spectacle" ? "artist_name" : null;
   const isHost = form.organizer_type === "host";
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
@@ -24,7 +32,7 @@ export const JamOrganizerField = ({ form, setForm }) => {
     const t = setTimeout(async () => {
       try {
         const res = await axios.get(`${API}/jam-hosts/search`, {
-          params: { query: q.trim() },
+          params: { query: q.trim(), kind },
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
         setResults(res.data || []);
@@ -33,7 +41,7 @@ export const JamOrganizerField = ({ form, setForm }) => {
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [q, isHost, form.jam_host_musician_id]);
+  }, [q, isHost, form.jam_host_musician_id, kind]);
 
   const setType = (type) => setForm({ ...form, organizer_type: type, ...(type === "venue" ? { jam_host_musician_id: null, jam_host_name: null } : {}) });
 
@@ -41,7 +49,7 @@ export const JamOrganizerField = ({ form, setForm }) => {
     <div className="space-y-3" data-testid="jam-organizer-field">
       <Label>Organisé par</Label>
       <div className="grid grid-cols-2 gap-2">
-        {[["venue", "🏠 L'établissement"], ["host", "🎤 Un animateur"]].map(([value, label]) => (
+        {[["venue", "🏠 L'établissement"], ["host", L.host]].map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -59,7 +67,7 @@ export const JamOrganizerField = ({ form, setForm }) => {
       {isHost && form.jam_host_musician_id && (
         <div className="flex items-center justify-between p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="jam-host-selected">
           <div>
-            <span className="text-sm font-medium text-amber-300">🎤 Animé par {form.jam_host_name}</span>
+            <span className="text-sm font-medium text-amber-300">🎤 {L.by} {form.jam_host_name}</span>
             {form.jam_host_status && HOST_STATUS[form.jam_host_status] && (
               <p className={`text-xs mt-1 ${HOST_STATUS[form.jam_host_status].cls}`} data-testid="jam-host-status">{HOST_STATUS[form.jam_host_status].label}</p>
             )}
@@ -72,14 +80,14 @@ export const JamOrganizerField = ({ form, setForm }) => {
 
       {isHost && !form.jam_host_musician_id && (
         <div className="space-y-2">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un animateur de bœuf par nom..." className="bg-black/20 border-white/10" data-testid="jam-host-search-input" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Rechercher un ${L.who} par nom...`} className="bg-black/20 border-white/10" data-testid="jam-host-search-input" />
           {results.length > 0 ? (
             <div className="max-h-48 overflow-y-auto bg-black/40 rounded-lg border border-white/10">
               {results.map((h) => (
                 <button
                   key={h.musician_id}
                   type="button"
-                  onClick={() => setForm({ ...form, organizer_type: "host", jam_host_musician_id: h.musician_id, jam_host_name: h.name, jam_host_status: "pending" })}
+                  onClick={() => setForm({ ...form, organizer_type: "host", jam_host_musician_id: h.musician_id, jam_host_name: h.name, jam_host_status: "pending", ...(nameField ? { [nameField]: h.name } : {}) })}
                   data-testid={`jam-host-option-${h.musician_id}`}
                   className="w-full text-left px-3 py-2 hover:bg-white/5 transition-colors flex items-center gap-3"
                 >
@@ -92,16 +100,41 @@ export const JamOrganizerField = ({ form, setForm }) => {
               ))}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground" data-testid="jam-host-empty">Aucun animateur de bœuf trouvé. Les musiciens peuvent s'inscrire en cochant « Animateur de bœuf » dans leur projet Solo.</p>
+            <p className="text-xs text-muted-foreground" data-testid="jam-host-empty">Aucun {L.who} trouvé. Les musiciens peuvent s'inscrire en cochant {L.opt} dans leur projet Solo.</p>
           )}
         </div>
       )}
       {isHost && (
         <>
           <RemunerationFields planningForm={form} setPlanningForm={setForm} />
-          <p className="text-xs text-muted-foreground">L'animateur verra ces conditions et devra accepter avant que l'animation soit confirmée.</p>
+          <p className="text-xs text-muted-foreground">Le musicien verra ces conditions et devra accepter avant que ce soit confirmé.</p>
         </>
       )}
+    </div>
+  );
+};
+
+// Build 320zg — série : répéter chaque semaine jusqu'à une date (création uniquement)
+export const weeklyDates = (start, until) => {
+  if (!start || !until || until <= start) return start ? [start] : [];
+  const out = [];
+  const d = new Date(`${start}T12:00:00`);
+  const end = new Date(`${until}T12:00:00`);
+  while (d <= end && out.length < 26) {
+    out.push(d.toISOString().slice(0, 10));
+    d.setDate(d.getDate() + 7);
+  }
+  return out;
+};
+
+export const RepeatWeeklyField = ({ form, setForm }) => {
+  const dates = weeklyDates(form.date, form.repeat_until);
+  const day = form.date ? new Date(`${form.date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : "";
+  return (
+    <div className="space-y-2 p-3 rounded-lg border border-white/10 bg-black/10" data-testid="repeat-weekly-field">
+      <Label>Répéter chaque semaine{day ? ` (tous les ${day}s)` : ""} jusqu'au</Label>
+      <Input type="date" value={form.repeat_until || ""} min={form.date || undefined} onChange={(e) => setForm({ ...form, repeat_until: e.target.value })} className="bg-black/20 border-white/10" data-testid="repeat-until-input" />
+      {dates.length > 1 && <p className="text-xs text-primary" data-testid="repeat-dates-count">{dates.length} dates seront créées{form.organizer_type === "host" ? " et proposées en une seule fois" : ""}</p>}
     </div>
   );
 };

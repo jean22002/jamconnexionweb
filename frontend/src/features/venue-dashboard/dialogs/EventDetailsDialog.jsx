@@ -435,6 +435,11 @@ export function EventDetailsDialog({
             )}
 
             {/* Champs spécifiques au Bœuf */}
+            {['karaoke', 'spectacle'].includes(selectedEventType) && (isEditing ? (
+              <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} kind={selectedEventType} />
+            ) : selectedEvent.organizer_type === "host" && selectedEvent.jam_host_name ? (
+              <p className="text-sm text-amber-300" data-testid="event-host-organizer">{selectedEventType === 'spectacle' ? '🎭 Joué par' : '🎤 Animé par'} <strong>{selectedEvent.jam_host_name}</strong></p>
+            ) : null)}
             {selectedEventType === 'jam' && (
               <>
                 {isEditing ? (

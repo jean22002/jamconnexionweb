@@ -95,6 +95,8 @@ class JamEventResponse(BaseModel):
     organizer_type: Optional[str] = "venue"
     jam_host_musician_id: Optional[str] = None
     jam_host_name: Optional[str] = None
+    series_id: Optional[str] = None
+    host_invoice_file: Optional[str] = None
     jam_host_status: Optional[str] = None  # pending | accepted | declined
     payment: Optional[str] = None  # cachet proposé à l'animateur (texte libre)
 
@@ -209,6 +211,12 @@ class KaraokeEvent(BaseModel, PaymentValidationMixin):
     amount: Optional[float] = None
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
+    # Build 320zg — confié à un projet Solo (animateur / artiste) + séries
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None
+    payment: Optional[str] = None
 
 class KaraokeEventResponse(BaseModel):
     id: str
@@ -233,6 +241,14 @@ class KaraokeEventResponse(BaseModel):
     amount: Optional[float] = None
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
+    # Build 320zg — confié à un projet Solo (animateur / artiste) + séries
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None
+    payment: Optional[str] = None
+    series_id: Optional[str] = None
+    host_invoice_file: Optional[str] = None
     # Build 214 (sync mobile) — Champs additionnels acceptés en PATCH partial.
     has_catering: Optional[bool] = None
     catering_drinks: Optional[int] = None
@@ -252,6 +268,12 @@ class SpectacleEvent(BaseModel, PaymentValidationMixin):
     amount: Optional[float] = None
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
+    # Build 320zg — confié à un projet Solo (animateur / artiste) + séries
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None
+    payment: Optional[str] = None
 
 class SpectacleEventResponse(BaseModel):
     id: str
@@ -280,6 +302,14 @@ class SpectacleEventResponse(BaseModel):
     amount: Optional[float] = None
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
+    # Build 320zg — confié à un projet Solo (animateur / artiste) + séries
+    organizer_type: Optional[str] = "venue"
+    jam_host_musician_id: Optional[str] = None
+    jam_host_name: Optional[str] = None
+    jam_host_status: Optional[str] = None
+    payment: Optional[str] = None
+    series_id: Optional[str] = None
+    host_invoice_file: Optional[str] = None
     # Build 214 (sync mobile) — Champs additionnels acceptés en PATCH partial.
     music_styles: Optional[List[str]] = None
     is_free: Optional[bool] = None

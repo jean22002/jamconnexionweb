@@ -274,9 +274,11 @@ async def send_jam_host_reminders() -> int:
     day = (datetime.now(ZoneInfo("Europe/Paris")) + timedelta(days=2)).strftime("%Y-%m-%d")
     app_url = os.environ.get("APP_URL", "https://jamconnexion.com")
     sent = 0
-    async for j in db.jams.find({"organizer_type": "host", "jam_host_status": "pending", "date": day,
+    from utils.jam_host import KINDS
+    for kind, k in KINDS.items():
+      async for j in db[kind].find({"organizer_type": "host", "jam_host_status": "pending", "date": day,
                                  "host_reminder_sent": {"$ne": True}}, {"_id": 0}):
-        res = await db.jams.update_one({"id": j["id"], "host_reminder_sent": {"$ne": True}}, {"$set": {"host_reminder_sent": True}})
+        res = await db[kind].update_one({"id": j["id"], "host_reminder_sent": {"$ne": True}}, {"$set": {"host_reminder_sent": True}})
         if not res.modified_count:
             continue
         m = await db.musicians.find_one({"id": j.get("jam_host_musician_id")}, {"_id": 0, "user_id": 1})
@@ -284,8 +286,8 @@ async def send_jam_host_reminders() -> int:
         if not user:
             continue
         when = fr_date(j.get("date")) + (f" à {j['start_time']}" if j.get("start_time") else "")
-        msg = f"{j.get('venue_name')} attend votre réponse pour animer son bœuf le {when}. Conditions : {conditions_text(j)}."
-        await create_notification(m["user_id"], "jam_host", "⏰ Réponse attendue pour un bœuf", msg, "/musician?tab=my-applications",
+        msg = f"{j.get('venue_name')} attend votre réponse pour {k['verb']} {k['the']} le {when}. Conditions : {conditions_text(j)}."
+        await create_notification(m["user_id"], "jam_host", f"⏰ Réponse attendue : {k['noun']}", msg, "/musician?tab=my-applications",
                                   data={"jam_id": j["id"], "date": j.get("date")})
         if user.get("email"):
             html = f"""<div style="background:#0f172a;padding:32px 16px;font-family:Arial,sans-serif">
@@ -297,7 +299,7 @@ async def send_jam_host_reminders() -> int:
   </div>
 </div>"""
             if await send_email(user["email"], f"⏰ {j.get('venue_name')} attend votre réponse", html,
-                                from_email=f"Jam Connexion <{SENDER_EMAIL}>", idempotency_key=f"jam-host-reminder-{j['id']}"):
+                                from_email=f"Jam Connexion <{SENDER_EMAIL}>", idempotency_key=f"host-reminder-{kind}-{j['id']}"):
                 sent += 1
     logger.info(f"⏰ Jam host reminders sent: {sent}")
     return sent

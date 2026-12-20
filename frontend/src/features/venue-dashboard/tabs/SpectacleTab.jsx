@@ -1,4 +1,5 @@
 import { Button } from "../../../components/ui/button";
+import { HOST_STATUS } from "./JamOrganizerField";
 import { Plus, Edit, Trash2, Calendar, Clock, Theater, Users } from "lucide-react";
 import { sortEventsUpcomingFirst, isEventPast, pastEventCardClass } from "../../../utils/eventUtils";
 
@@ -45,6 +46,10 @@ export default function SpectacleTab({
                 </div>
               )}
               <h3 className="font-semibold text-lg mb-2">{spectacle.title || 'Spectacle'}</h3>
+              {spectacle.organizer_type === "host" && spectacle.jam_host_name && (
+                <p className="text-sm mb-2 text-amber-300" data-testid={`venue-spectacle-host-${spectacle.id}`}>🎭 Joué par <strong>{spectacle.jam_host_name}</strong>
+                  <span className={`block text-xs ${HOST_STATUS[spectacle.jam_host_status || "pending"].cls}`}>{HOST_STATUS[spectacle.jam_host_status || "pending"].label}</span></p>
+              )}
               <div className="space-y-1 text-sm text-muted-foreground mb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />

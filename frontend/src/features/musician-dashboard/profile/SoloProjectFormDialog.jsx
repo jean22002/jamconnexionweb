@@ -60,6 +60,8 @@ const EMPTY_SOLO = {
   label_name: "",
   has_sound_engineer: false,
   jam_host: false,
+  karaoke_host: false,
+  spectacle_host: false,
   payment_methods: [],
   looking_for_concerts: true,
   looking_for_members: false,
@@ -195,6 +197,8 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
       label_name: form.has_label ? form.label_name || null : null,
       has_sound_engineer: !!form.has_sound_engineer,
       jam_host: !!form.jam_host,
+      karaoke_host: !!form.karaoke_host,
+      spectacle_host: !!form.spectacle_host,
       payment_methods: form.payment_methods,
       looking_for_concerts: !!form.looking_for_concerts,
       looking_for_members: !!form.looking_for_members,
@@ -494,6 +498,22 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
                   <p className="text-xs text-muted-foreground mt-1">Les établissements pourront vous trouver et vous choisir pour animer leurs bœufs</p>
                 </div>
                 <Switch checked={!!form.jam_host} onCheckedChange={(v) => setForm({ ...form, jam_host: v })} data-testid="solo-jam-host-switch" />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 bg-amber-500/10 rounded-md border border-amber-500/30">
+                <div>
+                  <Label className="cursor-pointer">🎤 Animateur karaoké</Label>
+                  <p className="text-xs text-muted-foreground mt-1">Les établissements pourront vous choisir pour animer leurs soirées karaoké</p>
+                </div>
+                <Switch checked={!!form.karaoke_host} onCheckedChange={(v) => setForm({ ...form, karaoke_host: v })} data-testid="solo-karaoke-host-switch" />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 bg-amber-500/10 rounded-md border border-amber-500/30">
+                <div>
+                  <Label className="cursor-pointer">🎭 Artiste de spectacle</Label>
+                  <p className="text-xs text-muted-foreground mt-1">Les établissements pourront vous programmer pour leurs spectacles</p>
+                </div>
+                <Switch checked={!!form.spectacle_host} onCheckedChange={(v) => setForm({ ...form, spectacle_host: v })} data-testid="solo-spectacle-host-switch" />
               </div>
 
               <div className="space-y-2 p-3 bg-black/10 rounded-md border border-white/5">

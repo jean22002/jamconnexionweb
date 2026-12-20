@@ -340,27 +340,30 @@ async def get_venue_jams(venue_id: str):
 
 @router.get("/musicians/me/jam-invitations")
 async def my_jam_invitations(current_user: dict = Depends(get_current_user)):
-    """Build 320ze — propositions d'animation de bœuf reçues (à venir) avec les conditions."""
+    """Build 320ze/zg — propositions reçues (bœuf, karaoké, spectacle) avec conditions ; acceptées des 90 derniers jours."""
     musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
     if not musician:
         return []
-    from utils.jam_host import conditions_text
     from datetime import timedelta
+    from utils.jam_host import conditions_text, KINDS
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     since = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
     out = []
-    async for j in db.jams.find({"organizer_type": "host", "jam_host_musician_id": musician["id"],
-                                 "$or": [{"date": {"$gte": today}}, {"date": {"$gte": since}, "jam_host_status": "accepted"}]}, {"_id": 0}).sort("date", 1):
-        venue = await db.venues.find_one({"id": j["venue_id"]}, {"_id": 0, "name": 1, "city": 1, "address": 1}) or {}
-        out.append({"id": j["id"], "date": j.get("date"), "start_time": j.get("start_time"), "end_time": j.get("end_time"),
-                    "title": j.get("title"), "music_styles": j.get("music_styles") or [], "venue_id": j["venue_id"],
-                    "venue_name": venue.get("name") or j.get("venue_name"), "city": venue.get("city"), "address": venue.get("address"),
-                    "status": j.get("jam_host_status") or "pending", "conditions": conditions_text(j),
-                    "payment": j.get("payment"), "amount": j.get("amount"), "payment_method": j.get("payment_method"),
-                    "payment_mode": j.get("payment_mode"), "has_pa_system": j.get("has_pa_system"),
-                    "instruments_available": j.get("instruments_available") or [], "additional_info": j.get("additional_info"),
-                    "is_past": j.get("date", "") < today, "host_invoice_file": j.get("host_invoice_file"),
-                    "payment_status": j.get("payment_status")})
+    for kind, k in KINDS.items():
+        async for j in db[kind].find({"organizer_type": "host", "jam_host_musician_id": musician["id"],
+                                      "$or": [{"date": {"$gte": today}}, {"date": {"$gte": since}, "jam_host_status": "accepted"}]}, {"_id": 0}):
+            venue = await db.venues.find_one({"id": j["venue_id"]}, {"_id": 0, "name": 1, "city": 1, "address": 1}) or {}
+            out.append({"id": j["id"], "kind": kind, "kind_label": k["title"], "series_id": j.get("series_id"),
+                        "date": j.get("date"), "start_time": j.get("start_time"), "end_time": j.get("end_time"),
+                        "title": j.get("title") or j.get("type"), "music_styles": j.get("music_styles") or [], "venue_id": j["venue_id"],
+                        "venue_name": venue.get("name") or j.get("venue_name"), "city": venue.get("city"), "address": venue.get("address"),
+                        "status": j.get("jam_host_status") or "pending", "conditions": conditions_text(j),
+                        "payment": j.get("payment"), "amount": j.get("amount"), "payment_method": j.get("payment_method"),
+                        "payment_mode": j.get("payment_mode"), "has_pa_system": j.get("has_pa_system"),
+                        "instruments_available": j.get("instruments_available") or [], "additional_info": j.get("additional_info") or j.get("description"),
+                        "is_past": j.get("date", "") < today, "host_invoice_file": j.get("host_invoice_file"),
+                        "payment_status": j.get("payment_status")})
+    out.sort(key=lambda x: (x.get("date") or "", x.get("start_time") or ""))
     return out
 
 
@@ -368,23 +371,94 @@ class JamHostResponse(BaseModel):
     accept: bool
 
 
-@router.post("/jams/{jam_id}/host-response")
-async def jam_host_response(jam_id: str, body: JamHostResponse, current_user: dict = Depends(get_current_user)):
-    """Build 320ze — l'animateur choisi accepte ou refuse l'animation du bœuf."""
-    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
-    jam = await db.jams.find_one({"id": jam_id}, {"_id": 0})
-    if not musician or not jam or jam.get("organizer_type") != "host" or jam.get("jam_host_musician_id") != musician["id"]:
-        raise HTTPException(status_code=404, detail="Proposition d'animation introuvable")
+def _host_kind(kind: str) -> str:
+    from utils.jam_host import KINDS
+    if kind not in KINDS:
+        raise HTTPException(status_code=404, detail="Type d'événement inconnu")
+    return kind
+
+
+async def _host_event(kind: str, event_id: str, user_id: str):
+    musician = await db.musicians.find_one({"user_id": user_id}, {"_id": 0, "id": 1})
+    ev = await db[_host_kind(kind)].find_one({"id": event_id}, {"_id": 0})
+    if not musician or not ev or ev.get("organizer_type") != "host" or ev.get("jam_host_musician_id") != musician["id"]:
+        raise HTTPException(status_code=404, detail="Proposition introuvable")
+    return musician, ev
+
+
+@router.post("/{kind}/{event_id}/host-response")
+async def host_response(kind: str, event_id: str, body: JamHostResponse, current_user: dict = Depends(get_current_user)):
+    """Le projet Solo choisi accepte ou refuse (bœuf, karaoké, spectacle)."""
+    musician, ev = await _host_event(kind, event_id, current_user["id"])
     from utils.jam_host import respond
-    updated = await respond(db, jam, musician, body.accept)
+    updated = await respond(db, ev, musician, body.accept, kind)
     return {"status": updated["jam_host_status"]}
 
 
+@router.post("/host-series/{series_id}/response")
+async def host_series_response(series_id: str, body: JamHostResponse, kind: str = "jams", current_user: dict = Depends(get_current_user)):
+    """Build 320zg — accepter / refuser d'un coup toutes les dates encore en attente d'une série."""
+    from utils.jam_host import respond, KINDS
+    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    evs = await db[_host_kind(kind)].find({"series_id": series_id, "organizer_type": "host", "jam_host_musician_id": (musician or {}).get("id"),
+                                           "jam_host_status": "pending"}, {"_id": 0}).sort("date", 1).to_list(60)
+    if not musician or not evs:
+        raise HTTPException(status_code=404, detail="Aucune date en attente dans cette série")
+    for i, ev in enumerate(evs):
+        await respond(db, ev, musician, body.accept, kind, notify_venue=False)
+    venue = await db.venues.find_one({"id": evs[0]["venue_id"]}, {"_id": 0, "user_id": 1}) or {}
+    if venue.get("user_id"):
+        from routes.planning import create_notification
+        k = KINDS[kind]
+        await create_notification(venue["user_id"], "jam_host_response",
+                                  f"🎤 Série de {k['noun']} {'confirmée' if body.accept else 'refusée'}",
+                                  f"{evs[0].get('jam_host_name')} {'a accepté' if body.accept else 'a refusé'} les {len(evs)} dates proposées.",
+                                  "/venue", data={"series_id": series_id, "kind": kind})
+    return {"updated": len(evs), "status": "accepted" if body.accept else "declined"}
+
+
+@router.post("/host-series/{kind}")
+async def create_host_series(kind: str, body: dict, current_user: dict = Depends(get_current_user)):
+    """Build 320zg — créer d'un coup une série de dates (ex. tous les jeudis) avec le même projet Solo : 1 seule proposition."""
+    from utils.jam_host import resolve_jam_host, apply_jam_host, _notify
+    _host_kind(kind)
+    if current_user["role"] != "venue":
+        raise HTTPException(status_code=403, detail="Réservé aux établissements")
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
+    if not venue:
+        raise HTTPException(status_code=404, detail="Venue profile not found")
+    dates = sorted({d for d in body.get("dates") or [] if isinstance(d, str) and len(d) == 10})
+    if not 1 <= len(dates) <= 26:
+        raise HTTPException(status_code=400, detail="Choisissez entre 1 et 26 dates")
+    model = {"jams": JamEvent, "karaoke": KaraokeEvent, "spectacle": SpectacleEvent}[kind]
+    base = model(**{**(body.get("event") or {}), "date": dates[0]}).model_dump()
+    base.update(await resolve_jam_host(db, base, None, kind))
+    taken = {e["date"] async for e in db[kind].find({"venue_id": venue["id"], "date": {"$in": dates}}, {"_id": 0, "date": 1})}
+    dates = [d for d in dates if d not in taken]
+    if not dates:
+        raise HTTPException(status_code=400, detail="Toutes ces dates ont déjà un événement de ce type")
+    series_id = str(uuid.uuid4()) if len(dates) > 1 else None
+    now = datetime.now(timezone.utc).isoformat()
+    created = []
+    for d in dates:
+        doc = {**base, "id": str(uuid.uuid4()), "venue_id": venue["id"], "venue_name": venue["name"], "date": d,
+               "series_id": series_id, "created_at": now}
+        await db[kind].insert_one(doc)
+        doc.pop("_id", None)
+        created.append(doc)
+    if base.get("organizer_type") == "host":
+        if series_id:
+            await _notify(db, base["jam_host_musician_id"], created[0], venue, kind=kind, dates=dates)
+        else:
+            await apply_jam_host(db, created[0], venue, None, kind)
+    return {"series_id": series_id, "created": len(created), "dates": dates, "skipped": sorted(taken)}
+
+
 @router.get("/jam-hosts/search")
-async def search_jam_hosts_route(query: str = "", current_user: dict = Depends(get_current_user)):
-    """Build 320zd — projets Solo cochés « animateur de bœuf » (recherche par nom)."""
+async def search_jam_hosts_route(query: str = "", kind: str = "jams", current_user: dict = Depends(get_current_user)):
+    """Projets Solo cochés animateur (bœuf / karaoké) ou artiste de spectacle."""
     from utils.jam_host import search_jam_hosts
-    return await search_jam_hosts(db, query)
+    return await search_jam_hosts(db, query, kind=_host_kind(kind))
 
 
 @router.delete("/jams/{jam_id}")
@@ -992,9 +1066,9 @@ async def _patch_event(collection_name: str, event_type: str, event_id: str, pay
     updated = await collection.find_one({"id": event_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, event_id, updated)  # Build 320d
-    if collection_name == "jams":
+    if collection_name in ("jams", "karaoke", "spectacle"):
         from utils.jam_host import sync_host_payment
-        await sync_host_payment(db, event_id)
+        await sync_host_payment(db, event_id, collection_name)
     participants_count = await db.event_participations.count_documents({
         "event_id": event_id,
         "event_type": event_type,
@@ -1066,8 +1140,12 @@ async def create_karaoke_event(data: KaraokeEvent, request: Request, current_use
         **data.model_dump(),
         "created_at": now
     }
+    from utils.jam_host import resolve_jam_host, apply_jam_host
+    karaoke_doc.update(await resolve_jam_host(db, karaoke_doc, None, "karaoke"))
     
     await db.karaoke.insert_one(karaoke_doc)
+    karaoke_doc.pop("_id", None)
+    await apply_jam_host(db, karaoke_doc, venue, None, "karaoke")
     
     return KaraokeEventResponse(**karaoke_doc)
 
@@ -1097,7 +1175,11 @@ async def delete_karaoke(karaoke_id: str, request: Request, current_user: dict =
     if not venue:
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
+    _prev = await db.karaoke.find_one({"id": karaoke_id, "venue_id": venue["id"]}, {"_id": 0})
     result = await db.karaoke.delete_one({"id": karaoke_id, "venue_id": venue["id"]})
+    if result.deleted_count and _prev:
+        from utils.jam_host import remove_jam_host
+        await remove_jam_host(db, _prev, venue, "karaoke")
     if result.deleted_count:
         from routes.plateaus import purge_concert_copies
         await purge_concert_copies([karaoke_id])  # Build 320d
@@ -1122,6 +1204,8 @@ async def update_karaoke(karaoke_id: str, data: KaraokeEvent, request: Request, 
     
     update_data = data.model_dump()
     update_data["venue_name"] = venue["name"]
+    from utils.jam_host import resolve_jam_host, apply_jam_host
+    update_data.update(await resolve_jam_host(db, update_data, karaoke, "karaoke"))
     
     await db.karaoke.update_one(
         {"id": karaoke_id},
@@ -1129,6 +1213,7 @@ async def update_karaoke(karaoke_id: str, data: KaraokeEvent, request: Request, 
     )
     
     updated = await db.karaoke.find_one({"id": karaoke_id}, {"_id": 0})
+    await apply_jam_host(db, updated, venue, karaoke, "karaoke")
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, karaoke_id, updated)  # Build 320d
     return KaraokeEventResponse(**updated)
@@ -1155,8 +1240,12 @@ async def create_spectacle_event(data: SpectacleEvent, request: Request, current
         **data.model_dump(),
         "created_at": now
     }
+    from utils.jam_host import resolve_jam_host, apply_jam_host
+    spectacle_doc.update(await resolve_jam_host(db, spectacle_doc, None, "spectacle"))
     
     await db.spectacle.insert_one(spectacle_doc)
+    spectacle_doc.pop("_id", None)
+    await apply_jam_host(db, spectacle_doc, venue, None, "spectacle")
     
     return SpectacleEventResponse(**spectacle_doc)
 
@@ -1186,7 +1275,11 @@ async def delete_spectacle(spectacle_id: str, request: Request, current_user: di
     if not venue:
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
+    _prev = await db.spectacle.find_one({"id": spectacle_id, "venue_id": venue["id"]}, {"_id": 0})
     result = await db.spectacle.delete_one({"id": spectacle_id, "venue_id": venue["id"]})
+    if result.deleted_count and _prev:
+        from utils.jam_host import remove_jam_host
+        await remove_jam_host(db, _prev, venue, "spectacle")
     if result.deleted_count:
         from routes.plateaus import purge_concert_copies
         await purge_concert_copies([spectacle_id])  # Build 320d
@@ -1211,6 +1304,8 @@ async def update_spectacle(spectacle_id: str, data: SpectacleEvent, request: Req
     
     update_data = data.model_dump()
     update_data["venue_name"] = venue["name"]
+    from utils.jam_host import resolve_jam_host, apply_jam_host
+    update_data.update(await resolve_jam_host(db, update_data, spectacle, "spectacle"))
     
     await db.spectacle.update_one(
         {"id": spectacle_id},
@@ -1218,6 +1313,7 @@ async def update_spectacle(spectacle_id: str, data: SpectacleEvent, request: Req
     )
     
     updated = await db.spectacle.find_one({"id": spectacle_id}, {"_id": 0})
+    await apply_jam_host(db, updated, venue, spectacle, "spectacle")
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, spectacle_id, updated)  # Build 320d
     return SpectacleEventResponse(**updated)
@@ -1740,6 +1836,8 @@ async def update_karaoke_payment_status(
         {"id": karaoke_id},
         {"$set": {"payment_status": data.payment_status}}
     )
+    from utils.jam_host import sync_host_payment
+    await sync_host_payment(db, karaoke_id, "karaoke")
     
     return {"success": True, "payment_status": data.payment_status}
 
@@ -1772,6 +1870,8 @@ async def update_spectacle_payment_status(
         {"id": spectacle_id},
         {"$set": {"payment_status": data.payment_status}}
     )
+    from utils.jam_host import sync_host_payment
+    await sync_host_payment(db, spectacle_id, "spectacle")
     
     return {"success": True, "payment_status": data.payment_status}
 
@@ -1860,25 +1960,23 @@ async def upload_jam_invoice(
     return {"success": True, "invoice_url": invoice_url}
 
 
-@router.post("/jams/{jam_id}/host-invoice")
-async def upload_jam_host_invoice(jam_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
-    """Build 320zf — l'animateur dépose sa facture : visible dans la comptabilité de l'établissement et dans la sienne."""
-    musician = await db.musicians.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
-    jam = await db.jams.find_one({"id": jam_id}, {"_id": 0})
-    if not musician or not jam or jam.get("organizer_type") != "host" or jam.get("jam_host_musician_id") != musician["id"] \
-            or jam.get("jam_host_status") != "accepted":
+@router.post("/{kind}/{event_id}/host-invoice")
+async def upload_host_invoice(kind: str, event_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    """Build 320zf/zg — le projet Solo dépose sa facture : comptabilité de l'établissement et la sienne."""
+    musician, ev = await _host_event(kind, event_id, current_user["id"])
+    if ev.get("jam_host_status") != "accepted":
         raise HTTPException(status_code=404, detail="Animation introuvable ou pas encore acceptée")
-    invoice_url = await _store_invoice(current_user["id"], f"{jam_id}-animateur", file)
+    invoice_url = await _store_invoice(current_user["id"], f"{event_id}-animateur", file)
     now = datetime.now(timezone.utc).isoformat()
-    await db.jams.update_one({"id": jam_id}, {"$set": {"invoice_file": invoice_url, "host_invoice_file": invoice_url, "host_invoice_at": now}})
-    await db.musician_accounting.update_one({"musician_id": current_user["id"], "event_id": jam_id}, {"$set": {"invoice_file": invoice_url}})
-    await db.musicians.update_one({"id": musician["id"], "concerts.id": jam_id}, {"$set": {"concerts.$.invoice_file": invoice_url}})
-    venue = await db.venues.find_one({"id": jam["venue_id"]}, {"_id": 0, "user_id": 1}) or {}
+    await db[kind].update_one({"id": event_id}, {"$set": {"invoice_file": invoice_url, "host_invoice_file": invoice_url, "host_invoice_at": now}})
+    await db.musician_accounting.update_one({"musician_id": current_user["id"], "event_id": event_id}, {"$set": {"invoice_file": invoice_url}})
+    await db.musicians.update_one({"id": musician["id"], "concerts.id": event_id}, {"$set": {"concerts.$.invoice_file": invoice_url}})
+    venue = await db.venues.find_one({"id": ev["venue_id"]}, {"_id": 0, "user_id": 1}) or {}
     if venue.get("user_id"):
         from routes.planning import create_notification, fr_date
-        await create_notification(venue["user_id"], "jam_host_invoice", "🧾 Facture de l'animateur reçue",
-                                  f"{jam.get('jam_host_name')} a déposé sa facture pour le bœuf du {fr_date(jam.get('date'))}. Retrouvez-la dans votre comptabilité.",
-                                  "/venue", data={"jam_id": jam_id})
+        await create_notification(venue["user_id"], "jam_host_invoice", "🧾 Facture reçue",
+                                  f"{ev.get('jam_host_name')} a déposé sa facture pour le {fr_date(ev.get('date'))}. Retrouvez-la dans votre comptabilité.",
+                                  "/venue", data={"event_id": event_id, "kind": kind})
     return {"success": True, "invoice_url": invoice_url}
 
 

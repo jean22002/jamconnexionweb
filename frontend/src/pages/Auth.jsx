@@ -9,6 +9,7 @@ import { Music, Guitar, Mic2, Music2, ArrowLeft, Loader2, Check, X } from "lucid
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
 import { BirthDateField } from "../components/BirthDateField";
+import { CityAutocomplete } from "../components/CityAutocomplete";
 import { apiErrorMessage } from "../utils/apiError";
 
 export default function Auth() {
@@ -28,6 +29,7 @@ export default function Auth() {
     name: "",
     birth_date: ""
   });
+  const [melomaneCity, setMelomaneCity] = useState(null);
 
   useEffect(() => {
     const urlRole = searchParams.get("role");
@@ -60,13 +62,18 @@ export default function Auth() {
           setLoading(false);
           return;
         }
+        if (role === "melomane" && !melomaneCity?.city) {
+          toast.error("Choisissez votre ville dans la liste");
+          setLoading(false);
+          return;
+        }
         // Vérifier que les mots de passe correspondent
         if (formData.password !== formData.confirmPassword) {
           toast.error("Les mots de passe ne correspondent pas");
           setLoading(false);
           return;
         }
-        const user = await register(formData.email, formData.password, formData.name, role, { birth_date: formData.birth_date });
+        const user = await register(formData.email, formData.password, formData.name, role, { birth_date: formData.birth_date, ...(role === "melomane" ? { location: melomaneCity } : {}) });
         toast.success("Compte créé ! Confirmez votre email pour l'activer.");
         navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
       }
@@ -242,6 +249,18 @@ export default function Auth() {
                     onChange={(v) => setFormData({ ...formData, birth_date: v })}
                     isVenue={role === "venue"}
                   />
+                  {role === "melomane" && (
+                    <div className="space-y-1" data-testid="melomane-city-field">
+                      <CityAutocomplete
+                        value={melomaneCity?.city || ""}
+                        onSelect={setMelomaneCity}
+                        label="Votre ville"
+                        placeholder="Ex : Narbonne"
+                        testId="melomane-city-input"
+                      />
+                      <p className="text-xs text-muted-foreground">Pour vous proposer les concerts près de chez vous.</p>
+                    </div>
+                  )}
                 </TabsContent>
 
                 <div className="space-y-2">

@@ -958,3 +958,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 20/12/2026 Build 320zp : alerte unique « 200 établissements » envoyée à jamconnexion11@gmail.com (au lieu des comptes admin).
 - 20/12/2026 Build 320zq : bilan hebdo — chaque catégorie d'inscrits comparée à la semaine précédente (▲ vert / ▼ rouge / = stable, écart et %).
 - 20/12/2026 Build 320zr : bilan hebdo — top 3 des villes des nouveaux inscrits (ville du profil établissement/musicien/mélomane, sans tenir compte des majuscules ; sans ville ignorés).
+- 20/12/2026 Build 320zs : ville obligatoire à l'inscription des mélomanes (CityAutocomplete, suggestions officielles) → melomanes.city/postal_code/department/region/latitude/longitude ; les suggestions de ville ne soumettent plus le formulaire (type=button).

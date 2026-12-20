@@ -159,7 +159,8 @@ async def register(request: Request, data: UserRegister):
             "user_id": user_id,
             "pseudo": data.name,
             "favorite_styles": [],
-            "created_at": now
+            "created_at": now,
+            **_melomane_location(data.location),
         }
         await db.melomanes.insert_one(melomane_profile)
     
@@ -186,6 +187,20 @@ async def register(request: Request, data: UserRegister):
             created_at=now, subscription_status=subscription_status, trial_end=trial_end
         )
     )
+
+def _melomane_location(loc: dict | None) -> dict:
+    """Build 320zs — ville choisie à l'inscription du mélomane."""
+    loc = loc or {}
+    city = str(loc.get("city") or "").strip()[:100]
+    if not city:
+        return {}
+    out = {"city": city, "postal_code": str(loc.get("postalCode") or "")[:10] or None,
+           "department": str(loc.get("department") or "")[:5] or None, "region": str(loc.get("region") or "")[:100] or None}
+    lat, lon = loc.get("latitude"), loc.get("longitude")
+    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)) and -90 <= lat <= 90 and -180 <= lon <= 180 and (lat or lon):
+        out.update(latitude=float(lat), longitude=float(lon))
+    return out
+
 
 @router.post("/login")
 @limiter.limit("10/5minutes")

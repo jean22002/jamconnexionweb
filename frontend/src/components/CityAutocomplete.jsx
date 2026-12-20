@@ -131,6 +131,8 @@ export const CityAutocomplete = ({ value, onSelect, label = "Ville", placeholder
           {suggestions.map((city) => (
             <button
               key={`${city.code}-${city.codesPostaux?.[0]}`}
+              type="button"
+              data-testid={`${testId || 'city'}-suggestion-${city.code}`}
               onClick={() => handleSelect(city)}
               className="w-full px-4 py-3 text-left hover:bg-white/5 transition-colors flex items-start gap-3 border-b border-white/5 last:border-0"
             >

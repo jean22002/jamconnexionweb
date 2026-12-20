@@ -8,6 +8,7 @@ class UserRegister(BaseModel):
     role: str
     artist_type: Optional[str] = None
     birth_date: Optional[str] = None  # Build 302 — AAAA-MM-JJ, confidentielle
+    location: Optional[dict] = None  # Build 320zs — ville du mélomane (suggestions officielles)
 
 class UserLogin(BaseModel):
     email: EmailStr

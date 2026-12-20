@@ -548,7 +548,7 @@ function CreatePlateauForm({ profile, onCreated }) {
   const [adminProject, setAdminProject] = useState("solo"); // Build 229 — "solo" ou band_id
 
   const myBands = useMemo(
-    () => (profile?.bands || []).filter((b) => b.id || b.band_id).map((b) => ({ id: b.id || b.band_id, name: b.name || "Groupe" })),
+    () => (profile?.bands || []).filter((b) => (b.id || b.band_id) && b.is_admin !== false).map((b) => ({ id: b.id || b.band_id, name: b.name || "Groupe" })),
     [profile]
   );
 
@@ -752,7 +752,7 @@ function JoinPlateauBrowser({ profile }) {
     });
     (profile.bands || []).forEach((b) => {
       const bid = b.id || b.band_id;
-      if (!bid) return;
+      if (!bid || b.is_admin === false) return;
       projects.push({
         value: `band-${bid}`,
         label: b.name,

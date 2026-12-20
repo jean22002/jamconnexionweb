@@ -800,8 +800,8 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
     
     if band_id and band_id != "solo":
         # Find the band in musician's bands list
-        musician_bands = musician.get("bands", [])
-        band_info = next((b for b in musician_bands if band_id in (b.get("id"), f"{musician['id']}-{b.get('name', '')}")), None)
+        from utils.band_admin import find_own_band
+        band_info = await find_own_band(db, musician, current_user["id"], band_id)
         
         if not band_info:
             # Try to find in bands collection
@@ -930,12 +930,11 @@ async def create_application(data: ConcertApplication, request: Request, current
         band_name = data.band_name or musician.get("pseudo") or "Solo"
         is_solo = band_name == musician.get("pseudo") or "solo" in band_name.lower()
 
+        # Build 320w — seul l'administrateur (créateur) d'un groupe peut postuler avec lui
+        from utils.band_admin import find_own_band
+        own_band = await find_own_band(db, musician, current_user["id"], data.band_id, None if is_solo and not data.band_id else band_name)
         if not is_solo:
-            # Check if band exists in musician's bands
-            musician_bands = musician.get("bands", [])
-            band_exists = any(band.get("name") == band_name for band in musician_bands)
-
-            if not band_exists:
+            if not own_band:
                 raise HTTPException(
                     status_code=403,
                     detail="Vous ne pouvez postuler qu'avec vos propres groupes ou votre profil solo"

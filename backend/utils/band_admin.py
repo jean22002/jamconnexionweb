@@ -83,3 +83,20 @@ async def sync_admin_bands(db, admin_musician, bands, member_band_ids, user_id) 
     for band in bands or []:
         if isinstance(band, dict) and _bid(band) not in member_band_ids and await is_band_admin(db, admin_musician, band, user_id):
             await sync_band_to_members(db, admin_musician, band)
+
+
+NOT_ADMIN_APPLY = "Seul l'administrateur (créateur) du groupe peut postuler avec ce groupe"
+
+
+async def find_own_band(db, musician, user_id, band_id=None, band_name=None):
+    """Groupe du profil choisi pour une candidature ; 403 si le musicien n'en est que membre."""
+    from fastapi import HTTPException
+    bands = [b for b in musician.get("bands") or [] if isinstance(b, dict)]
+    band = None
+    if band_id:
+        band = next((b for b in bands if band_id in (_bid(b), f"{musician.get('id')}-{b.get('name', '')}")), None)
+    if band is None and band_name:
+        band = next((b for b in bands if (b.get("name") or "").strip().lower() == band_name.strip().lower()), None)
+    if band is not None and not await is_band_admin(db, musician, band, user_id):
+        raise HTTPException(status_code=403, detail=NOT_ADMIN_APPLY)
+    return band

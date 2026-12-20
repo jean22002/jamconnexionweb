@@ -3288,7 +3288,7 @@ export default function MusicianDashboard() {
           setShowBandSelectionModal(false);
           setPendingSlotId(null);
         }}
-        bands={profile?.bands || []}
+        bands={(profile?.bands || []).filter((b) => b.is_admin !== false)}
         onSelectBand={handleBandSelection}
         artistName={profile?.pseudo}
         artistType={profile?.artist_type}

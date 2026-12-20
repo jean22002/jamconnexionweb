@@ -63,6 +63,9 @@ async def _resolve_project(member_input: PlateauMemberInput) -> dict:
                 status_code=404,
                 detail=f"Groupe {band_id} introuvable sur le musicien",
             )
+        from utils.band_admin import is_band_admin, NOT_ADMIN_APPLY
+        if not await is_band_admin(db, musician, band, user_id):
+            raise HTTPException(status_code=403, detail=NOT_ADMIN_APPLY)
         project_name = band.get("name") or musician.get("pseudo") or "Groupe"
         music_styles = band.get("music_styles") or []
         photo = band.get("photo") or musician.get("profile_image")

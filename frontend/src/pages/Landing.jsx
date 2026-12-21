@@ -336,45 +336,12 @@ export default function Landing() {
       */}
 
       {/* Pricing Preview */}
-      <section className="py-24 md:py-32 relative">
+      {/* Build 324p — Établissement + Musicien gratuit côte à côte, PRO dessous, mélomane ensuite */}
+      <section className="py-24 md:py-32 relative" data-testid="landing-offers">
         <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-secondary/5"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
-              <h2 className="font-heading font-semibold text-3xl md:text-5xl tracking-tight">
-                <span className="text-gradient">Musicien PRO</span> à 4,99€/mois
-              </h2>
-              <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 rounded-xl px-6 py-4 border border-cyan-500/30">
-                <p className="text-cyan-400 font-bold text-lg mb-1">
-                  🎁 2 mois gratuits (3 mois en annuel)
-                </p>
-                <p className="text-sm text-cyan-300 font-medium">
-                  L'abonnement débute à la fin de l'essai
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Puis 4,99€/mois ou 49,90€/an • Réservé aux majeurs • Annulable à tout moment
-                </p>
-              </div>
-              <p className="text-muted-foreground text-lg">
-                Trouvez vos prochaines scènes et gérez votre activité : DJ, animateurs de bœuf ou karaoké, artistes de spectacle et musiciens.
-              </p>
-              
-              <ul className="space-y-4">
-                {[
-                  ...PRO_FEATURES.map((f) => ({ title: f.title.replace("🔎 ", ""), text: f.text })),
-                  { title: "Planning automatique", text: "Chaque soirée acceptée (concert, DJ, bœuf, karaoké, spectacle, séries) s'ajoute avec son cachet" },
-                ].map((item, index) => (
-                  <li key={`musician-feature-${index}`} className="flex items-start gap-3" data-testid={`landing-pro-feature-${index}`}>
-                    <div className="w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Check className="w-4 h-4 text-secondary" />
-                    </div>
-                    <span className="text-foreground"><strong>{item.title}</strong> <span className="text-muted-foreground">— {item.text}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            <div className="glassmorphism rounded-3xl p-8 neon-border relative overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+            <div className="glassmorphism rounded-3xl p-8 neon-border relative overflow-hidden h-full flex flex-col">
               {/* Badge Promo */}
               <div className="absolute top-0 right-0 bg-gradient-to-r from-orange-500 to-pink-500 text-white px-4 py-1 rounded-bl-2xl font-bold text-xs">
                 🎁 OFFRE LIMITÉE
@@ -426,7 +393,7 @@ export default function Landing() {
                 ))}
               </ul>
               
-              <Link to="/auth?role=venue" onClick={guard(["venue"])}>
+              <Link to="/auth?role=venue" onClick={guard(["venue"])} className="mt-auto">
                 <Button 
                   className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 font-heading font-semibold hover:shadow-[0_0_20px_rgba(217,70,239,0.5)] transition-all"
                   data-testid="pricing-cta"
@@ -436,41 +403,7 @@ export default function Landing() {
                 </Button>
               </Link>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Melomanes Section */}
-      {/* Build 324o — Musicien gratuit */}
-      <section className="py-24 md:py-32 relative" data-testid="landing-free-musician">
-        <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 via-transparent to-primary/5"></div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
-              <h2 className="font-heading font-semibold text-3xl md:text-5xl tracking-tight">
-                Gratuit pour les <span className="bg-gradient-to-r from-cyan-400 to-primary bg-clip-text text-transparent">musiciens</span>
-              </h2>
-              <p className="text-muted-foreground text-lg">
-                Musicien, groupe, DJ, animateur de bœuf ou de karaoké, artiste de spectacle : créez votre profil gratuitement,
-                faites-vous repérer par les établissements et candidatez aux scènes près de chez vous.
-              </p>
-              <ul className="space-y-4">
-                {[
-                  "Projet Solo : DJ, animateur ou artiste de spectacle",
-                  "Invitations des établissements à animer une soirée",
-                  "« Près de chez moi » et email du jeudi des sorties",
-                  "Passez PRO quand vous voulez, pour planning, comptabilité et stats"
-                ].map((item, index) => (
-                  <li key={`free-musician-${index}`} className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-4 h-4 text-cyan-400" />
-                    </div>
-                    <span className="text-foreground">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="glassmorphism rounded-3xl p-8 neon-border">
+            <div className="glassmorphism rounded-3xl p-8 neon-border h-full flex flex-col" data-testid="landing-free-musician">
               <div className="text-center mb-6">
                 <div className="w-16 h-16 rounded-full bg-cyan-500/20 flex items-center justify-center mx-auto mb-4">
                   <Music className="w-8 h-8 text-cyan-400" />
@@ -485,7 +418,10 @@ export default function Landing() {
                   "Carte et fiches détaillées des établissements",
                   "Candidature aux créneaux ouverts",
                   "Messagerie avec les établissements",
-                  "Notifications en temps réel"
+                  "Notifications en temps réel",
+                  "Projet Solo : DJ, animateur ou artiste de spectacle",
+                  "Invitations des établissements à animer une soirée",
+                  "« Près de chez moi » et email du jeudi des sorties"
                 ].map((item, index) => (
                   <li key={`free-musician-${index}`} className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
@@ -495,7 +431,7 @@ export default function Landing() {
                   </li>
                 ))}
               </ul>
-              <Link to="/musician-register" onClick={guard(["musician"])} data-testid="landing-free-musician-cta">
+              <Link to="/musician-register" onClick={guard(["musician"])} data-testid="landing-free-musician-cta" className="mt-auto">
                 <Button className="w-full bg-gradient-to-r from-cyan-600 to-primary hover:opacity-90 rounded-full py-6 font-heading font-semibold transition-all">
                   Créer mon profil musicien
                   <ArrowRight className="w-5 h-5 ml-2" />
@@ -506,6 +442,47 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="pb-24 md:pb-32 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div className="glassmorphism rounded-3xl p-8 md:p-12 neon-border">
+            <div className="space-y-6 max-w-5xl mx-auto" data-testid="landing-pro-section">
+              <h2 className="font-heading font-semibold text-3xl md:text-5xl tracking-tight">
+                <span className="text-gradient">Musicien PRO</span> à 4,99€/mois
+              </h2>
+              <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 rounded-xl px-6 py-4 border border-cyan-500/30">
+                <p className="text-cyan-400 font-bold text-lg mb-1">
+                  🎁 2 mois gratuits (3 mois en annuel)
+                </p>
+                <p className="text-sm text-cyan-300 font-medium">
+                  L'abonnement débute à la fin de l'essai
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Puis 4,99€/mois ou 49,90€/an • Réservé aux majeurs • Annulable à tout moment
+                </p>
+              </div>
+              <p className="text-muted-foreground text-lg">
+                Trouvez vos prochaines scènes et gérez votre activité : DJ, animateurs de bœuf ou karaoké, artistes de spectacle et musiciens.
+              </p>
+              
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  ...PRO_FEATURES.map((f) => ({ title: f.title.replace("🔎 ", ""), text: f.text })),
+                  { title: "Planning automatique", text: "Chaque soirée acceptée (concert, DJ, bœuf, karaoké, spectacle, séries) s'ajoute avec son cachet" },
+                ].map((item, index) => (
+                  <li key={`musician-feature-${index}`} className="flex items-start gap-3" data-testid={`landing-pro-feature-${index}`}>
+                    <div className="w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Check className="w-4 h-4 text-secondary" />
+                    </div>
+                    <span className="text-foreground"><strong>{item.title}</strong> <span className="text-muted-foreground">— {item.text}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Melomanes Section */}
       <section className="py-24 md:py-32 relative">
         <div className="absolute inset-0 bg-gradient-to-tl from-purple-500/5 via-transparent to-pink-500/5"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">

@@ -93,3 +93,17 @@ async def set_early_offer(body: EarlyOffer, admin: dict = Depends(get_admin_user
     await db.app_settings.update_one({"id": "venue_counter"}, {"$set": {"early_offer_active": body.active, "early_offer_updated_by": admin["id"],
                                                                        "early_offer_updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return await venue_counter(admin)
+
+
+@router.get("/admin/emails")
+async def export_emails(_: dict = Depends(get_admin_user)):
+    """Build 324p — emails par type de compte (hors comptes de test et emails exclus)."""
+    from utils.venue_offer import counter_settings
+    excluded = set((await counter_settings(db)).get("excluded_emails") or [])
+    out = {"venue": [], "musician": [], "melomane": []}
+    cursor = db.users.find({"role": {"$in": list(out)}, "is_test_account": {"$ne": True}}, {"_id": 0, "email": 1, "role": 1})
+    async for u in cursor:
+        email = (u.get("email") or "").strip().lower()
+        if email and email not in excluded and not email.endswith("@jamconnexion-test.fr"):
+            out[u["role"]].append(email)
+    return {k: sorted(set(v)) for k, v in out.items()}

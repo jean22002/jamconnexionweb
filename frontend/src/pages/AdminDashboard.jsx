@@ -24,6 +24,7 @@ import { AdminTestAccountsTab } from '../components/AdminTestAccountsTab';
 import { AdminSignupGateTab } from '../components/AdminSignupGateTab';
 import { AdminVenueCounter } from '../components/AdminVenueCounter';
 import { AdminEmailExport } from '../components/AdminEmailExport';
+import { AdminBroadcast } from '../components/AdminBroadcast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -510,6 +511,7 @@ export default function AdminDashboard() {
               <AdminSignupGateTab token={token} />
               <AdminVenueCounter token={token} />
               <AdminEmailExport token={token} />
+              <AdminBroadcast token={token} />
             </div>
           </TabsContent>
 

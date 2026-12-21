@@ -377,11 +377,13 @@ export default function Landing() {
               <ul className="space-y-4 mb-8">
                 {[
                   "Profil établissement complet et visibilité sur la carte",
+                  "Trouvez musiciens et groupes par style, instrument, ville ou département",
+                  "Publiez vos créneaux : musiciens et groupes candidatent, vous choisissez",
                   "Concerts, bœufs, karaokés et spectacles, en date unique ou en série",
-                  "Trouvez DJ, animateurs et artistes de spectacle, et confiez-leur vos soirées",
+                  "DJ, animateurs et artistes de spectacle : confiez-leur vos soirées",
+                  "Messagerie directe avec les musiciens et les groupes",
+                  "Planning des artistes, cachets, factures et musiciens GUSO",
                   "Alertes aux mélomanes proches et présence dans l'email du jeudi",
-                  "Candidatures, messagerie et planning des musiciens",
-                  "Comptabilité des cachets et factures des artistes",
                   "Badge établissement vérifié"
                 ].map((item, index) => (
                   <li key={`musician-feature-${index}`} className="flex items-center gap-3">
@@ -414,13 +416,14 @@ export default function Landing() {
               </div>
               <ul className="space-y-4 mb-8">
                 {[
-                  "Profil musicien & groupes (bio, styles, médias)",
+                  "Profil musicien & groupes (bio, styles, médias), membres invités par code",
                   "Carte et fiches détaillées des établissements",
-                  "Candidature aux créneaux ouverts",
-                  "Messagerie avec les établissements",
-                  "Notifications en temps réel",
+                  "Candidature aux créneaux ouverts, seul ou avec votre groupe",
+                  "🎤 Musiciens dispo : trouvez un zicos, un remplaçant ou un groupe",
+                  "🎛️ Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
+                  "🎸 Plateaux : montez une soirée à plusieurs groupes",
+                  "Amis, messagerie et notifications en temps réel",
                   "Projet Solo : DJ, animateur ou artiste de spectacle",
-                  "Invitations des établissements à animer une soirée",
                   "« Près de chez moi » et email du jeudi des sorties"
                 ].map((item, index) => (
                   <li key={`free-musician-${index}`} className="flex items-center gap-3">

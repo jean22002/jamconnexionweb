@@ -327,6 +327,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
             concerts_with_ids.append(concert_dict)
         update_data["concerts"] = concerts_with_ids
 
+    if update_data.get("bands"):  # Build 323d — pas d'espace en début / fin de nom de groupe
+        update_data["bands"] = [{**b, "name": b["name"].strip()} if isinstance(b, dict) and isinstance(b.get("name"), str) else b for b in update_data["bands"]]
     # Sync bands to the bands collection — uniquement si le client a envoyé bands
     member_band_ids = set()
     if "bands" in update_data and update_data.get("bands"):

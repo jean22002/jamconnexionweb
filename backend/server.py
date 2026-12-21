@@ -508,6 +508,12 @@ async def startup_db_client():
         logger.error(f"❌ Artist categories migration failed: {e}")
 
     try:
+        from utils.band_names import trim_band_names
+        logger.info(f"✅ Band names trimmed: {await trim_band_names(db)}")
+    except Exception as e:
+        logger.error(f"❌ Band names trim failed: {e}")
+
+    try:
         from utils.apple_reporting import ensure_indexes as _apple_idx
         await _apple_idx(apple_reports_routes.db)
     except Exception as e:

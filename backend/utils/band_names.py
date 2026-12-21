@@ -18,3 +18,20 @@ async def sync_band_name(db, band_id, name) -> None:
         await db.bands.update_one({"id": band_id, "name_key": {"$ne": key}}, {"$set": {"name": name, "name_key": key}})
     except DuplicateKeyError:
         logger.warning(f"Band rename sync skipped (same name already used by this musician): {band_id}")
+
+
+PAD = {"$regex": r"^\s|\s$"}
+
+
+async def trim_band_names(db) -> int:
+    n = 0
+    async for m in db.musicians.find({"bands.name": PAD}, {"_id": 0, "id": 1, "bands": 1}):
+        bands = [{**b, "name": b["name"].strip()} if isinstance(b, dict) and isinstance(b.get("name"), str) else b for b in m["bands"]]
+        await db.musicians.update_one({"id": m["id"]}, {"$set": {"bands": bands}})
+        n += 1
+    for coll in ("bands", "applications"):
+        field = "name" if coll == "bands" else "band_name"
+        async for d in db[coll].find({field: PAD}, {"_id": 0, "id": 1, field: 1}):
+            await db[coll].update_one({"id": d["id"]}, {"$set": {field: d[field].strip()}})
+            n += 1
+    return n

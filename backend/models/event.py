@@ -38,6 +38,17 @@ class PaymentValidationMixin:
         return self
 
 
+class PaymentTextMixin:
+    """Build 323d — réponses : payment (texte) toujours renseigné quand amount est connu."""
+
+    @model_validator(mode="after")
+    def _fill_payment_text(self):
+        amount = getattr(self, "amount", None)
+        if not getattr(self, "payment", None) and amount and getattr(self, "payment_method", None) != "promotion":
+            self.payment = f"{amount:g} €".replace(".", ",")
+        return self
+
+
 class JamEvent(BaseModel, PaymentValidationMixin):
     date: str
     start_time: str
@@ -62,7 +73,7 @@ class JamEvent(BaseModel, PaymentValidationMixin):
     jam_host_status: Optional[str] = None  # pending | accepted | declined
     payment: Optional[str] = None  # cachet proposé à l'animateur (texte libre)
 
-class JamEventResponse(BaseModel):
+class JamEventResponse(BaseModel, PaymentTextMixin):
     id: str
     venue_id: str
     venue_name: str = ""  # Default for older records
@@ -133,6 +144,7 @@ class ConcertEvent(BaseModel, PaymentValidationMixin):
     payment_method: Optional[str] = None
     payment_mode: Optional[str] = None  # especes, cheque, virement (si payment_method ∈ facture/guso)
     amount: Optional[float] = None
+    payment: Optional[str] = None  # Build 323d — cachet en texte, comme bœuf / karaoké / spectacle
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
     # GUSO fields (for intermittent artists)
@@ -148,7 +160,7 @@ class ConcertEvent(BaseModel, PaymentValidationMixin):
     # Build 239 — rattachement idempotent à une candidature acceptée
     application_id: Optional[str] = None
 
-class ConcertEventResponse(BaseModel):
+class ConcertEventResponse(BaseModel, PaymentTextMixin):
     id: str
     venue_id: str
     venue_name: str = ""  # Default for older records
@@ -183,6 +195,7 @@ class ConcertEventResponse(BaseModel):
     payment_method: Optional[str] = None
     payment_mode: Optional[str] = None
     amount: Optional[float] = None
+    payment: Optional[str] = None  # Build 323d
     payment_status: Optional[str] = "pending"
     invoice_file: Optional[str] = None
     # GUSO fields
@@ -218,7 +231,7 @@ class KaraokeEvent(BaseModel, PaymentValidationMixin):
     jam_host_status: Optional[str] = None
     payment: Optional[str] = None
 
-class KaraokeEventResponse(BaseModel):
+class KaraokeEventResponse(BaseModel, PaymentTextMixin):
     id: str
     venue_id: str
     venue_name: str = ""  # Default for older records
@@ -275,7 +288,7 @@ class SpectacleEvent(BaseModel, PaymentValidationMixin):
     jam_host_status: Optional[str] = None
     payment: Optional[str] = None
 
-class SpectacleEventResponse(BaseModel):
+class SpectacleEventResponse(BaseModel, PaymentTextMixin):
     id: str
     venue_id: str
     venue_name: str = ""  # Default for older records

@@ -734,7 +734,8 @@ async def _resolve_band(band_id: str):
     if musician_id:
         musician = await db.musicians.find_one({"id": musician_id}, {"_id": 0})
         if musician:
-            band = next((b for b in musician.get("bands", []) if b.get("name") == band_name), None)
+            # Build 323d — nom comparé sans espaces de début / fin
+            band = next((b for b in musician.get("bands", []) if (b.get("name") or "").strip() == band_name.strip()), None)
             if band:
                 return musician, band
 

@@ -969,7 +969,7 @@ async def patch_concert(concert_id: str, payload: dict, request: Request, curren
     allowed = {
         "status", "title", "description", "artist_name", "bands",
         "price", "music_styles", "start_time", "end_time",
-        "payment_method", "payment_mode", "amount", "payment_status", "invoice_file",
+        "payment_method", "payment_mode", "amount", "payment", "payment_status", "invoice_file",
         "has_catering", "catering_drinks", "catering_respect", "catering_tbd",
         "has_accommodation", "accommodation_capacity", "accommodation_tbd",
         "is_guso", "cachet_type", "guso_contract_type",
@@ -1032,15 +1032,17 @@ _JAM_PATCH_WHITELIST = {
     # Restauration (catering)
     "has_catering", "catering_drinks", "catering_meals",
     # Comptabilité
-    "payment_method", "payment_mode", "amount",
+    "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
+    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
 }
 _KARAOKE_PATCH_WHITELIST = {
     "title", "description", "date", "start_time", "end_time",
     "music_styles", "host_name",
     "has_catering", "catering_drinks", "catering_meals",
-    "payment_method", "payment_mode", "amount",
+    "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
+    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
 }
 _SPECTACLE_PATCH_WHITELIST = {
     "title", "description", "date", "start_time", "end_time",
@@ -1048,8 +1050,9 @@ _SPECTACLE_PATCH_WHITELIST = {
     "price", "ticket_price", "is_free",
     "music_styles",
     "has_catering", "has_accommodation",
-    "payment_method", "payment_mode", "amount",
+    "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
+    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
 }
 
 
@@ -1078,12 +1081,25 @@ async def _patch_event(collection_name: str, event_type: str, event_id: str, pay
     updates = {k: v for k, v in (payload or {}).items() if k in whitelist}
     if not updates:
         raise HTTPException(status_code=400, detail="No updatable field provided")
+    if updates.get("payment_method") == "promotion":
+        updates.update(payment_mode=None, amount=0)
+    elif updates.get("payment_method") in ("facture", "guso") and not updates.get("payment_mode", event.get("payment_mode")):
+        raise HTTPException(status_code=422, detail="payment_mode est obligatoire quand payment_method est 'facture' ou 'guso'")
+    if "payment_method" in updates:
+        updates["is_guso"] = updates["payment_method"] == "guso"
+    host_changed = "organizer_type" in updates or "jam_host_musician_id" in updates
+    if host_changed:
+        from utils.jam_host import resolve_jam_host
+        updates.update(await resolve_jam_host(db, {**event, **updates}, event, collection_name))
 
     await collection.update_one({"id": event_id}, {"$set": updates})
 
     updated = await collection.find_one({"id": event_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, event_id, updated)  # Build 320d
+    if host_changed:
+        from utils.jam_host import apply_jam_host
+        await apply_jam_host(db, updated, venue, event, collection_name)
     if collection_name in ("jams", "karaoke", "spectacle"):
         from utils.jam_host import sync_host_payment
         await sync_host_payment(db, event_id, collection_name)

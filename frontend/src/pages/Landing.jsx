@@ -11,6 +11,7 @@ import { CommunityCounts } from "../components/CommunityCounts";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 import { LaunchCountdown } from '../components/LaunchCountdown';
+import { JamSocialLinks } from '../components/JamSocialLinks';
 export default function Landing() {
   const { user } = useAuth();
   const [stats, setStats] = useState({ musicians: 0, venues: 0 });
@@ -589,6 +590,8 @@ export default function Landing() {
             <p className="text-muted-foreground text-sm">
               © 2026 Jam Connexion. Tous droits réservés.
             </p>
+
+            <JamSocialLinks />
             
             <div className="flex items-center gap-6">
               <Link to="/pricing" className="text-muted-foreground hover:text-white text-sm transition-colors">

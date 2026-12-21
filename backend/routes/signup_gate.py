@@ -1,6 +1,8 @@
 """Build 324 — ouverture / fermeture des inscriptions par type de profil (interrupteurs admin)."""
 from datetime import datetime, timezone
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -41,9 +43,14 @@ async def get_settings(_: dict = Depends(get_admin_user)):
 
 @router.put("/admin/signup-settings")
 async def put_settings(body: SignupSettings, admin: dict = Depends(get_admin_user)):
+    before = await signup_status()
     await db.app_settings.update_one(
         {"id": "signup"},
         {"$set": {**body.model_dump(), "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": admin["id"]}},
         upsert=True,
     )
+    from routes.waitlist import notify_opened  # Build 324b — prévenir la liste d'attente à l'ouverture
+    for role, is_open in body.model_dump().items():
+        if is_open and not before[role]:
+            asyncio.create_task(notify_opened(role))
     return {"open": body.model_dump()}

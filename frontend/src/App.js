@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { SiteSocialFooter } from "./components/SiteSocialFooter";
 import { Suspense } from "react";
 import { lazy } from "./utils/lazyWithReload";
 import { Toaster } from "sonner";
@@ -202,6 +203,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
+          <SiteSocialFooter />
       </BrowserRouter>
       </BadgeProvider>
     </AuthProvider>

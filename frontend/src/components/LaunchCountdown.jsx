@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Rocket } from 'lucide-react';
 import { LAUNCH_DATES } from '../config/launch';
 import { JamSocialLinks } from './JamSocialLinks';
+import { WaitlistForm } from './WaitlistForm';
 
 const parts = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -37,7 +38,8 @@ export const LaunchCountdown = () => {
       <div className="flex flex-wrap gap-3">
         {upcoming.map((d) => <Countdown key={d.key} item={d} now={now} />)}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <WaitlistForm />
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
         <p className="text-sm text-muted-foreground">Suivez-nous pour ne rien manquer :</p>
         <JamSocialLinks />
       </div>

@@ -1,0 +1,74 @@
+"""Build 324b — liste d'attente : email prévenu automatiquement à l'ouverture des inscriptions de son type de compte."""
+import logging
+import os
+import uuid
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, EmailStr
+
+from middleware.rate_limit import limiter
+from routes.reports import get_admin_user
+from utils.db import db
+
+logger = logging.getLogger(__name__)
+router = APIRouter(tags=["Waitlist"])
+LABELS = {"venue": "établissement", "musician": "musicien / artiste", "melomane": "mélomane"}
+REGISTER_PATH = {"venue": "/venue-register", "musician": "/musician-register", "melomane": "/auth?role=melomane"}
+
+
+class WaitlistIn(BaseModel):
+    email: EmailStr
+    role: Literal["venue", "musician", "melomane"]
+
+
+@router.post("/waitlist")
+@limiter.limit("10/hour")
+async def join_waitlist(request: Request, body: WaitlistIn):
+    email = body.email.strip().lower()
+    await db.waitlist.update_one(
+        {"email": email, "role": body.role},
+        {"$setOnInsert": {"id": str(uuid.uuid4()), "email": email, "role": body.role,
+                          "created_at": datetime.now(timezone.utc).isoformat(), "notified_at": None}},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
+@router.get("/admin/waitlist")
+async def waitlist_stats(_: dict = Depends(get_admin_user)):
+    out = {}
+    for role in LABELS:
+        out[role] = {"total": await db.waitlist.count_documents({"role": role}),
+                     "pending": await db.waitlist.count_documents({"role": role, "notified_at": None})}
+    return out
+
+
+def _html(role: str, url: str) -> str:
+    return f"""
+<p>Bonjour,</p>
+<p>C'est le grand jour : <strong>les inscriptions {LABELS[role]} sont ouvertes sur Jam Connexion !</strong> 🎶</p>
+<p>Vous nous aviez laissé votre email pour être prévenu(e) : créez votre compte dès maintenant.</p>
+<p><a href="{url}" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Créer mon compte</a></p>
+<p>À très vite sur scène,<br/>L'équipe Jam Connexion</p>"""
+
+
+async def notify_opened(role: str) -> int:
+    from utils.email import send_email
+    url = os.environ["APP_URL"].rstrip("/") + REGISTER_PATH[role]
+    sent = 0
+    async for w in db.waitlist.find({"role": role, "notified_at": None}, {"_id": 0}):
+        res = await db.waitlist.update_one({"id": w["id"], "notified_at": None},
+                                           {"$set": {"notified_at": datetime.now(timezone.utc).isoformat()}})
+        if not res.modified_count:
+            continue
+        if await db.users.find_one({"email": w["email"]}, {"_id": 1}):
+            continue  # déjà inscrit
+        try:
+            await send_email(w["email"], "🎉 Les inscriptions sont ouvertes sur Jam Connexion", _html(role, url))
+            sent += 1
+        except Exception as e:
+            logger.warning(f"[waitlist] {w['email']}: {e}")
+    logger.info(f"[waitlist] {role} : {sent} email(s) d'ouverture envoyés")
+    return sent

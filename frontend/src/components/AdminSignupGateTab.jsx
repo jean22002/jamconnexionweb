@@ -10,9 +10,11 @@ const ROLES = [['venue', 'Établissements'], ['musician', 'Musiciens / artistes'
 export const AdminSignupGateTab = ({ token }) => {
   const headers = { Authorization: `Bearer ${token}` };
   const [open, setOpen] = useState(null);
+  const [waitlist, setWaitlist] = useState({});
 
   useEffect(() => {
     axios.get(`${API}/api/admin/signup-settings`, { headers }).then((r) => setOpen(r.data.open)).catch(() => toast.error('Chargement impossible'));
+    axios.get(`${API}/api/admin/waitlist`, { headers }).then((r) => setWaitlist(r.data)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -32,12 +34,13 @@ export const AdminSignupGateTab = ({ token }) => {
     <Card data-testid="admin-signup-gate">
       <CardHeader><CardTitle>Ouverture des inscriptions</CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">Fermé : les nouvelles inscriptions sont refusées (site et app) et un message « ouverture dans quelques semaines » s'affiche. Les comptes existants se connectent normalement.</p>
+        <p className="text-sm text-muted-foreground">Fermé : les nouvelles inscriptions sont refusées (site et app) et un message « ouverture dans quelques semaines » s'affiche. Les comptes existants se connectent normalement. En rouvrant un type de compte, sa liste d'attente reçoit automatiquement un email « les inscriptions sont ouvertes ».</p>
         {open && ROLES.map(([role, label]) => (
           <div key={role} className="flex items-center justify-between p-3 rounded-xl border border-white/10">
             <div>
               <p className="font-medium">{label}</p>
               <p className={`text-xs ${open[role] ? 'text-green-400' : 'text-red-400'}`} data-testid={`signup-gate-state-${role}`}>{open[role] ? 'Inscriptions ouvertes' : 'Inscriptions fermées'}</p>
+              <p className="text-xs text-muted-foreground" data-testid={`waitlist-count-${role}`}>Liste d'attente : {waitlist[role]?.total ?? 0} inscrit(s) · {waitlist[role]?.pending ?? 0} à prévenir</p>
             </div>
             <Switch checked={open[role]} onCheckedChange={(v) => toggle(role, v)} data-testid={`signup-gate-switch-${role}`} />
           </div>

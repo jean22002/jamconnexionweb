@@ -5,6 +5,7 @@ import { Rocket } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
 import { JamSocialLinks } from './JamSocialLinks';
+import { WaitlistForm } from './WaitlistForm';
 import { LAUNCH_DATES } from '../config/launch';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -29,6 +30,7 @@ const Body = () => (
     <ul className="text-center text-sm mt-3 space-y-0.5" data-testid="signup-closed-dates">
       {LAUNCH_DATES.map((d) => <li key={d.key}><span className="text-primary font-semibold">{d.label}</span> : ouverture le {d.dayLabel}</li>)}
     </ul>
+    <div className="mt-4 text-left"><WaitlistForm /></div>
     <JamSocialLinks className="mt-4" />
   </>
 );

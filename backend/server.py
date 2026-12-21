@@ -332,6 +332,8 @@ from routes import admin_test_accounts as admin_test_accounts_routes  # Build 32
 api_router.include_router(admin_test_accounts_routes.router)
 from routes import signup_gate as signup_gate_routes  # Build 324
 api_router.include_router(signup_gate_routes.router)
+from routes import waitlist as waitlist_routes  # Build 324b
+api_router.include_router(waitlist_routes.router)
 from routes import nearby_events as nearby_events_routes  # Build 320zt
 api_router.include_router(nearby_events_routes.router)
 from routes import admin_double_trials as admin_double_trials_routes  # Build 320zj

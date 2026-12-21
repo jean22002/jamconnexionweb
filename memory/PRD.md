@@ -987,3 +987,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 323h : trim_band_names étendu aux concerts (bands[].name, artist_name) et jams/karaoke/spectacle (jam_host_name, artist_name) ; performer nettoyé à l'affichage.
 - Build 323i : « Près de chez moi » musicien affiché à droite de la carte (prop aside de MapTab, colonne lg, 500px scrollable) ; dessous sur mobile ; seul quand carte repliée.
 - Build 323j : NearbyEvents — titres/lieux/artistes sur 2 lignes (line-clamp-2), badge distance sous le texte sur mobile.
+- Build 323k : carte musicien — recherche ville réparée (axios withCredentials bloqué par CORS Nominatim → fetch credentials omit), ville recherchée = centre du rayon + établissements à proximité ; MapController fitBounds au rayon ; seul dragstart = déplacement manuel ; Centrer sur ma position revient au GPS.

@@ -131,23 +131,24 @@ export default function MusicianDashboard() {
     setSearchingCity(true);
     try {
       // Use Nominatim API to geocode the city
-      const response = await axios.get(`https://nominatim.openstreetmap.org/search`, {
-        params: {
-          q: searchCity,
-          format: 'json',
-          limit: 1,
-          countrycodes: 'fr' // Limit to France
-        }
-      });
+      // Build 323k — fetch sans cookies : axios (withCredentials) était bloqué par CORS chez Nominatim
+      const qs = new URLSearchParams({ q: searchCity.trim(), format: 'json', limit: '1', countrycodes: 'fr' });
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, { credentials: 'omit', headers: { 'Accept-Language': 'fr' } });
+      const data = res.ok ? await res.json() : [];
       
-      if (response.data && response.data.length > 0) {
-        const result = response.data[0];
+      if (data && data.length > 0) {
+        const result = data[0];
         const lat = parseFloat(result.lat);
         const lon = parseFloat(result.lon);
         
-        // Center map on the searched city
+        // Build 323k — la ville recherchée devient le centre du rayon et des établissements à proximité
+        const found = { latitude: lat, longitude: lon, name: result.display_name.split(',')[0] };
+        searchedCenterRef.current = found;
+        setSearchedCenter(found);
+        setFollowUser(false);
         setMapCenter([lat, lon]);
-        setUserHasMovedMap(false); // Allow map to center on search result
+        setUserHasMovedMap(false);
+        fetchNearbyVenues(lat, lon);
         
         toast.success(`Carte centrée sur ${result.display_name.split(',')[0]}`);
       } else {
@@ -161,6 +162,8 @@ export default function MusicianDashboard() {
     }
   };
   const [mapCenter, setMapCenter] = useState([46.603354, 1.888334]);
+  const [searchedCenter, setSearchedCenter] = useState(null);
+  const searchedCenterRef = useRef(null);
   const [userHasMovedMap, setUserHasMovedMap] = useState(false); // Track if user manually moved the map
   
   // ============================================================================
@@ -326,7 +329,7 @@ export default function MusicianDashboard() {
 
   // Handle position change - fetch nearby venues
   function handlePositionChange(newPosition) {
-    if (newPosition) {
+    if (newPosition && !searchedCenterRef.current) {
       // Only recenter if user hasn't manually moved the map
       if (!userHasMovedMap) {
         setMapCenter([newPosition.latitude, newPosition.longitude]);
@@ -370,8 +373,9 @@ export default function MusicianDashboard() {
 
   // Effect to refetch when radius changes
   useEffect(() => {
-    if (geoPosition) {
-      fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude);
+    const c = searchedCenterRef.current || geoPosition;
+    if (c) {
+      fetchNearbyVenues(c.latitude, c.longitude);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchRadius]); // FIXED: Don't add geoPosition and fetchNearbyVenues as dependencies to prevent loops
@@ -879,6 +883,9 @@ export default function MusicianDashboard() {
   // Center map on user position
   const centerOnUser = () => {
     if (geoPosition) {
+      searchedCenterRef.current = null;
+      setSearchedCenter(null);
+      fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude);
       setMapCenter([geoPosition.latitude, geoPosition.longitude]);
       setFollowUser(true);
       setUserHasMovedMap(false); // Reset the flag when user explicitly centers
@@ -2708,6 +2715,7 @@ export default function MusicianDashboard() {
               searchingCity={searchingCity}
               handleSearchCity={handleSearchCity}
               mapCenter={mapCenter}
+              searchedCenter={searchedCenter}
               userHasMovedMap={userHasMovedMap}
               setUserHasMovedMap={setUserHasMovedMap}
               nearbyVenues={nearbyVenues}

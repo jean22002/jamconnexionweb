@@ -17,14 +17,19 @@ import './MapTab.css';
 
 // Component to detect manual map movements (drag, zoom)
 function MapEventHandler({ onMapMove }) {
-  const map = useMapEvents({
-    moveend: () => {
-      onMapMove();
-    },
-    zoomend: () => {
-      onMapMove();
-    }
-  });
+  useMapEvents({ dragstart: () => onMapMove() }); // Build 323k — seuls les déplacements à la main comptent
+  return null;
+}
+
+// Build 323k — recentre sur la ville / la position et ajuste le zoom au rayon
+function MapController({ center, radiusKm, enabled }) {
+  const map = useMap();
+  const key = center ? `${center[0].toFixed(4)},${center[1].toFixed(4)}` : '';
+  useEffect(() => {
+    if (!enabled || !center) return;
+    map.fitBounds(L.latLng(center[0], center[1]).toBounds(radiusKm * 2000), { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, radiusKm, enabled, map]);
   return null;
 }
 
@@ -58,14 +63,6 @@ const userPulseIcon = L.divIcon({
   iconAnchor: [12, 12],
 });
 
-function SetViewOnLocation({ coords, zoom = 12, enabled = true }) {
-  const map = useMap();
-  useEffect(() => {
-    if (enabled && coords) map.setView(coords, zoom);
-  }, [coords, map, zoom, enabled]);
-  return null;
-}
-
 // Component to follow user in real-time
 function FollowUser({ position, enabled }) {
   const map = useMap();
@@ -97,6 +94,7 @@ export default function MapTab({
   searchingCity,
   handleSearchCity,
   mapCenter,
+  searchedCenter = null,
   userHasMovedMap,
   setUserHasMovedMap,
   nearbyVenues,
@@ -112,6 +110,7 @@ export default function MapTab({
   aside = null
 }) {
   const [selectedStyles, setSelectedStyles] = useState([]);
+  const refPoint = searchedCenter || geoPosition;
   
   // State for collapsible map - persist in localStorage
   const [isMapExpanded, setIsMapExpanded] = useState(() => {
@@ -465,10 +464,16 @@ export default function MapTab({
         )}
 
         {/* Position info */}
-        {geoPosition && (
-          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-            <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
-            <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
+        {refPoint && (
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground" data-testid="map-position-info">
+            {searchedCenter ? (
+              <span data-testid="map-searched-city">Autour de : <strong className="text-white">{searchedCenter.name}</strong></span>
+            ) : (
+              <>
+                <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
+                <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
+              </>
+            )}
             {lastSearchTime && <span>Dernière recherche: {lastSearchTime.toLocaleTimeString()}</span>}
             {nearbyVenues.length > 0 && (
               <span className="text-secondary font-medium">{nearbyVenues.length} établissement(s) à proximité</span>
@@ -722,8 +727,8 @@ export default function MapTab({
             {/* Detect manual map movement */}
             <MapEventHandler onMapMove={() => setUserHasMovedMap(true)} />
             
-            <SetViewOnLocation coords={geoPosition ? [geoPosition.latitude, geoPosition.longitude] : null} zoom={12} enabled={!userHasMovedMap} />
-            <FollowUser position={geoPosition} enabled={followUser && isTracking && !userHasMovedMap} />
+            <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled={!userHasMovedMap || !!searchedCenter} />
+            <FollowUser position={geoPosition} enabled={followUser && isTracking && !userHasMovedMap && !searchedCenter} />
             
             {/* User position marker */}
             {geoPosition && (
@@ -740,10 +745,19 @@ export default function MapTab({
                   </Popup>
                 </Marker>
                 
+              </>
+            )}
+            {refPoint && (
+              <>
+                {searchedCenter && (
+                  <Marker position={[searchedCenter.latitude, searchedCenter.longitude]} icon={userPulseIcon}>
+                    <Popup><p className="font-semibold">{searchedCenter.name}</p></Popup>
+                  </Marker>
+                )}
                 {/* Search radius circle */}
                 {showRadiusCircle && (
                   <Circle
-                    center={[geoPosition.latitude, geoPosition.longitude]}
+                    center={[refPoint.latitude, refPoint.longitude]}
                     radius={searchRadius * 1000}
                     pathOptions={{
                       color: 'hsl(290 80% 60%)',

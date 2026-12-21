@@ -417,7 +417,7 @@ export default function Landing() {
               <ul className="space-y-4 mb-8">
                 {[
                   "Profil musicien & groupes (bio, styles, médias), membres invités par code",
-                  "Carte et fiches détaillées des établissements",
+                  "Carte interactive avec géolocalisation des établissements et fiches détaillées",
                   "Candidature aux créneaux ouverts, seul ou avec votre groupe",
                   "🎤 Musiciens dispo : trouvez un zicos, un remplaçant ou un groupe",
                   "🎛️ Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",

@@ -61,7 +61,7 @@ export default function Tarifs() {
   const venueMonths = yearly ? promo?.current_offer_months_yearly : promo?.current_offer_months;
 
   const musicianFeatures = [
-    "Accès illimité à la carte des établissements",
+    "Carte interactive avec géolocalisation des établissements (accès illimité)",
     "Profils établissements détaillés (équipements, services, avis)",
     "Géolocalisation en temps réel des venues",
     "Création de profil musicien & groupe (bio, styles, médias)",

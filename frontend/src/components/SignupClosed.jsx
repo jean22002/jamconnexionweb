@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { Rocket } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
+import { JamSocialLinks } from './JamSocialLinks';
+import { LAUNCH_DATES } from '../config/launch';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 export const SIGNUP_CLOSED_MESSAGE = "Jam Connexion ouvre ses portes dans quelques semaines ! Soyez patient, suivez-nous sur les réseaux sociaux pour être au courant de la sortie officielle.";
@@ -24,6 +26,10 @@ const Body = () => (
       <Rocket className="w-7 h-7 text-primary" />
     </div>
     <p className="text-center text-muted-foreground" data-testid="signup-closed-message">{SIGNUP_CLOSED_MESSAGE}</p>
+    <ul className="text-center text-sm mt-3 space-y-0.5" data-testid="signup-closed-dates">
+      {LAUNCH_DATES.map((d) => <li key={d.key}><span className="text-primary font-semibold">{d.label}</span> : ouverture le {d.dayLabel}</li>)}
+    </ul>
+    <JamSocialLinks className="mt-4" />
   </>
 );
 

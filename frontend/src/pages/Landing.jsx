@@ -10,6 +10,7 @@ import { CommunityCounts } from "../components/CommunityCounts";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+import { LaunchCountdown } from '../components/LaunchCountdown';
 export default function Landing() {
   const { user } = useAuth();
   const [stats, setStats] = useState({ musicians: 0, venues: 0 });
@@ -134,6 +135,8 @@ export default function Landing() {
               <p className="text-lg sm:text-2xl font-semibold bg-gradient-to-r from-purple-400 via-pink-500 to-cyan-400 bg-clip-text text-transparent animate-fade-up text-center" data-testid="pioneer-message-landing">
                 Soyez les pionniers de la nouvelle connexion musicale
               </p>
+
+              <LaunchCountdown />
 
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/30">
                 <Radio className="w-4 h-4 text-primary animate-pulse" />

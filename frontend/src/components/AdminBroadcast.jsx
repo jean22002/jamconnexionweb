@@ -16,6 +16,7 @@ const ROLES = [
   { key: 'venue', label: 'Établissements' },
   { key: 'musician', label: 'Musiciens / artistes' },
   { key: 'melomane', label: 'Mélomanes' },
+  { key: 'waitlist', label: "Liste d'attente (pas encore inscrits)" },
 ];
 const STATUS = { sending: 'En cours…', done: 'Terminé' };
 

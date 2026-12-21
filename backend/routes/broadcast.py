@@ -18,7 +18,7 @@ from utils.email import send_email
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Broadcast"])
-ROLES = ("venue", "musician", "melomane")
+ROLES = ("venue", "musician", "melomane", "waitlist")
 TEST_EMAIL = "jamconnexion11@gmail.com"
 
 
@@ -32,35 +32,39 @@ def _token(user_id: str) -> str:
     return hmac.new(os.environ["JWT_SECRET"].encode(), f"broadcast:{user_id}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def _html(body: str, unsub_url: str | None) -> str:
-    paras = "".join(
-        f"<p style='margin:0 0 14px;line-height:1.6'>{html.escape(p).replace(chr(10), '<br/>')}</p>"
-        for p in body.strip().split("\n\n") if p.strip()
-    )
-    foot = (f"<a href='{unsub_url}' style='color:#888'>Ne plus recevoir ces messages</a>" if unsub_url
-            else "<span style='color:#888'>[Lien de désinscription — affiché dans les vrais envois]</span>")
-    return (
-        "<div style='font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222'>"
-        "<h2 style='color:#a21caf;margin:0 0 18px'>🎶 Jam Connexion</h2>"
-        f"{paras}"
-        "<hr style='border:none;border-top:1px solid #eee;margin:24px 0'/>"
-        f"<p style='font-size:12px'>Vous recevez ce message car vous êtes inscrit(e) sur Jam Connexion. {foot}</p></div>"
-    )
+def _html(subject: str, body: str, unsub_url: str | None) -> str:
+    """Build 324r — même gabarit que les autres emails (logo, signature, pied de page)."""
+    from utils.venue_welcome import _p, _wrap, ASSETS_BASE, MUTED
+    paras = "".join(_p(html.escape(p.strip()).replace(chr(10), "<br>")) for p in body.strip().split("\n\n") if p.strip())
+    unsub = (f'<a href="{unsub_url}" style="color:{MUTED};">Ne plus recevoir ces messages</a>' if unsub_url
+             else "[Lien « Ne plus recevoir ces messages » — présent dans les vrais envois]")
+    content = (paras + _p("À très bientôt,<br><strong>L’équipe Jamconnexion</strong>")
+               + f'<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:{MUTED};">Vous recevez ce message car vous êtes inscrit(e) sur Jamconnexion ou sur sa liste d’attente. {unsub}</p>')
+    return _wrap(html.escape(subject), html.escape(subject), content, f"{ASSETS_BASE}/email/logo-jamconnexion.png")
 
 
 async def _recipients(roles: list[str]) -> list[dict]:
     from utils.venue_offer import counter_settings
     excluded = set((await counter_settings(db)).get("excluded_emails") or [])
     seen, out = set(), []
-    cursor = db.users.find(
-        {"role": {"$in": roles}, "is_test_account": {"$ne": True}, "broadcast_opt_out": {"$ne": True}},
-        {"_id": 0, "id": 1, "email": 1},
-    )
-    async for u in cursor:
-        email = (u.get("email") or "").strip().lower()
+
+    def add(doc_id, email, kind):
+        email = (email or "").strip().lower()
         if email and email not in excluded and email not in seen and not email.endswith("@jamconnexion-test.fr"):
             seen.add(email)
-            out.append({"id": u["id"], "email": email})
+            out.append({"id": doc_id, "email": email, "k": kind})
+
+    user_roles = [r for r in roles if r != "waitlist"]
+    if user_roles:
+        async for u in db.users.find({"role": {"$in": user_roles}, "is_test_account": {"$ne": True}, "broadcast_opt_out": {"$ne": True}},
+                                     {"_id": 0, "id": 1, "email": 1}):
+            add(u["id"], u.get("email"), "u")
+    if "waitlist" in roles:
+        registered = {e async for e in (d["email"] async for d in db.users.find({}, {"_id": 0, "email": 1}) if d.get("email"))}
+        optout = {e async for e in (d["email"] async for d in db.users.find({"broadcast_opt_out": True}, {"_id": 0, "email": 1}))}
+        async for w in db.waitlist.find({"broadcast_opt_out": {"$ne": True}}, {"_id": 0, "id": 1, "email": 1}):
+            if w["email"] not in registered and w["email"] not in optout:
+                add(w["id"], w["email"], "w")
     return out
 
 
@@ -78,7 +82,7 @@ async def preview(body: Broadcast, _: dict = Depends(get_admin_user)):
 
 @router.post("/admin/broadcast/test")
 async def send_test(body: Broadcast, _: dict = Depends(get_admin_user)):
-    ok = await send_email(TEST_EMAIL, f"[TEST] {body.subject}", _html(body.body, None))
+    ok = await send_email(TEST_EMAIL, f"[TEST] {body.subject}", _html(body.subject, body.body, None))
     return {"ok": bool(ok), "to": TEST_EMAIL}
 
 
@@ -86,9 +90,9 @@ async def _run(bid: str, subject: str, body: str, recipients: list[dict]):
     api = os.environ["APP_URL"].rstrip("/")
     sent = failed = 0
     for r in recipients:
-        url = f"{api}/api/email/broadcast-optout?u={r['id']}&t={_token(r['id'])}"
+        url = f"{api}/api/email/broadcast-optout?u={r['id']}&k={r['k']}&t={_token(r['id'])}"
         try:
-            ok = await send_email(r["email"], subject, _html(body, url))
+            ok = await send_email(r["email"], subject, _html(subject, body, url))
             sent, failed = (sent + 1, failed) if ok else (sent, failed + 1)
         except Exception as e:  # noqa: BLE001
             failed += 1
@@ -123,13 +127,14 @@ async def send_broadcast(body: Broadcast, admin: dict = Depends(get_admin_user))
 @router.get("/admin/broadcasts")
 async def history(_: dict = Depends(get_admin_user)):
     items = await db.broadcasts.find({}, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
-    optouts = await db.users.count_documents({"broadcast_opt_out": True})
+    optouts = await db.users.count_documents({"broadcast_opt_out": True}) + await db.waitlist.count_documents({"broadcast_opt_out": True})
     return {"items": items, "opt_outs": optouts}
 
 
 @router.get("/email/broadcast-optout")
-async def broadcast_optout(u: str, t: str):
+async def broadcast_optout(u: str, t: str, k: str = "u"):
     if not hmac.compare_digest(t, _token(u)):
         raise HTTPException(status_code=400, detail="Lien invalide")
-    await db.users.update_one({"id": u}, {"$set": {"broadcast_opt_out": True}})
+    coll = db.waitlist if k == "w" else db.users
+    await coll.update_one({"id": u}, {"$set": {"broadcast_opt_out": True}})
     return HTMLResponse("<p style='font-family:sans-serif;padding:40px'>C'est noté : vous ne recevrez plus les messages d'information de Jam Connexion.</p>")

@@ -46,12 +46,15 @@ async def waitlist_stats(_: dict = Depends(get_admin_user)):
 
 
 def _html(role: str, url: str) -> str:
-    return f"""
-<p>Bonjour,</p>
-<p>C'est le grand jour : <strong>les inscriptions {LABELS[role]} sont ouvertes sur Jam Connexion !</strong> 🎶</p>
-<p>Vous nous aviez laissé votre email pour être prévenu(e) : créez votre compte dès maintenant.</p>
-<p><a href="{url}" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Créer mon compte</a></p>
-<p>À très vite sur scène,<br/>L'équipe Jam Connexion</p>"""
+    """Build 324r — gabarit commun (logo, signature)."""
+    from utils.venue_welcome import _p, _button, _wrap, ASSETS_BASE
+    body = (_p("Bonjour,")
+            + _p(f"C'est le grand jour : <strong>les inscriptions {LABELS[role]} sont ouvertes sur Jamconnexion !</strong> 🎶")
+            + _p("Vous nous aviez laissé votre email pour être prévenu(e) : créez votre compte dès maintenant.")
+            + _button("Créer mon compte", url)
+            + _p("À très vite sur scène,<br><strong>L’équipe Jamconnexion</strong>"))
+    return _wrap("Les inscriptions sont ouvertes sur Jamconnexion", "Créez votre compte dès maintenant.", body,
+                 f"{ASSETS_BASE}/email/logo-jamconnexion.png")
 
 
 async def notify_opened(role: str) -> int:

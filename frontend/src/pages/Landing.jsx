@@ -191,6 +191,10 @@ export default function Landing() {
             </div>
             
             <div className="relative hidden lg:block">
+              <div className="mb-8 text-center animate-fade-up" data-testid="hero-socials">
+                <p className="font-heading font-semibold text-lg mb-4">Suivez Jam Connexion</p>
+                <JamSocialLinks large className="gap-5" />
+              </div>
               <div className="relative rounded-3xl overflow-hidden neon-border animate-pulse-glow" style={{backgroundColor: '#0a0014'}}>
                 <img 
                   src="/logo-jamconnexion-hero.png"

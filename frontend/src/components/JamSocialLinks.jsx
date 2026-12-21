@@ -8,15 +8,19 @@ const TikTok = (props) => (
 );
 const ICONS = { instagram: Instagram, facebook: Facebook, tiktok: TikTok, youtube: Youtube };
 
-export const JamSocialLinks = ({ className = '' }) => (
-  <div className={`flex items-center justify-center gap-3 ${className}`} data-testid="jam-social-links">
+const BRAND = { instagram: 'hover:bg-gradient-to-br hover:from-yellow-400 hover:via-pink-500 hover:to-purple-600', facebook: 'hover:bg-[#1877F2]', tiktok: 'hover:bg-black hover:shadow-[2px_2px_0_#25F4EE,-2px_-2px_0_#FE2C55]', youtube: 'hover:bg-[#FF0000]' };
+
+export const JamSocialLinks = ({ className = '', large = false }) => (
+  <div className={`flex items-center justify-center gap-3 ${className}`} data-testid={large ? "jam-social-links-large" : "jam-social-links"}>
     {SOCIAL_LINKS.map(({ key, label, url }) => {
       const Icon = ICONS[key];
       return (
         <a key={key} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}
           data-testid={`social-link-${key}`}
-          className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center text-muted-foreground hover:text-white hover:border-primary hover:bg-primary/15 hover:-translate-y-0.5 transition-[color,background-color,border-color,transform]">
-          <Icon className="w-5 h-5" />
+          className={large
+            ? `w-16 h-16 rounded-2xl glassmorphism border border-white/15 flex items-center justify-center text-white hover:border-transparent hover:-translate-y-1 transition-[background-color,border-color,transform,box-shadow] ${BRAND[key]}`
+            : 'w-11 h-11 rounded-full border border-white/15 flex items-center justify-center text-muted-foreground hover:text-white hover:border-primary hover:bg-primary/15 hover:-translate-y-0.5 transition-[color,background-color,border-color,transform]'}>
+          <Icon className={large ? 'w-7 h-7' : 'w-5 h-5'} />
         </a>
       );
     })}

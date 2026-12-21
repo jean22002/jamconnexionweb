@@ -983,3 +983,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 323e : tableau de bord musicien du site aligné sur l'app — « Près de chez moi » dans l'onglet Carte sous la carte (visible carte repliée), liste des établissements sous la carte retirée. Mélomane inchangé.
 - Build 323f : « Près de chez moi » — filtre 4 types (concert/jams/spectacle/karaoke) mémorisé sur le compte (users.nearby_kinds, param kinds de GET /api/events/nearby) ; chaque événement renvoie performer (plateau/groupes/artiste/animateur/DJ) et entry_price (price/ticket_price/is_free).
 - RÈGLE : toujours écrire les « Next Action Items » / suggestions en FRANÇAIS (demandé plusieurs fois par l'utilisateur).
+- Build 323g : email du jeudi — chaque sortie affiche performer (🎤) et entry_price (🎟️ Entrée : …), échappés HTML.

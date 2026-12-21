@@ -1,5 +1,6 @@
 """Build 320zy — email du jeudi : les sorties du week-end autour des mélomanes et des musiciens (Musicien / DJ)."""
 import hashlib
+import html
 import hmac
 import logging
 import os
@@ -26,7 +27,18 @@ def _row(e: dict, app_url: str) -> str:
             f"<span style='color:#888'>{e.get('start_time') or ''}</span></td>"
             f"<td style='padding:8px 12px'><span style='color:#d946ef;font-size:12px'>{e['kind'].upper()}</span><br/>"
             f"<a href='{app_url}/venue/{e['venue_id']}' style='color:#111;font-weight:600'>{e['title']}</a><br/>"
+            f"{_extra(e)}"
             f"<span style='color:#888'>{where}</span></td></tr>")
+
+
+def _extra(e: dict) -> str:
+    """Build 323g — artiste / groupe / animateur et prix d'entrée."""
+    parts = []
+    if e.get("performer"):
+        parts.append(f"<span style='color:#0e7490'>🎤 {html.escape(e['performer'])}</span>")
+    if e.get("entry_price"):
+        parts.append(f"<span style='color:#555'>🎟️ Entrée : {html.escape(e['entry_price'])}</span>")
+    return (" &nbsp;·&nbsp; ".join(parts) + "<br/>") if parts else ""
 
 
 def _html(name: str, city: str, events: list, user_id: str, app_url: str) -> str:

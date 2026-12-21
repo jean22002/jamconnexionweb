@@ -63,22 +63,28 @@ export default function Tarifs() {
   const musicianFeatures = [
     "Carte interactive avec géolocalisation des établissements (accès illimité)",
     "Profils établissements détaillés (équipements, services, avis)",
-    "Géolocalisation en temps réel des venues",
-    "Création de profil musicien & groupe (bio, styles, médias)",
-    "Candidature aux créneaux ouverts des établissements",
-    "Messagerie interne pour contacter les établissements",
-    "Contact direct avec les venues via messagerie",
-    "Filtres avancés par style musical et localisation",
-    "Système de notifications en temps réel",
-    "Gestion de plusieurs groupes musicaux"
+    "Création de profil musicien & groupes (bio, styles, médias), membres invités par code",
+    "Candidatures visibles en cliquant sur le profil des établissements : postulez seul ou avec votre groupe",
+    "Musiciens dispo : trouvez un zicos, un remplaçant ou un groupe",
+    "Recherche de musiciens et de groupes par région, département ou ville",
+    "Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
+    "Plateaux : montez une soirée à plusieurs groupes",
+    "Projet Solo : DJ, animateur de bœuf / karaoké ou artiste de spectacle",
+    "Messagerie interne : échangez avec les autres musiciens, et avec un établissement dès qu'il vous a contacté en premier, sans donner votre numéro ni votre email",
+    "« Près de chez moi » et email du jeudi des sorties du week-end",
+    "Amis et notifications en temps réel"
   ];
 
-  const musicianProFeatures = PRO_FEATURES.map((f) => `${f.title.replace("🔎 ", "")} — ${f.text}`);
+  const musicianProFeatures = [
+    ...PRO_FEATURES.map((f) => `${f.title.replace("🔎 ", "")} — ${f.text}`),
+    "Planning automatique — Chaque soirée acceptée (concert, DJ, bœuf, karaoké, spectacle, séries) s'ajoute avec son cachet",
+  ];
 
   const venueFeatures = [
     "Profil établissement complet (photos, description, équipements)",
-    "Visibilité maximale sur la carte interactive",
-    "Création de créneaux ouverts pour candidatures musiciens",
+    "Géolocalisé sur la carte interactive : visibilité maximale",
+    "Recherche de musiciens et de groupes par style, instrument, région, département ou ville",
+    "Création de créneaux ouverts : musiciens et groupes candidatent, vous choisissez",
     "Concerts, bœufs, karaokés et spectacles — en date unique ou en série",
     "Recherche de DJ, animateurs de bœuf / karaoké et artistes de spectacle",
     "Confiez une soirée à un musicien inscrit : invitation, réponse et cachet suivis",
@@ -89,7 +95,8 @@ export default function Tarifs() {
     "Liens réseaux sociaux (Facebook, Instagram, YouTube)",
     "Jours de jam personnalisés et événements récurrents",
     "Réception et gestion des candidatures musiciens",
-    "Messagerie interne pour échanger avec les musiciens",
+    "Messagerie interne : contactez directement musiciens et groupes",
+    "Musiciens GUSO déclarés",
     "Système d'avis et notation par les musiciens",
     "Badge établissement vérifié pour plus de crédibilité",
     "Support prioritaire avec réponse rapide"
@@ -182,7 +189,7 @@ export default function Tarifs() {
           </div>
         )}
         {/* Plans Grid */}
-        <div className={`${ageInfo?.is_adult === false ? "hidden " : ""}grid gap-8 mx-auto ${!user ? "md:grid-cols-2 lg:grid-cols-3 max-w-6xl" : showMusician && showVenue ? "md:grid-cols-2 max-w-4xl" : "md:grid-cols-1 max-w-xl"}`} data-testid="tarifs-plans-grid">
+        <div className={`${ageInfo?.is_adult === false ? "hidden " : ""}grid gap-8 mx-auto items-start ${!user ? "md:grid-cols-2 lg:grid-cols-3 max-w-6xl" : showMusician && showVenue ? "md:grid-cols-2 max-w-4xl" : "md:grid-cols-1 max-w-xl"}`} data-testid="tarifs-plans-grid">
           
           {/* Plan Musicien gratuit — visiteurs uniquement */}
           {!user && (

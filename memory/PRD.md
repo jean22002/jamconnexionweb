@@ -1011,3 +1011,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 324s : pied de page commun des emails : « Merci de ne pas répondre à cet email. Pour toute question, contactez-nous par email : contactjamconnexion@gmail.com ».
 - Build 324t : accueil — « carte interactive avec géolocalisation des établissements » dans cartes musicien, mélomane (liste mélomane mise à jour : Près de chez moi, alertes, email du jeudi) et établissement ; Tarifs musicien idem.
 - Build 324u : carte Musicien gratuit — candidatures via profil établissement, recherche groupes région/département/ville, messagerie interne expliquée.
+- Build 324v : Tarifs — listes musicien gratuit et établissement alignées sur l'accueil.

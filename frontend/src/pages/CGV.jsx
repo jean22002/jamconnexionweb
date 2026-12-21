@@ -29,7 +29,7 @@ export default function CGV() {
         <div className="glassmorphism rounded-3xl p-8 space-y-6 text-muted-foreground">
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 1 – Objet</h2>
-            <p>Les présentes Conditions Générales de Vente (CGV) encadrent les conditions d'abonnement payant proposé aux établissements via la plateforme Jam Connexion.</p>
+            <p>Les présentes Conditions Générales de Vente (CGV) encadrent les conditions des abonnements payants proposés via la plateforme Jam Connexion : l'abonnement des établissements (articles 2 à 8) et l'abonnement facultatif Musicien PRO (article 9). Les articles 4 (essai unique), 7 (droit de rétractation), 8 (facturation) et 10 à 14 s'appliquent également à l'abonnement Musicien PRO.</p>
           </section>
 
           <section>
@@ -81,24 +81,40 @@ export default function CGV() {
             <p>Une facture est automatiquement générée et envoyée par email à chaque prélèvement. Les factures sont également accessibles depuis l'espace personnel de l'établissement.</p>
           </section>
 
+          <section data-testid="cgv-musician-pro">
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 9 – Abonnement Musicien PRO</h2>
+            <p className="mb-2"><strong>9.1 Objet.</strong> L'abonnement Musicien PRO est une option facultative destinée aux musiciens, artistes, DJ et animateurs. Les fonctionnalités gratuites (profil, candidatures, messagerie, carte) restent accessibles sans abonnement. L'abonnement PRO donne notamment accès à :</p>
+            <ul className="list-disc list-inside space-y-1 ml-4 mb-3">
+              <li>la recherche avancée des créneaux ouverts et les alertes de nouvelles scènes ;</li>
+              <li>le planning, la comptabilité des soirées (cachets, statut de paiement, dépôt et export des factures) et les statistiques détaillées ;</li>
+              <li>le badge PRO, le projet solo nommé, le filtre GUSO et les filtres avancés sur la carte.</li>
+            </ul>
+            <p className="mb-2"><strong>9.2 Majorité.</strong> La souscription de l'abonnement Musicien PRO est réservée aux personnes âgées de 18 ans ou plus. Jam Connexion peut refuser ou résilier un abonnement souscrit en violation de cette condition.</p>
+            <p className="mb-2"><strong>9.3 Prix.</strong> L'abonnement est proposé au tarif en vigueur affiché sur la page Tarifs au moment de la souscription, à ce jour 4,99 € TTC par mois ou 49,90 € TTC par an. Toute modification de prix ne s'applique qu'aux nouveaux abonnements ou aux renouvellements suivants.</p>
+            <p className="mb-2"><strong>9.4 Période d'essai.</strong> Une période d'essai gratuite est proposée lors de la première souscription, à ce jour de 2 mois pour l'abonnement mensuel et de 3 mois pour l'abonnement annuel. Aucun prélèvement n'est effectué pendant l'essai. Sauf résiliation avant la fin de l'essai, l'abonnement devient payant à son terme. L'essai n'est accordé qu'une seule fois par personne, dans les conditions prévues à l'article 4.</p>
+            <p className="mb-2"><strong>9.5 Durée et renouvellement.</strong> L'abonnement est souscrit pour un mois ou un an, renouvelable tacitement, avec prélèvement automatique à la date anniversaire.</p>
+            <p className="mb-2"><strong>9.6 Résiliation.</strong> Le musicien peut résilier à tout moment depuis son espace personnel. La résiliation prend effet à la fin de la période en cours (ou de l'essai) ; l'accès aux fonctionnalités PRO reste actif jusqu'à cette date, sans remboursement de la période entamée. À l'issue, le compte repasse automatiquement en version gratuite.</p>
+            <p><strong>9.7 Abonnement souscrit depuis l'application mobile.</strong> Lorsque l'abonnement est souscrit par l'intermédiaire de l'App Store (Apple) ou de Google Play, le paiement, le renouvellement, la résiliation et les éventuels remboursements sont gérés par ces plateformes, selon leurs propres conditions, depuis les réglages d'abonnement du compte Apple ou Google de l'utilisateur.</p>
+          </section>
+
           <section>
-            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 9 – Suspension pour impayé</h2>
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 10 – Suspension pour impayé</h2>
             <p>En cas d'échec de paiement, Jam Connexion se réserve le droit de suspendre l'accès à la plateforme après notification par email. L'accès sera rétabli dès régularisation du paiement.</p>
           </section>
 
           <section>
-            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 10 – Responsabilité</h2>
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 11 – Responsabilité</h2>
             <p>Jam Connexion ne peut être tenue responsable des dommages indirects résultant de l'utilisation ou de l'impossibilité d'utiliser la plateforme. La responsabilité de Jam Connexion est limitée au montant de l'abonnement mensuel.</p>
           </section>
 
           <section>
-            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 11 – Modification des CGV</h2>
-            <p>Jam Connexion peut modifier les présentes CGV à tout moment. Les établissements seront informés par email des modifications. La poursuite de l'abonnement après modification vaut acceptation des nouvelles CGV.</p>
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 12 – Modification des CGV</h2>
+            <p>Jam Connexion peut modifier les présentes CGV à tout moment. Les abonnés (établissements et musiciens PRO) seront informés par email des modifications. La poursuite de l'abonnement après modification vaut acceptation des nouvelles CGV.</p>
           </section>
 
           <section>
-            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 12 – Règlement des litiges</h2>
-            <p className="mb-2">En cas de litige, l'établissement peut saisir gratuitement le médiateur de la consommation :</p>
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 13 – Règlement des litiges</h2>
+            <p className="mb-2">En cas de litige, l'abonné (établissement ou musicien PRO) peut saisir gratuitement le médiateur de la consommation :</p>
             <ul className="list-none ml-4 space-y-1">
               <li>• Médiateur de la consommation</li>
               <li>• Email : mediation@jamconnexion.fr</li>
@@ -106,7 +122,7 @@ export default function CGV() {
           </section>
 
           <section>
-            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 13 – Droit applicable</h2>
+            <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 14 – Droit applicable</h2>
             <p>Les présentes CGV sont soumises au droit français. En cas de litige non résolu à l'amiable, les tribunaux français seront compétents.</p>
           </section>
 

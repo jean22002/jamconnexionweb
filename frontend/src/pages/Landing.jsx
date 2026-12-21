@@ -420,6 +420,7 @@ export default function Landing() {
                   "Carte interactive avec géolocalisation des établissements et fiches détaillées",
                   "Candidatures visibles en cliquant sur le profil des établissements : postulez seul ou avec votre groupe",
                   "🎤 Musiciens dispo : trouvez un zicos, un remplaçant ou un groupe",
+                  "Recherche de musiciens et de groupes par région, département ou ville",
                   "🎛️ Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
                   "🎸 Plateaux : montez une soirée à plusieurs groupes",
                   "Amis, messagerie et notifications en temps réel",

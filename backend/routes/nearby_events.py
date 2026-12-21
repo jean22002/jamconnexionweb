@@ -27,11 +27,15 @@ def _performer(col: str, e: dict) -> Optional[str]:
     """Build 323f — artiste, groupe(s), plateau, DJ ou animateur affiché sur la carte."""
     host = e.get("jam_host_name") if e.get("organizer_type") == "host" and e.get("jam_host_status") != "declined" else None
     if col == "concerts":
-        bands = ", ".join(b.get("name") for b in e.get("bands") or [] if isinstance(b, dict) and b.get("name"))
-        return e.get("plateau_title") or bands or e.get("artist_name") or None
+        bands = ", ".join(b["name"].strip() for b in e.get("bands") or [] if isinstance(b, dict) and isinstance(b.get("name"), str) and b["name"].strip())
+        return _clean(e.get("plateau_title")) or bands or _clean(e.get("artist_name"))
     if col == "spectacle":
-        return e.get("artist_name") or host
-    return host
+        return _clean(e.get("artist_name")) or _clean(host)
+    return _clean(host)
+
+
+def _clean(v) -> Optional[str]:
+    return v.strip() or None if isinstance(v, str) else None
 
 
 def _entry(e: dict) -> Optional[str]:

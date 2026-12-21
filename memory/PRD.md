@@ -984,3 +984,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 323f : « Près de chez moi » — filtre 4 types (concert/jams/spectacle/karaoke) mémorisé sur le compte (users.nearby_kinds, param kinds de GET /api/events/nearby) ; chaque événement renvoie performer (plateau/groupes/artiste/animateur/DJ) et entry_price (price/ticket_price/is_free).
 - RÈGLE : toujours écrire les « Next Action Items » / suggestions en FRANÇAIS (demandé plusieurs fois par l'utilisateur).
 - Build 323g : email du jeudi — chaque sortie affiche performer (🎤) et entry_price (🎟️ Entrée : …), échappés HTML.
+- Build 323h : trim_band_names étendu aux concerts (bands[].name, artist_name) et jams/karaoke/spectacle (jam_host_name, artist_name) ; performer nettoyé à l'affichage.

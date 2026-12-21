@@ -441,6 +441,71 @@ export default function Landing() {
       </section>
 
       {/* Melomanes Section */}
+      {/* Build 324o — Musicien gratuit */}
+      <section className="py-24 md:py-32 relative" data-testid="landing-free-musician">
+        <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 via-transparent to-primary/5"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-6">
+              <h2 className="font-heading font-semibold text-3xl md:text-5xl tracking-tight">
+                Gratuit pour les <span className="bg-gradient-to-r from-cyan-400 to-primary bg-clip-text text-transparent">musiciens</span>
+              </h2>
+              <p className="text-muted-foreground text-lg">
+                Musicien, groupe, DJ, animateur de bœuf ou de karaoké, artiste de spectacle : créez votre profil gratuitement,
+                faites-vous repérer par les établissements et candidatez aux scènes près de chez vous.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  "Projet Solo : DJ, animateur ou artiste de spectacle",
+                  "Invitations des établissements à animer une soirée",
+                  "« Près de chez moi » et email du jeudi des sorties",
+                  "Passez PRO quand vous voulez, pour planning, comptabilité et stats"
+                ].map((item, index) => (
+                  <li key={`free-musician-${index}`} className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    <span className="text-foreground">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="glassmorphism rounded-3xl p-8 neon-border">
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 rounded-full bg-cyan-500/20 flex items-center justify-center mx-auto mb-4">
+                  <Music className="w-8 h-8 text-cyan-400" />
+                </div>
+                <p className="font-mono text-xs uppercase tracking-wider text-cyan-400 mb-2">Profil Musicien</p>
+                <span className="font-heading font-bold text-5xl text-gradient">Gratuit</span>
+                <p className="text-cyan-400 mt-2 font-medium">Sans abonnement, sans limite de durée</p>
+              </div>
+              <ul className="space-y-4 mb-8">
+                {[
+                  "Profil musicien & groupes (bio, styles, médias)",
+                  "Carte et fiches détaillées des établissements",
+                  "Candidature aux créneaux ouverts",
+                  "Messagerie avec les établissements",
+                  "Notifications en temps réel"
+                ].map((item, index) => (
+                  <li key={`free-musician-${index}`} className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    <span className="text-foreground">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/musician-register" onClick={guard(["musician"])} data-testid="landing-free-musician-cta">
+                <Button className="w-full bg-gradient-to-r from-cyan-600 to-primary hover:opacity-90 rounded-full py-6 font-heading font-semibold transition-all">
+                  Créer mon profil musicien
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="py-24 md:py-32 relative">
         <div className="absolute inset-0 bg-gradient-to-tl from-purple-500/5 via-transparent to-pink-500/5"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">

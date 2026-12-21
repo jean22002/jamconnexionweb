@@ -986,3 +986,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 323g : email du jeudi — chaque sortie affiche performer (🎤) et entry_price (🎟️ Entrée : …), échappés HTML.
 - Build 323h : trim_band_names étendu aux concerts (bands[].name, artist_name) et jams/karaoke/spectacle (jam_host_name, artist_name) ; performer nettoyé à l'affichage.
 - Build 323i : « Près de chez moi » musicien affiché à droite de la carte (prop aside de MapTab, colonne lg, 500px scrollable) ; dessous sur mobile ; seul quand carte repliée.
+- Build 323j : NearbyEvents — titres/lieux/artistes sur 2 lignes (line-clamp-2), badge distance sous le texte sur mobile.

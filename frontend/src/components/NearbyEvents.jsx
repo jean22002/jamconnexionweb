@@ -9,29 +9,34 @@ const RADII = [10, 30, 50];
 const KIND_OPTIONS = [['concert', 'Concerts'], ['jams', 'Bœufs'], ['spectacle', 'Spectacles'], ['karaoke', 'Karaokés']];
 const fmt = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
+const DistanceBadge = ({ e, className }) => (
+  <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${className} ${e.in_my_city ? 'bg-primary/20 text-primary' : 'bg-white/10 text-muted-foreground'}`}>
+    {e.in_my_city ? 'Dans ma ville' : `${e.distance_km} km`}
+  </span>
+);
+
 const EventRow = ({ e, i }) => (
   <Link to={`/venue/${e.venue_id}`} data-testid={`nearby-event-${i}`}
-    className="flex items-center gap-4 p-3 rounded-xl border border-white/10 hover:border-primary/50 hover:bg-white/5 transition-colors">
-    <div className="text-center min-w-[64px]">
+    className="flex items-center gap-3 sm:gap-4 p-3 rounded-xl border border-white/10 hover:border-primary/50 hover:bg-white/5 transition-colors">
+    <div className="text-center min-w-[56px] sm:min-w-[64px] flex-shrink-0">
       <p className="text-xs uppercase text-primary font-semibold">{e.kind}</p>
       <p className="text-sm font-semibold">{fmt(e.date)}</p>
       {e.start_time && <p className="text-xs text-muted-foreground">{e.start_time}</p>}
     </div>
     <div className="flex-1 min-w-0">
-      <p className="font-medium truncate">{e.title}</p>
-      <p className="text-sm text-muted-foreground truncate flex items-center gap-1">
-        <MapPin className="w-3.5 h-3.5 flex-shrink-0" />{e.venue_name} · {e.city}
+      <p className="font-medium line-clamp-2 break-words" data-testid={`nearby-event-title-${i}`}>{e.title}</p>
+      <p className="text-sm text-muted-foreground flex items-start gap-1">
+        <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="line-clamp-2 break-words">{e.venue_name} · {e.city}</span>
       </p>
       {(e.performer || e.entry_price) && (
         <p className="text-sm flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-          {e.performer && <span className="flex items-center gap-1 text-secondary truncate" data-testid={`nearby-event-performer-${i}`}><Mic2 className="w-3.5 h-3.5 flex-shrink-0" />{e.performer}</span>}
+          {e.performer && <span className="flex items-start gap-1 text-secondary min-w-0" data-testid={`nearby-event-performer-${i}`}><Mic2 className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /><span className="line-clamp-2 break-words">{e.performer}</span></span>}
           {e.entry_price && <span className="flex items-center gap-1 text-muted-foreground" data-testid={`nearby-event-price-${i}`}><Ticket className="w-3.5 h-3.5 flex-shrink-0" />Entrée : {e.entry_price}</span>}
         </p>
       )}
+      <DistanceBadge e={e} className="inline-block sm:hidden mt-1" />
     </div>
-    <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${e.in_my_city ? 'bg-primary/20 text-primary' : 'bg-white/10 text-muted-foreground'}`}>
-      {e.in_my_city ? 'Dans ma ville' : `${e.distance_km} km`}
-    </span>
+    <DistanceBadge e={e} className="hidden sm:inline" />
   </Link>
 );
 

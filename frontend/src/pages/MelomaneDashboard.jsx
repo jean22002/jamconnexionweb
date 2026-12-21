@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { NotificationsList } from "../components/NotificationsList";
 import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip } from "react-leaflet";
+import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -105,7 +106,8 @@ export default function MelomaneDashboard() {
   const [geoEnabled, setGeoEnabled] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState(null);
-  const [nearbyVenues, setNearbyVenues] = useState([]);
+  const [searchedCenter, setSearchedCenter] = useState(null);
+  const [searchingCity, setSearchingCity] = useState(false);
   const [showRadiusCircle, setShowRadiusCircle] = useState(true);
   
   // Subscription state for Connexions tab
@@ -136,24 +138,6 @@ export default function MelomaneDashboard() {
       
       setVenues(venuesWithFullUrls);
       
-      // Calculer les établissements à proximité si GPS activé
-      if (geoPosition && venuesWithFullUrls) {
-        const nearby = venuesWithFullUrls
-          .filter(v => v.latitude && v.longitude)
-          .map(v => {
-            const distance = calculateDistance(
-              geoPosition.latitude,
-              geoPosition.longitude,
-              v.latitude,
-              v.longitude
-            );
-            return { ...v, distance_km: distance.toFixed(1) };
-          })
-          .filter(v => parseFloat(v.distance_km) <= searchRadius)
-          .sort((a, b) => parseFloat(a.distance_km) - parseFloat(b.distance_km));
-        
-        setNearbyVenues(nearby);
-      }
     } catch (error) {
       console.error("Error fetching venues:", error);
     } finally {
@@ -173,6 +157,41 @@ export default function MelomaneDashboard() {
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
   };
+
+  // Build 323k — ville recherchée (prioritaire) ou position GPS = centre du rayon
+  const refPoint = searchedCenter || geoPosition;
+  const nearbyVenues = useMemo(() => {
+    if (!refPoint) return [];
+    return venues
+      .filter(v => v.latitude && v.longitude)
+      .map(v => ({ ...v, distance_km: calculateDistance(refPoint.latitude, refPoint.longitude, v.latitude, v.longitude).toFixed(1) }))
+      .filter(v => parseFloat(v.distance_km) <= searchRadius)
+      .sort((a, b) => parseFloat(a.distance_km) - parseFloat(b.distance_km));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venues, refPoint, searchRadius]);
+
+  const handleSearchCity = async () => {
+    if (!searchCity.trim()) return;
+    setSearchingCity(true);
+    try {
+      const qs = new URLSearchParams({ q: searchCity.trim(), format: 'json', limit: '1', countrycodes: 'fr' });
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, { credentials: 'omit', headers: { 'Accept-Language': 'fr' } });
+      const data = res.ok ? await res.json() : [];
+      if (data.length) {
+        const found = { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon), name: data[0].display_name.split(',')[0] };
+        setSearchedCenter(found);
+        setMapCenter([found.latitude, found.longitude]);
+        toast.success(`Carte centrée sur ${found.name}`);
+      } else {
+        toast.error(`Ville "${searchCity}" non trouvée`);
+      }
+    } catch (e) {
+      toast.error("Erreur lors de la recherche");
+    } finally {
+      setSearchingCity(false);
+    }
+  };
+
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -958,7 +977,6 @@ export default function MelomaneDashboard() {
                       } else {
                         setGeoEnabled(false);
                         setGeoPosition(null);
-                        setNearbyVenues([]);
                         toast.info("Géolocalisation désactivée");
                       }
                     }}
@@ -990,6 +1008,7 @@ export default function MelomaneDashboard() {
                 <Button 
                   onClick={() => {
                     if (geoPosition) {
+                      setSearchedCenter(null);
                       setMapCenter([geoPosition.latitude, geoPosition.longitude]);
                     }
                   }}
@@ -1022,9 +1041,16 @@ export default function MelomaneDashboard() {
                       placeholder="Rechercher une ville..." 
                       value={searchCity} 
                       onChange={(e) => setSearchCity(e.target.value)} 
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleSearchCity(); }}
                       className="pl-9 h-10 bg-black/20 border-white/10" 
+                      data-testid="melomane-search-city"
+                      disabled={searchingCity}
                     />
                   </div>
+                  <Button onClick={handleSearchCity} disabled={!searchCity.trim() || searchingCity} variant="outline"
+                    className="h-10 px-4 border-white/20" data-testid="melomane-search-city-btn" aria-label="Rechercher la ville">
+                    {searchingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  </Button>
                 </div>
               </div>
 
@@ -1036,10 +1062,16 @@ export default function MelomaneDashboard() {
               )}
 
               {/* Position info */}
-              {geoPosition && (
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                  <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
-                  <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
+              {refPoint && (
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground" data-testid="melomane-map-position-info">
+                  {searchedCenter ? (
+                    <span>Autour de : <strong className="text-white">{searchedCenter.name}</strong></span>
+                  ) : (
+                    <>
+                      <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
+                      <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
+                    </>
+                  )}
                   {nearbyVenues.length > 0 && (
                     <span className="text-secondary font-medium">{nearbyVenues.length} établissement(s) à proximité</span>
                   )}
@@ -1051,6 +1083,16 @@ export default function MelomaneDashboard() {
               <div className="h-[500px] rounded-2xl overflow-hidden neon-border relative z-0">
                 <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: 'hsl(240 25% 10%)' }}>
                   <TileLayer className="jc-dark-tiles" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+                  <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled />
+                  {searchedCenter && (
+                    <Marker position={[searchedCenter.latitude, searchedCenter.longitude]} icon={L.divIcon({ className: '', html: '<div style="width:18px;height:18px;border-radius:50%;background:#d946ef;border:3px solid white;box-shadow:0 0 12px rgba(217,70,239,.8)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })}>
+                      <Popup><p className="font-semibold">{searchedCenter.name}</p></Popup>
+                    </Marker>
+                  )}
+                  {searchedCenter && showRadiusCircle && (
+                    <Circle center={[searchedCenter.latitude, searchedCenter.longitude]} radius={searchRadius * 1000}
+                      pathOptions={{ color: 'hsl(290 80% 60%)', fillColor: 'hsl(290 80% 60%)', fillOpacity: 0.1, weight: 2, dashArray: '5, 10' }} />
+                  )}
                   
                   {/* User position marker */}
                   {geoPosition && (
@@ -1078,7 +1120,7 @@ export default function MelomaneDashboard() {
                       </Marker>
                       
                       {/* Search radius circle */}
-                      {showRadiusCircle && (
+                      {showRadiusCircle && !searchedCenter && (
                         <Circle
                           center={[geoPosition.latitude, geoPosition.longitude]}
                           radius={searchRadius * 1000}
@@ -1168,12 +1210,12 @@ export default function MelomaneDashboard() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-heading font-semibold text-xl">
-                    {geoPosition && nearbyVenues.length > 0 
+                    {refPoint && nearbyVenues.length > 0 
                       ? `${nearbyVenues.length} établissement${nearbyVenues.length > 1 ? 's' : ''} à proximité`
                       : `${venues.length} établissement${venues.length > 1 ? 's' : ''} répertorié${venues.length > 1 ? 's' : ''}`
                     }
                   </h2>
-                  {nearbyVenues.length > 0 && geoPosition && (
+                  {nearbyVenues.length > 0 && refPoint && (
                     <span className="text-xs text-secondary">
                       Dans un rayon de {searchRadius}km
                     </span>

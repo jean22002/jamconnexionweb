@@ -12,6 +12,8 @@ import { BirthDateField } from "../components/BirthDateField";
 import { CityAutocomplete } from "../components/CityAutocomplete";
 import { apiErrorMessage } from "../utils/apiError";
 
+import { useSignupStatus, SignupClosedPage, SignupClosedDialog, isSignupClosedError } from '../components/SignupClosed';
+
 export default function Auth() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -30,6 +32,17 @@ export default function Auth() {
     birth_date: ""
   });
   const [melomaneCity, setMelomaneCity] = useState(null);
+  const signupStatus = useSignupStatus();
+  const [closedDialog, setClosedDialog] = useState(false);
+  // Build 324 — inscriptions fermées par l'admin : message « ouverture dans quelques semaines »
+  useEffect(() => {
+    if (signupStatus.loaded && mode === "register" && role && !signupStatus.isOpen(role)) { setRole(""); setClosedDialog(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signupStatus.loaded, mode]);
+  const pickRole = (r, go) => {
+    if (!signupStatus.isOpen(r)) { setClosedDialog(true); return; }
+    go ? go() : setRole(r);
+  };
 
   useEffect(() => {
     const urlRole = searchParams.get("role");
@@ -78,6 +91,7 @@ export default function Auth() {
         navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
       }
     } catch (error) {
+      if (isSignupClosedError(error)) { setClosedDialog(true); return; }
       if (mode === "login" && error.response?.status === 403) {
         navigate(`/check-email?email=${encodeURIComponent(formData.email)}&from=login`);
         return;
@@ -96,6 +110,7 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-background flex">
+      <SignupClosedDialog open={closedDialog} onClose={() => setClosedDialog(false)} />
       {/* Left Panel - Image */}
       <div className="hidden lg:block lg:w-1/2 relative">
         <div 
@@ -181,7 +196,7 @@ export default function Auth() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <button
                         type="button"
-                        onClick={() => setRole("musician")}
+                        onClick={() => pickRole("musician")}
                         className={`p-4 rounded-xl border-2 transition-all ${
                           role === "musician" 
                             ? "border-primary bg-primary/10" 
@@ -198,10 +213,7 @@ export default function Auth() {
                       
                       <button
                         type="button"
-                        onClick={() => {
-                          // Rediriger vers le formulaire d'inscription établissement dédié
-                          navigate("/venue-register");
-                        }}
+                        onClick={() => pickRole("venue", () => navigate("/venue-register"))}
                         className={`p-4 rounded-xl border-2 transition-all border-white/10 hover:border-secondary/50 hover:bg-secondary/10`}
                         data-testid="role-venue"
                       >
@@ -214,7 +226,7 @@ export default function Auth() {
                       
                       <button
                         type="button"
-                        onClick={() => setRole("melomane")}
+                        onClick={() => pickRole("melomane")}
                         className={`p-4 rounded-xl border-2 transition-all ${
                           role === "melomane" 
                             ? "border-orange-500 bg-orange-500/10" 

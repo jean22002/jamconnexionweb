@@ -22,7 +22,7 @@ function MapEventHandler({ onMapMove }) {
 }
 
 // Build 323k — recentre sur la ville / la position et ajuste le zoom au rayon
-function MapController({ center, radiusKm, enabled }) {
+export function MapController({ center, radiusKm, enabled }) {
   const map = useMap();
   const key = center ? `${center[0].toFixed(4)},${center[1].toFixed(4)}` : '';
   useEffect(() => {

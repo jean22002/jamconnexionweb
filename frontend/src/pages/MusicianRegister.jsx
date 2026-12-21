@@ -12,7 +12,11 @@ import { toast } from 'sonner';
 import { BirthDateField, ageFromIso } from "../components/BirthDateField";
 import { apiErrorMessage } from "../utils/apiError";
 
+import { useSignupStatus, SignupClosedPage, isSignupClosedError } from '../components/SignupClosed';
+
 export default function MusicianRegister() {
+  const signupStatus = useSignupStatus();
+  const [closedNow, setClosedNow] = useState(false);
   const navigate = useNavigate();
   const { register } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -78,11 +82,14 @@ export default function MusicianRegister() {
       toast.success("Compte créé ! Confirmez votre email pour l'activer.");
       navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
+      if (isSignupClosedError(error)) { setClosedNow(true); return; }
       toast.error(apiErrorMessage(error, 'Erreur lors de l\'inscription'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (closedNow || (signupStatus.loaded && !signupStatus.isOpen('musician'))) return <SignupClosedPage />;
 
   return (
     <div className="min-h-screen bg-background">

@@ -21,6 +21,7 @@ import { AdminBandDuplicatesTab } from '../components/AdminBandDuplicatesTab';
 import { AdminDoubleTrialsTab } from '../components/AdminDoubleTrialsTab';
 import { AdminWinbackTab } from '../components/AdminWinbackTab';
 import { AdminTestAccountsTab } from '../components/AdminTestAccountsTab';
+import { AdminSignupGateTab } from '../components/AdminSignupGateTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -275,6 +276,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="double-trials" data-testid="admin-tab-double-trials">Doubles essais</TabsTrigger>
             <TabsTrigger value="winback" data-testid="admin-tab-winback">Relances</TabsTrigger>
             <TabsTrigger value="test-accounts" data-testid="admin-tab-test-accounts">Comptes de test</TabsTrigger>
+            <TabsTrigger value="signup-gate" data-testid="admin-tab-signup-gate">Inscriptions</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -500,6 +502,9 @@ export default function AdminDashboard() {
           </TabsContent>
           <TabsContent value="test-accounts">
             <AdminTestAccountsTab token={token} />
+          </TabsContent>
+          <TabsContent value="signup-gate">
+            <AdminSignupGateTab token={token} />
           </TabsContent>
 
           <TabsContent value="apple">

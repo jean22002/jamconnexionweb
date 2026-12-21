@@ -43,6 +43,8 @@ async def register(request: Request, data: UserRegister):
     
     if data.role not in ["musician", "venue", "melomane"]:
         raise HTTPException(status_code=400, detail="Le rôle doit être 'musician', 'venue' ou 'melomane'")
+    from routes.signup_gate import ensure_signup_open
+    await ensure_signup_open(data.role)  # Build 324
     from utils.age import check_new_account
     birth_date = check_new_account(data.birth_date, data.role)  # Build 302
     

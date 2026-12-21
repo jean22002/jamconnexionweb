@@ -11,7 +11,11 @@ import { toast } from 'sonner';
 import { BirthDateField } from "../components/BirthDateField";
 import { apiErrorMessage } from "../utils/apiError";
 
+import { useSignupStatus, SignupClosedPage, isSignupClosedError } from '../components/SignupClosed';
+
 export default function VenueRegister() {
+  const signupStatus = useSignupStatus();
+  const [closedNow, setClosedNow] = useState(false);
   const navigate = useNavigate();
   const { register } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -71,11 +75,14 @@ export default function VenueRegister() {
       toast.success("Compte créé ! Confirmez votre email pour l'activer.");
       navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
+      if (isSignupClosedError(error)) { setClosedNow(true); return; }
       toast.error(apiErrorMessage(error, 'Erreur lors de l\'inscription'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (closedNow || (signupStatus.loaded && !signupStatus.isOpen('venue'))) return <SignupClosedPage />;
 
   return (
     <div className="min-h-screen bg-background">

@@ -10,8 +10,25 @@ EARLY_DAYS, LATE_DAYS = 180, 90
 YEARLY_BONUS_DAYS = 30
 
 
+DEFAULT_EXCLUDED = ["wendyreynes@gmail.com"]  # Build 324c — comptes test ouverts par le fondateur
+
+
+async def counter_settings(db) -> dict:
+    doc = await db.app_settings.find_one({"id": "venue_counter"}, {"_id": 0}) or {}
+    return {"reset_at": doc.get("reset_at"), "excluded_emails": doc.get("excluded_emails", DEFAULT_EXCLUDED)}
+
+
+async def counted_venues_query(db) -> dict:
+    """Build 324c — seuls les ÉTABLISSEMENTS comptent ; hors comptes de test, emails exclus et inscrits avant la remise à zéro."""
+    cfg = await counter_settings(db)
+    q = {"role": "venue", "is_test_account": {"$ne": True}, "email": {"$nin": [e.lower() for e in cfg["excluded_emails"]]}}
+    if cfg["reset_at"]:
+        q["created_at"] = {"$gte": cfg["reset_at"]}
+    return q
+
+
 async def registered_venues(db) -> int:
-    return await db.users.count_documents({"role": "venue", "is_test_account": {"$ne": True}})
+    return await db.users.count_documents(await counted_venues_query(db))
 
 
 async def signup_trial_days(db) -> int:

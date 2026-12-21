@@ -54,3 +54,30 @@ async def put_settings(body: SignupSettings, admin: dict = Depends(get_admin_use
         if is_open and not before[role]:
             asyncio.create_task(notify_opened(role))
     return {"open": body.model_dump()}
+
+
+class ExcludedEmails(BaseModel):
+    emails: list[str]
+
+
+@router.get("/admin/venue-counter")
+async def venue_counter(_: dict = Depends(get_admin_user)):
+    """Build 324c — compteur des 200 premiers établissements."""
+    from utils.venue_offer import counter_settings, counted_venues_query
+    q = await counted_venues_query(db)
+    venues = await db.users.find(q, {"_id": 0, "email": 1, "name": 1, "created_at": 1}).sort("created_at", 1).to_list(250)
+    return {**await counter_settings(db), "count": len(venues), "venues": venues}
+
+
+@router.post("/admin/venue-counter/reset")
+async def reset_venue_counter(admin: dict = Depends(get_admin_user)):
+    now = datetime.now(timezone.utc).isoformat()
+    await db.app_settings.update_one({"id": "venue_counter"}, {"$set": {"reset_at": now, "reset_by": admin["id"]}}, upsert=True)
+    return await venue_counter(admin)
+
+
+@router.put("/admin/venue-counter/excluded")
+async def set_excluded(body: ExcludedEmails, admin: dict = Depends(get_admin_user)):
+    emails = sorted({e.strip().lower() for e in body.emails if "@" in e})
+    await db.app_settings.update_one({"id": "venue_counter"}, {"$set": {"excluded_emails": emails}}, upsert=True)
+    return await venue_counter(admin)

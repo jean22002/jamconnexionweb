@@ -423,7 +423,8 @@ export default function Landing() {
                   "Recherche de musiciens et de groupes par région, département ou ville",
                   "🎛️ Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
                   "🎸 Plateaux : montez une soirée à plusieurs groupes",
-                  "Amis, messagerie et notifications en temps réel",
+                  "💬 Messagerie interne : échangez directement avec les établissements et les autres musiciens, sans donner votre numéro ni votre email",
+                  "Amis et notifications en temps réel",
                   "Projet Solo : DJ, animateur ou artiste de spectacle",
                   "« Près de chez moi » et email du jeudi des sorties"
                 ].map((item, index) => (

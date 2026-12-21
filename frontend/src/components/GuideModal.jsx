@@ -40,7 +40,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Découvrez tous les établissements qui recherchent des musiciens près de chez vous.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
@@ -57,6 +57,70 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   <p className="text-sm text-muted-foreground">
                     Cherchez des établissements dans une ville spécifique
                   </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "📍 Près de chez moi",
+        icon: <Radio className="w-12 h-12 text-cyan-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Sous la carte (profil Musicien ou DJ), retrouvez les sorties autour de vous.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Vos types d'événements</p>
+                  <p className="text-sm text-muted-foreground">Cochez concerts, bœufs, spectacles ou karaokés : votre choix est mémorisé.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Rayon 10, 30 ou 50 km</p>
+                  <p className="text-sm text-muted-foreground">Votre ville d'abord, puis les alentours, avec l'artiste et le prix d'entrée.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Email du jeudi</p>
+                  <p className="text-sm text-muted-foreground">Chaque jeudi à 12h30, les sorties du week-end proposées par les établissements inscrits (désactivable dans vos paramètres).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🎧 DJ, animateurs & PRO",
+        icon: <Music2 className="w-12 h-12 text-orange-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Les établissements peuvent vous confier une soirée.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Users className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Projet Solo</p>
+                  <p className="text-sm text-muted-foreground">Indiquez DJ, Animateur de bœuf, Animateur karaoké ou Artiste de spectacle pour être trouvé.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Invitations & séries</p>
+                  <p className="text-sm text-muted-foreground">Acceptez ou refusez une soirée ou toute une série de dates en un clic.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Award className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Musicien PRO</p>
+                  <p className="text-sm text-muted-foreground">Planning automatique, comptabilité (cachets, factures, exports), statistiques et recherche de scènes. 2 mois offerts (3 en annuel), réservé aux majeurs.</p>
                 </div>
               </div>
             </div>
@@ -103,7 +167,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Créez ou rejoignez des groupes pour postuler ensemble aux événements.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Plus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
@@ -134,7 +198,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Gagnez des badges en accomplissant des actions sur la plateforme.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-1" />
                 <div>
@@ -207,7 +271,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Votre établissement apparaît sur la carte interactive consultée par tous les musiciens.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Search className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
@@ -224,6 +288,70 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   <p className="text-sm text-muted-foreground">
                     Vos styles musicaux attirent les bons artistes
                   </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🎭 Animations & séries",
+        icon: <Music2 className="w-12 h-12 text-orange-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Publiez concerts, bœufs, karaokés et spectacles.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Plus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Séries de dates</p>
+                  <p className="text-sm text-muted-foreground">Créez un bœuf chaque jeudi (ou autre) en une seule fois.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Search className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Trouver un artiste</p>
+                  <p className="text-sm text-muted-foreground">Onglet Musiciens : filtres DJ, Animateurs de bœuf / karaoké, Artistes de spectacle.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <UserPlus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Confier la soirée</p>
+                  <p className="text-sm text-muted-foreground">Le musicien reçoit l'invitation, répond, et cachet + facture se retrouvent dans votre comptabilité.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "📣 Votre visibilité",
+        icon: <Share2 className="w-12 h-12 text-cyan-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Vos événements sont mis en avant automatiquement.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Alertes de proximité</p>
+                  <p className="text-sm text-muted-foreground">Les mélomanes proches sont prévenus (notification ou email) à chaque nouvel événement.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Radio className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Près de chez moi</p>
+                  <p className="text-sm text-muted-foreground">Vos sorties apparaissent en tête chez les mélomanes et musiciens de votre ville.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Star className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Email du jeudi</p>
+                  <p className="text-sm text-muted-foreground">Chaque jeudi à 12h30, vos sorties du week-end sont présentées aux mélomanes et musiciens du secteur.</p>
                 </div>
               </div>
             </div>
@@ -259,7 +387,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Gérez les candidatures reçues et choisissez vos artistes.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <UserPlus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
@@ -331,7 +459,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Explorez la carte pour découvrir les concerts à proximité.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
@@ -348,6 +476,38 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   <p className="text-sm text-muted-foreground">
                     Consultez tous les événements à venir
                   </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "📍 Près de chez moi & alertes",
+        icon: <Radio className="w-12 h-12 text-cyan-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Ne manquez plus aucune sortie autour de vous.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Vos types d'événements</p>
+                  <p className="text-sm text-muted-foreground">Concerts, bœufs, spectacles, karaokés : cochez ce qui vous intéresse (choix mémorisé).</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Alertes au choix</p>
+                  <p className="text-sm text-muted-foreground">Rayon 10, 30 ou 50 km, par notification, email, ou désactivées.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Star className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Email du jeudi</p>
+                  <p className="text-sm text-muted-foreground">Chaque jeudi à 12h30, les sorties du week-end proposées par les établissements inscrits autour de vous.</p>
                 </div>
               </div>
             </div>
@@ -381,7 +541,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <p className="text-muted-foreground">
               Marquez votre participation aux concerts pour mieux organiser vos sorties.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
                 <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>

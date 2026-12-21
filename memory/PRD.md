@@ -1000,3 +1000,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 324h : CGV — Article 9 « Abonnement Musicien PRO » (objet, majorité, prix 4,99/49,90, essai 2/3 mois, durée, résiliation, App Store/Google Play), articles suivants renumérotés 10–14, objet étendu.
 - Build 324i : accueil — bloc tarifs mis à jour (PRO_FEATURES + planning, essai 2/3 mois sans « 200 premiers », fonctions établissement nouvelles), bandeau + FAQ accueil sans « 200 premiers » figé ; Tarifs : fonctions établissement ajoutées ; ScrollToTop global (le bouton Tarifs ouvrait la page en bas).
 - Build 324j : Tarifs — boutons d'action (musicien, PRO, établissement) passent à la ligne au lieu de déborder (h-auto, whitespace-normal).
+- Build 324k : Guide d'utilisation — nouvelles étapes : musicien (Près de chez moi ; DJ, animateurs & PRO), établissement (Animations & séries ; Votre visibilité), mélomane (Près de chez moi & alertes). Textes alignés à gauche.

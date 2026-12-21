@@ -51,7 +51,9 @@ export default function CGU() {
               <li>Recherche et découverte de musiciens ou d'établissements</li>
               <li>Système de messagerie interne</li>
               <li>Gestion d'événements (concerts, jams, spectacles, karaoké)</li>
-              <li>Système de notifications</li>
+              <li>Système de notifications et d'alertes de proximité (désactivables)</li>
+              <li>Email hebdomadaire du jeudi présentant les sorties du week-end (désactivable)</li>
+              <li>Abonnement facultatif Musicien PRO (planning, comptabilité, statistiques)</li>
               <li>Abonnement aux établissements</li>
             </ul>
           </section>
@@ -110,7 +112,7 @@ export default function CGU() {
           </section>
 
           <div className="pt-6 mt-6 border-t border-white/10">
-            <p className="text-sm text-muted-foreground">Dernière mise à jour : Janvier 2026</p>
+            <p className="text-sm text-muted-foreground">Dernière mise à jour : Décembre 2026</p>
           </div>
         </div>
 

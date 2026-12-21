@@ -14,7 +14,27 @@ export default function FAQ() {
   const venueFAQ = [
     {
       question: "L'inscription est-elle payante ?",
-      answer: "L'inscription est gratuite et inclut une période d'essai : 6 mois pour les 200 premiers établissements inscrits (mensuel) ou 7 mois en annuel (6 mois + 1 mois bonus). Au-delà des 200 premiers : 3 mois d'essai gratuit. À l'issue de cette période, l'abonnement démarre automatiquement au tarif de 9,99 € TTC/mois (ou 99,99 €/an), sauf résiliation préalable."
+      answer: "L'inscription est gratuite et inclut une période d'essai offerte dès l'inscription : 6 mois pendant l'offre de lancement réservée aux premiers établissements inscrits, puis 3 mois une fois l'offre de lancement terminée. Le choix de l'abonnement annuel ajoute 1 mois gratuit. La durée exacte en vigueur est toujours affichée sur la page Tarifs. À l'issue de cette période, l'abonnement est de 9,99 € TTC/mois (ou 99,99 €/an)."
+    },
+    {
+      question: "Si je m'abonne pendant mon essai, est-ce que je perds mes jours gratuits ?",
+      answer: "Non. L'essai n'est accordé qu'une seule fois : en vous abonnant pendant votre période d'essai, vous conservez simplement les jours gratuits restants (plus 1 mois offert si vous choisissez l'annuel). Le premier prélèvement n'intervient qu'à la fin de ces jours gratuits."
+    },
+    {
+      question: "Que se passe-t-il si je ne m'abonne pas à la fin de l'essai ?",
+      answer: "Votre compte établissement est suspendu et votre établissement est retiré de la carte et des recherches. Vos données sont conservées : il suffit de vous abonner pour réactiver votre compte et retrouver votre visibilité. Vous recevrez au maximum deux emails de rappel (le lendemain de la fin, puis deux mois après)."
+    },
+    {
+      question: "Quels événements puis-je publier ?",
+      answer: "Concerts, bœufs (jams), karaokés et spectacles. Pour un bœuf, un karaoké ou un spectacle, vous pouvez confier l'animation à un musicien inscrit (animateur ou artiste) : il reçoit une invitation, l'accepte ou la refuse, et la soirée apparaît alors dans son planning et sa comptabilité. Vous pouvez aussi créer une série de dates en une seule fois (ex. un bœuf chaque jeudi)."
+    },
+    {
+      question: "Comment les mélomanes et musiciens découvrent-ils mes événements ?",
+      answer: "Vos événements apparaissent sur la carte, dans le bloc « Près de chez moi » des mélomanes et musiciens proches, et peuvent déclencher une alerte (notification ou email) chez les mélomanes de votre secteur. Chaque jeudi à 12h30, un email gratuit présente aussi aux mélomanes et musiciens les sorties du week-end proposées par les établissements inscrits sur Jam Connexion autour de chez eux."
+    },
+    {
+      question: "Comment trouver un DJ, un animateur ou un artiste de spectacle ?",
+      answer: "Dans l'onglet Musiciens, utilisez les filtres DJ, Animateurs de bœuf, Animateurs karaoké et Artistes de spectacle, puis affinez par région, département ou ville."
     },
     {
       question: "Puis-je résilier mon abonnement à tout moment ?",
@@ -65,7 +85,19 @@ export default function FAQ() {
   const musicianFAQ = [
     {
       question: "L'inscription est-elle payante ?",
-      answer: "Non. L'inscription et l'utilisation de Jam Connexion sont entièrement gratuites pour les musiciens."
+      answer: "Non. L'inscription et les fonctionnalités de base sont gratuites pour les musiciens. Un abonnement facultatif Musicien PRO (4,99 €/mois ou 49,90 €/an, avec 2 mois d'essai gratuit en mensuel ou 3 mois en annuel) donne accès à des outils professionnels : planning, comptabilité, factures et statistiques. Il est réservé aux personnes majeures."
+    },
+    {
+      question: "Je suis DJ, animateur de bœuf / karaoké ou artiste de spectacle : comment être trouvé ?",
+      answer: "Dans votre projet Solo, choisissez le type d'artiste (DJ…) et cochez « Animateur de bœuf », « Animateur karaoké » ou « Artiste de spectacle ». Les établissements vous trouvent alors grâce aux filtres correspondants et peuvent vous confier une soirée ou une série de soirées : vous recevez une invitation à accepter ou refuser."
+    },
+    {
+      question: "Mes soirées apparaissent-elles dans mon planning et ma comptabilité ?",
+      answer: "Oui. Toute soirée acceptée (concert, DJ, bœuf, karaoké, spectacle, y compris chaque date d'une série) est ajoutée automatiquement à votre planning avec son cachet. Avec Musicien PRO, elle apparaît aussi dans votre comptabilité (statut de paiement, dépôt de facture, exports CSV et ZIP) et dans vos statistiques."
+    },
+    {
+      question: "Qu'est-ce que le bloc « Près de chez moi » et l'email du jeudi ?",
+      answer: "Si votre profil est Musicien ou DJ, le bloc « Près de chez moi » (sous la carte) affiche les concerts, bœufs, spectacles et karaokés autour de vous, avec l'artiste et le prix d'entrée quand il est indiqué. Vous choisissez les types d'événements et le rayon (10, 30 ou 50 km). Chaque jeudi à 12h30, vous recevez aussi gratuitement par email les sorties du week-end proposées par les établissements inscrits sur Jam Connexion ; vous pouvez le désactiver dans vos paramètres."
     },
     {
       question: "Jam Connexion garantit-il des concerts ou des contrats ?",
@@ -123,12 +155,16 @@ export default function FAQ() {
       answer: "Le compte mélomane vous permet de découvrir les concerts à venir dans votre région, de recevoir des notifications sur les événements musicaux près de chez vous, et de suivre vos établissements et musiciens préférés."
     },
     {
-      question: "Comment fonctionne le système de notifications ?",
-      answer: "Vous pouvez définir un rayon de recherche autour de votre localisation. Lorsqu'un concert est annoncé dans cette zone, vous recevez une notification. Vous pouvez activer ou désactiver les notifications à tout moment depuis votre profil."
+      question: "Comment fonctionne le système d'alertes ?",
+      answer: "Vous choisissez les types d'événements qui vous intéressent (concerts, bœufs, karaokés, spectacles), le rayon autour de votre ville (10, 30 ou 50 km) et la façon d'être prévenu (notification, email, ou les deux). Dès qu'un événement correspondant est ajouté dans votre rayon, vous êtes alerté avec un lien direct vers l'établissement. Vous pouvez tout désactiver à tout moment dans vos paramètres."
+    },
+    {
+      question: "Qu'est-ce que l'email du jeudi ?",
+      answer: "Chaque jeudi à 12h30, vous recevez gratuitement par email les sorties du week-end (concerts, bœufs, karaokés, spectacles) proposées par les établissements inscrits sur Jam Connexion autour de chez vous, avec l'artiste et le prix d'entrée quand il est indiqué. Vous pouvez le désactiver dans vos paramètres ou via le lien en bas de l'email."
     },
     {
       question: "Puis-je voir tous les concerts de ma région ?",
-      answer: "Oui. La carte interactive vous permet de visualiser tous les concerts à venir dans votre région. Vous pouvez filtrer par style musical, date et localisation."
+      answer: "Oui. Le bloc « Près de chez moi » affiche d'abord les événements de votre ville, puis ceux des alentours, et vous pouvez cocher les types d'événements à afficher (votre choix est mémorisé). La carte interactive permet aussi de rechercher une autre ville et de régler le rayon."
     },
     {
       question: "Mes données personnelles sont-elles protégées ?",
@@ -140,7 +176,7 @@ export default function FAQ() {
     },
     {
       question: "Comment mettre à jour mon profil mélomane ?",
-      answer: "Vous pouvez modifier votre profil à tout moment depuis votre tableau de bord : changer votre localisation, ajuster le rayon de notification, mettre à jour vos styles musicaux préférés, etc."
+      answer: "Vous pouvez modifier votre profil à tout moment depuis votre tableau de bord : changer votre ville, ajuster vos alertes (types, rayon, notification ou email), activer ou désactiver l'email du jeudi, mettre à jour vos styles musicaux préférés, etc."
     },
     {
       question: "Puis-je supprimer mon compte ?",
@@ -148,7 +184,7 @@ export default function FAQ() {
     },
     {
       question: "Le service est-il vraiment gratuit ?",
-      answer: "Oui, l'accès mélomane est et restera 100% gratuit. Seuls les établissements paient un abonnement pour diffuser leurs événements."
+      answer: "Oui, l'accès mélomane est et restera 100% gratuit. Seuls les établissements (et les musiciens qui choisissent l'option PRO facultative) paient un abonnement."
     },
     {
       question: "Qui contacter en cas de question ?",

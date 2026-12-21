@@ -24,9 +24,9 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
               rencontrer d'autres musiciens et vous faire connaître auprès des établissements locaux.
             </p>
             <div className="bg-primary/10 p-4 rounded-lg">
-              <p className="font-semibold text-primary mb-2">🎁 Votre compte est 100% gratuit !</p>
+              <p className="font-semibold text-primary mb-2">🎁 Votre compte est gratuit !</p>
               <p className="text-sm text-muted-foreground">
-                Accédez à toutes les fonctionnalités sans limite.
+                Profil, candidatures, messagerie et carte sont gratuits. L'option facultative Musicien PRO (réservée aux majeurs) ajoute le planning, la comptabilité, les factures et les statistiques.
               </p>
             </div>
           </div>
@@ -169,7 +169,9 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
               <p className="font-semibold text-green-400">Vous serez notifié pour :</p>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Nouvelles candidatures acceptées</li>
+                <li>• Invitations à animer un bœuf, un karaoké ou un spectacle (ou une série de dates)</li>
                 <li>• Nouveaux événements d'établissements suivis</li>
+                <li>• Sorties du week-end près de chez vous : email du jeudi à 12h30 (désactivable)</li>
                 <li>• Rappels d'événements (J-3 et Jour J à 13h)</li>
                 <li>• Nouveaux badges débloqués</li>
                 <li>• Messages reçus</li>
@@ -191,7 +193,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <div className="bg-primary/10 p-4 rounded-lg">
               <p className="font-semibold text-primary mb-2">🎁 Offre de lancement</p>
               <p className="text-sm text-muted-foreground">
-                Les 200 premiers établissements bénéficient de 6 mois gratuits en mensuel (ou 7 mois en annuel) !
+                Pendant l'offre de lancement, les premiers établissements inscrits bénéficient de 6 mois gratuits (7 mois en annuel). La durée en vigueur est affichée sur la page Tarifs.
               </p>
             </div>
           </div>
@@ -240,7 +242,8 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
               <p className="font-semibold text-orange-400">Fonctionnalités :</p>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Date, heure et durée personnalisables</li>
-                <li>• Type d'événement (Concert, Bœuf, Session...)</li>
+                <li>• Type d'événement : concert, bœuf, karaoké ou spectacle</li>
+                <li>• Animation confiée à un musicien inscrit (DJ, animateur, artiste) et séries de dates</li>
                 <li>• Styles musicaux recherchés</li>
                 <li>• Rémunération (ou bénévolat)</li>
               </ul>
@@ -292,6 +295,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Nouvelles candidatures reçues</li>
                 <li>• Nouveaux abonnés à votre établissement</li>
+                <li>• Réponse des musiciens à qui vous confiez une animation</li>
                 <li>• Rappels d'événements (J-3 et Jour J à 13h)</li>
                 <li>• Messages reçus</li>
               </ul>
@@ -313,7 +317,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
             <div className="bg-primary/10 p-4 rounded-lg">
               <p className="font-semibold text-primary mb-2">🎁 100% Gratuit</p>
               <p className="text-sm text-muted-foreground">
-                Accédez à tous les événements sans limite, pour toujours.
+                Accédez à tous les événements sans limite, pour toujours : bloc « Près de chez moi », alertes et email du jeudi.
               </p>
             </div>
           </div>
@@ -412,6 +416,8 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
               <p className="font-semibold text-green-400">Vous serez notifié pour :</p>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Nouveaux concerts des établissements suivis</li>
+                <li>• Concerts, bœufs, karaokés ou spectacles ajoutés dans votre rayon (types, rayon et canal au choix)</li>
+                <li>• Sorties du week-end : email du jeudi à 12h30 (désactivable)</li>
                 <li>• Rappels d'événements (J-3 et Jour J à 13h)</li>
                 <li>• Messages reçus</li>
               </ul>

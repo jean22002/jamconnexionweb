@@ -34,7 +34,7 @@ export default function CGV() {
 
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 2 – Services proposés</h2>
-            <p className="mb-2">Jam Connexion propose un service d'abonnement mensuel aux établissements incluant :</p>
+            <p className="mb-2">Jam Connexion propose aux établissements un abonnement mensuel ou annuel incluant :</p>
             <ul className="list-disc list-inside space-y-1 ml-4">
               <li>Accès illimité à la plateforme</li>
               <li>Création et gestion d'événements</li>
@@ -42,24 +42,28 @@ export default function CGV() {
               <li>Gestion des candidatures de musiciens</li>
               <li>Messagerie interne illimitée</li>
               <li>Visibilité dans les recherches de musiciens</li>
+              <li>Visibilité auprès des mélomanes et musiciens proches (carte, bloc « Près de chez moi », alertes et email hebdomadaire du jeudi)</li>
+              <li>Comptabilité des événements (cachets, statut de paiement, factures)</li>
             </ul>
           </section>
 
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 3 – Prix et paiement</h2>
-            <p className="mb-2">L'abonnement mensuel est facturé au tarif en vigueur affiché sur la plateforme. Le paiement s'effectue par carte bancaire via un prestataire de paiement sécurisé (Stripe).</p>
+            <p className="mb-2">L'abonnement mensuel ou annuel est facturé au tarif en vigueur affiché sur la plateforme. Le paiement s'effectue par carte bancaire via un prestataire de paiement sécurisé (Stripe).</p>
             <p>Le prix de l'abonnement peut être modifié à tout moment, mais les modifications ne s'appliqueront qu'aux nouveaux abonnements ou aux renouvellements suivants.</p>
           </section>
 
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 4 – Période d'essai</h2>
-            <p>Une période d'essai gratuite peut être proposée lors de l'inscription. À l'issue de cette période, l'abonnement devient payant sauf résiliation explicite avant la fin de l'essai.</p>
+            <p>Une période d'essai gratuite est proposée lors de l'inscription ; sa durée en vigueur est affichée sur la page Tarifs (offre de lancement pour les premiers établissements inscrits, puis durée standard). Le choix de l'abonnement annuel ajoute un mois gratuit. À l'issue de cette période, l'abonnement devient payant sauf résiliation explicite avant la fin de l'essai.</p>
+            <p className="mt-3" data-testid="cgv-trial-remaining">L'essai commence à l'inscription : en souscrivant pendant l'essai, l'établissement conserve uniquement les jours gratuits restants (augmentés du mois offert en cas d'abonnement annuel) ; il ne bénéficie pas d'une nouvelle période d'essai.</p>
             <p className="mt-3" data-testid="cgv-trial-once">L'essai gratuit n'est accordé qu'une seule fois par personne : un même compte, une même adresse email (y compris après suppression puis recréation du compte) ou une même carte bancaire ne peuvent en bénéficier qu'une fois. En cas de nouvel abonnement, le premier prélèvement intervient dès la souscription. Les données utilisées pour ce contrôle sont décrites à l'article 6 des CGU.</p>
           </section>
 
           <section>
             <h2 className="font-heading font-semibold text-2xl text-white mb-4">Article 5 – Durée et renouvellement</h2>
-            <p>L'abonnement est souscrit pour une durée d'un mois, renouvelable tacitement. Le prélèvement s'effectue automatiquement chaque mois à la date anniversaire de souscription.</p>
+            <p>L'abonnement est souscrit pour une durée d'un mois ou d'un an, renouvelable tacitement. Le prélèvement s'effectue automatiquement à la date anniversaire de souscription.</p>
+            <p className="mt-3" data-testid="cgv-suspension">À défaut d'abonnement actif à la fin de l'essai ou après une résiliation, le compte établissement est suspendu et retiré de la carte et des recherches jusqu'à la souscription d'un nouvel abonnement ; ses données sont conservées.</p>
           </section>
 
           <section>
@@ -107,7 +111,7 @@ export default function CGV() {
           </section>
 
           <div className="pt-6 mt-6 border-t border-white/10">
-            <p className="text-sm text-muted-foreground">Dernière mise à jour : Janvier 2026</p>
+            <p className="text-sm text-muted-foreground">Dernière mise à jour : Décembre 2026</p>
           </div>
         </div>
 

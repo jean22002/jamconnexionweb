@@ -376,7 +376,7 @@ export default function Landing() {
               
               <ul className="space-y-4 mb-8">
                 {[
-                  "Profil établissement complet et visibilité sur la carte",
+                  "Profil établissement complet et géolocalisé sur la carte interactive",
                   "Trouvez musiciens et groupes par style, instrument, ville ou département",
                   "Publiez vos créneaux : musiciens et groupes candidatent, vous choisissez",
                   "Concerts, bœufs, karaokés et spectacles, en date unique ou en série",
@@ -504,11 +504,11 @@ export default function Landing() {
               
               <ul className="space-y-4 mb-8">
                 {[
-                  "Inscription gratuite",
-                  "Accès à tous les événements",
-                  "Notifications des concerts",
-                  "Connexion aux établissements",
-                  "Suivi de vos participations"
+                  "Carte interactive avec géolocalisation des établissements",
+                  "« Près de chez moi » : concerts, bœufs, karaokés et spectacles autour de vous",
+                  "Alertes au choix (types, rayon 10/30/50 km, notification ou email)",
+                  "Email du jeudi : les sorties du week-end près de chez vous",
+                  "Suivi de vos établissements favoris et de vos participations"
                 ].map((item, index) => (
                   <li key={`musician-feature-${index}`} className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center">
@@ -534,13 +534,14 @@ export default function Landing() {
                 Gratuit pour les <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">mélomanes</span>
               </h2>
               <p className="text-muted-foreground text-lg">
-                Passionnés de musique live ? Découvrez tous les concerts, bœufs et événements musicaux près de chez vous. 
+                Passionnés de musique live ? Découvrez tous les concerts, bœufs, karaokés et spectacles près de chez vous. 
                 Participez à la vie musicale locale et ne ratez plus aucun événement !
               </p>
               
               <ul className="space-y-4">
                 {[
-                  "Voir tous les événements à proximité",
+                  "Repérer les établissements sur la carte interactive géolocalisée",
+                  "Voir tous les événements à proximité, avec l'artiste et le prix d'entrée",
                   "Marquer votre participation aux concerts",
                   "Suivre vos établissements favoris",
                   "Recevoir des notifications (J-3 et Jour J)"

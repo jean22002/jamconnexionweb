@@ -64,7 +64,7 @@ def _wrap(subject: str, preheader: str, body: str, logo: str) -> str:
 </td></tr>
 <tr><td class="pad" style="padding:34px 36px 26px;">{body}</td></tr>
 <tr><td style="padding:18px 36px 26px;background:#f7f4fb;border-top:1px solid #e7e0f0;">
-<p style="margin:0;font-size:12px;line-height:1.6;color:{MUTED};">Cet email est envoyé automatiquement. Merci de ne pas y répondre directement. Pour toute question ou demande d’assistance, contactez-nous à <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};">{CONTACT_EMAIL}</a>.</p>
+<p style="margin:0;font-size:12px;line-height:1.6;color:{MUTED};"><strong>Merci de ne pas répondre à cet email.</strong> Pour toute question, contactez-nous par email : <a href="mailto:{CONTACT_EMAIL}" style="color:{VIOLET};">{CONTACT_EMAIL}</a>.</p>
 </td></tr>
 </table></td></tr></table></body></html>"""
 

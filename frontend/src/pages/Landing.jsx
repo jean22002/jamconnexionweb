@@ -13,9 +13,16 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 import { LaunchCountdown } from '../components/LaunchCountdown';
 import { JamSocialLinks } from '../components/JamSocialLinks';
+import { useSignupStatus, SignupClosedDialog } from '../components/SignupClosed';
 export default function Landing() {
   const { user } = useAuth();
   const [stats, setStats] = useState({ musicians: 0, venues: 0 });
+  const signupStatus = useSignupStatus();
+  const [closedDialog, setClosedDialog] = useState(false);
+  // Build 324n — boutons d'inscription bloqués tant que le type de compte est fermé
+  const guard = (roles) => (e) => {
+    if (roles.every((r) => !signupStatus.isOpen(r))) { e.preventDefault(); setClosedDialog(true); }
+  };
   const [showStats, setShowStats] = useState(false);
   const [loadingStats, setLoadingStats] = useState(true);
   const [openFAQ, setOpenFAQ] = useState(null);
@@ -64,6 +71,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SignupClosedDialog open={closedDialog} onClose={() => setClosedDialog(false)} />
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 glassmorphism">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -168,7 +176,7 @@ export default function Landing() {
                     Je suis un musicien
                   </Button>
                 </Link>
-                <Link to="/venue-register" className="w-full">
+                <Link to="/venue-register" className="w-full" onClick={guard(["venue"])}>
                   <Button 
                     size="lg" 
                     className="bg-primary hover:bg-primary/90 rounded-full px-8 py-6 sm:py-7 font-heading font-semibold text-base sm:text-lg hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] hover:-translate-y-1 transition-all w-full"
@@ -178,7 +186,7 @@ export default function Landing() {
                     Je suis un établissement
                   </Button>
                 </Link>
-                <Link to="/auth?role=melomane" className="w-full">
+                <Link to="/auth?role=melomane" className="w-full" onClick={guard(["melomane"])}>
                   <Button 
                     size="lg" 
                     className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-full px-8 py-6 sm:py-7 font-heading font-semibold text-base sm:text-lg hover:shadow-[0_0_30px_rgba(249,115,22,0.5)] hover:-translate-y-1 transition-all w-full"
@@ -303,7 +311,7 @@ export default function Landing() {
           
           {/* CTA après les étapes */}
           <div className="text-center mt-16">
-            <Link to="/auth">
+            <Link to="/auth" onClick={guard(["venue", "musician", "melomane"])} data-testid="landing-start-now">
               <Button 
                 size="lg"
                 className="bg-primary hover:bg-primary/90 rounded-full px-12 py-7 font-heading font-semibold text-lg hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] hover:-translate-y-1 transition-all"
@@ -313,7 +321,7 @@ export default function Landing() {
               </Button>
             </Link>
             <p className="text-muted-foreground text-sm mt-4">
-              🎁 2 mois PRO gratuits • Abonnement à 4,99€/mois après l'essai
+              🎁 Musicien PRO : 2 mois gratuits (3 en annuel) • puis 4,99€/mois
             </p>
           </div>
         </div>
@@ -418,7 +426,7 @@ export default function Landing() {
                 ))}
               </ul>
               
-              <Link to="/auth?role=venue">
+              <Link to="/auth?role=venue" onClick={guard(["venue"])}>
                 <Button 
                   className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 font-heading font-semibold hover:shadow-[0_0_20px_rgba(217,70,239,0.5)] transition-all"
                   data-testid="pricing-cta"
@@ -466,7 +474,7 @@ export default function Landing() {
                 ))}
               </ul>
               
-              <Link to="/auth?role=melomane">
+              <Link to="/auth?role=melomane" onClick={guard(["melomane"])}>
                 <Button 
                   className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-full py-6 font-heading font-semibold hover:shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all"
                 >

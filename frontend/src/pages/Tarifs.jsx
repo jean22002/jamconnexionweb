@@ -210,7 +210,7 @@ export default function Tarifs() {
 
             <Button
               onClick={() => navigate("/musician-register")}
-              className="w-full bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-600 hover:to-cyan-500 text-white rounded-full py-6 text-lg font-heading font-semibold"
+              className="w-full bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-600 hover:to-cyan-500 text-white rounded-full py-4 h-auto min-h-[3.5rem] whitespace-normal leading-tight text-base xl:text-lg px-4 font-heading font-semibold"
               data-testid="tarifs-musician-free-btn"
             >
               Je suis un musicien
@@ -293,7 +293,7 @@ export default function Tarifs() {
             <Button
               onClick={() => startCheckout("musician")}
               disabled={checkoutLoading === "musician"}
-              className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full py-6 text-lg font-heading font-semibold"
+              className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full py-4 h-auto min-h-[3.5rem] whitespace-normal leading-tight text-base xl:text-lg px-4 font-heading font-semibold"
               data-testid="tarifs-musician-pro-btn"
             >
               {checkoutLoading === "musician" ? <Loader2 className="w-5 h-5 animate-spin" /> : !trialEligible ? "S'abonner à Musicien PRO" : billingCycle === "monthly"
@@ -375,7 +375,7 @@ export default function Tarifs() {
               onClick={() => startCheckout("venue")}
               disabled={checkoutLoading === "venue"}
               data-testid="tarifs-venue-btn"
-              className="w-full bg-primary hover:bg-primary/90 rounded-full py-6 text-lg font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
+              className="w-full bg-primary hover:bg-primary/90 rounded-full py-4 h-auto min-h-[3.5rem] whitespace-normal leading-tight text-base xl:text-lg px-4 font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
             >
               {checkoutLoading === "venue" ? <Loader2 className="w-5 h-5 animate-spin" /> : role === "venue" ? (!trialEligible || signupTrialLeft === 0 ? "S'abonner" : signupTrialLeft ? `S'abonner (encore ${signupTrialLeft} jour${signupTrialLeft > 1 ? "s" : ""} gratuit${signupTrialLeft > 1 ? "s" : ""})` : venueMonths ? `Essayer ${venueMonths} mois gratuitement` : "Commencer l'essai gratuit") : "Je suis un établissement"}
             </Button>

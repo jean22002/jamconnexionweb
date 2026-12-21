@@ -20,6 +20,29 @@ class AlertSettings(BaseModel):
     email: bool = False
     weekend_digest: bool = True
 KINDS = {"concerts": "Concert", "jams": "Bœuf", "karaoke": "Karaoké", "spectacle": "Spectacle"}
+KIND_CODES = ["concert", "jams", "karaoke", "spectacle"]
+
+
+def _performer(col: str, e: dict) -> Optional[str]:
+    """Build 323f — artiste, groupe(s), plateau, DJ ou animateur affiché sur la carte."""
+    host = e.get("jam_host_name") if e.get("organizer_type") == "host" and e.get("jam_host_status") != "declined" else None
+    if col == "concerts":
+        bands = ", ".join(b.get("name") for b in e.get("bands") or [] if isinstance(b, dict) and b.get("name"))
+        return e.get("plateau_title") or bands or e.get("artist_name") or None
+    if col == "spectacle":
+        return e.get("artist_name") or host
+    return host
+
+
+def _entry(e: dict) -> Optional[str]:
+    if e.get("is_free"):
+        return "Gratuit"
+    p = e.get("price")
+    if p not in (None, "") and str(p).strip():
+        p = str(p).strip()
+        return p if any(ch.isalpha() or ch == "€" for ch in p) else f"{p} €"
+    tp = e.get("ticket_price")
+    return f"{tp:g} €" if isinstance(tp, (int, float)) and tp > 0 else None
 
 
 async def _center(user: dict) -> Optional[dict]:
@@ -58,23 +81,32 @@ async def events_around(center: dict, radius: float, date_from: str, date_to: Op
                 "start_time": e.get("start_time"), "venue_id": v["id"], "venue_name": v.get("name") or e.get("venue_name"),
                 "city": v.get("city"), "distance_km": round(v["distance"], 1),
                 "in_my_city": bool(city) and (v.get("city") or "").strip().lower() == city,
+                "performer": _performer(col, e), "entry_price": _entry(e),
             })
     events.sort(key=lambda x: (not x["in_my_city"], x["date"], x.get("start_time") or "", x["distance_km"]))
     return events
 
 
 @router.get("/events/nearby")
-async def nearby_events(radius: int = 30, limit: int = 10, current_user: dict = Depends(get_current_user)):
+async def nearby_events(radius: int = 30, limit: int = 10, kinds: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    # Build 323f — filtre de types mémorisé sur le compte (site + app)
+    if kinds is not None:
+        sel = [k for k in KIND_CODES if k in kinds.split(",")] or KIND_CODES
+        await db.users.update_one({"id": current_user["id"]}, {"$set": {"nearby_kinds": sel}})
+    else:
+        u = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "nearby_kinds": 1}) or {}
+        sel = [k for k in KIND_CODES if k in (u.get("nearby_kinds") or KIND_CODES)] or KIND_CODES
     center = await _center(current_user)
     if not center:
-        return {"center": None, "events": []}
+        return {"center": None, "events": [], "kinds": sel}
     radius = max(5, min(radius, 200))
     if current_user["role"] == "melomane":
         await db.melomanes.update_one({"user_id": current_user["id"]}, {"$set": {"nearby_radius": radius}})  # Build 320zv — rayon des alertes
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     from utils.test_accounts import is_test_user
     events = await events_around(center, radius, today, include_test=await is_test_user(db, current_user["id"]))
-    return {"center": {"city": center.get("city"), "radius_km": radius}, "events": events[:max(1, min(limit, 30))]}
+    events = [e for e in events if e["kind_code"] in sel]
+    return {"center": {"city": center.get("city"), "radius_km": radius}, "kinds": sel, "events": events[:max(1, min(limit, 30))]}
 
 
 @router.get("/melomanes/me/nearby-alerts")

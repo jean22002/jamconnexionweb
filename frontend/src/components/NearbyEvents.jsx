@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin, Mic2, Ticket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const RADII = [10, 30, 50];
+const KIND_OPTIONS = [['concert', 'Concerts'], ['jams', 'Bœufs'], ['spectacle', 'Spectacles'], ['karaoke', 'Karaokés']];
 const fmt = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 const EventRow = ({ e, i }) => (
@@ -21,6 +22,12 @@ const EventRow = ({ e, i }) => (
       <p className="text-sm text-muted-foreground truncate flex items-center gap-1">
         <MapPin className="w-3.5 h-3.5 flex-shrink-0" />{e.venue_name} · {e.city}
       </p>
+      {(e.performer || e.entry_price) && (
+        <p className="text-sm flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
+          {e.performer && <span className="flex items-center gap-1 text-secondary truncate" data-testid={`nearby-event-performer-${i}`}><Mic2 className="w-3.5 h-3.5 flex-shrink-0" />{e.performer}</span>}
+          {e.entry_price && <span className="flex items-center gap-1 text-muted-foreground" data-testid={`nearby-event-price-${i}`}><Ticket className="w-3.5 h-3.5 flex-shrink-0" />Entrée : {e.entry_price}</span>}
+        </p>
+      )}
     </div>
     <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${e.in_my_city ? 'bg-primary/20 text-primary' : 'bg-white/10 text-muted-foreground'}`}>
       {e.in_my_city ? 'Dans ma ville' : `${e.distance_km} km`}
@@ -34,12 +41,20 @@ export const NearbyEvents = () => {
   const [radius, setRadius] = useState(() => Number(localStorage.getItem(key)) || 30);
   const [data, setData] = useState(null);
   const [all, setAll] = useState(false);
+  const [kinds, setKinds] = useState(null);
   useEffect(() => {
     if (!token) return;
     localStorage.setItem(key, String(radius));
-    axios.get(`${API}/api/events/nearby`, { params: { radius }, headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setData(r.data)).catch(() => setData({ center: null, events: [] }));
-  }, [token, radius, key]);
+    const params = { radius, ...(kinds ? { kinds: kinds.join(',') } : {}) };
+    axios.get(`${API}/api/events/nearby`, { params, headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => { setData(r.data); if (!kinds && r.data.kinds) setKinds(r.data.kinds); })
+      .catch(() => setData({ center: null, events: [] }));
+  }, [token, radius, key, kinds]);
+  const toggleKind = (k) => {
+    const cur = kinds || KIND_OPTIONS.map(([c]) => c);
+    const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+    if (next.length) { setAll(false); setKinds(next); }
+  };
   if (!data) return null;
 
   return (
@@ -61,10 +76,23 @@ export const NearbyEvents = () => {
           </div>
         )}
       </div>
+      {data.center && (
+        <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Types d'événements" data-testid="nearby-kinds">
+          {KIND_OPTIONS.map(([k, label]) => {
+            const on = (kinds || []).includes(k);
+            return (
+              <button key={k} type="button" onClick={() => toggleKind(k)} aria-pressed={on} data-testid={`nearby-kind-${k}`}
+                className={`px-3 py-1 rounded-full text-sm border transition-colors ${on ? 'bg-primary/20 border-primary text-white' : 'border-white/15 text-muted-foreground hover:text-white'}`}>
+                {on ? '✓ ' : ''}{label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!data.center ? (
         <p className="text-sm text-muted-foreground" data-testid="nearby-events-no-city">Ajoutez votre ville dans votre profil pour voir les concerts près de chez vous.</p>
       ) : data.events.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="nearby-events-empty">Aucun événement prévu autour de vous pour le moment.</p>
+        <p className="text-sm text-muted-foreground" data-testid="nearby-events-empty">Aucun événement de ce type prévu autour de vous pour le moment.</p>
       ) : (
         <div className="space-y-2">
           {(all ? data.events : data.events.slice(0, 4)).map((e, i) => <EventRow key={`${e.kind}-${e.id}`} e={e} i={i} />)}

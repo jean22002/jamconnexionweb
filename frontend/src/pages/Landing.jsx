@@ -418,7 +418,7 @@ export default function Landing() {
                 {[
                   "Profil musicien & groupes (bio, styles, médias), membres invités par code",
                   "Carte interactive avec géolocalisation des établissements et fiches détaillées",
-                  "Candidature aux créneaux ouverts, seul ou avec votre groupe",
+                  "Candidatures visibles en cliquant sur le profil des établissements : postulez seul ou avec votre groupe",
                   "🎤 Musiciens dispo : trouvez un zicos, un remplaçant ou un groupe",
                   "🎛️ Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
                   "🎸 Plateaux : montez une soirée à plusieurs groupes",

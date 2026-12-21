@@ -15,7 +15,13 @@ DEFAULT_EXCLUDED = ["wendyreynes@gmail.com"]  # Build 324c — comptes test ouve
 
 async def counter_settings(db) -> dict:
     doc = await db.app_settings.find_one({"id": "venue_counter"}, {"_id": 0}) or {}
-    return {"reset_at": doc.get("reset_at"), "excluded_emails": doc.get("excluded_emails", DEFAULT_EXCLUDED)}
+    return {"reset_at": doc.get("reset_at"), "excluded_emails": doc.get("excluded_emails", DEFAULT_EXCLUDED),
+            "early_offer_active": doc.get("early_offer_active", True) is not False}
+
+
+async def early_offer_active(db) -> bool:
+    """Build 324d — 6 mois tant que l'admin n'a pas basculé l'interrupteur (pas de passage automatique au 200e)."""
+    return (await counter_settings(db))["early_offer_active"]
 
 
 async def counted_venues_query(db) -> dict:
@@ -32,7 +38,7 @@ async def registered_venues(db) -> int:
 
 
 async def signup_trial_days(db) -> int:
-    return EARLY_DAYS if await registered_venues(db) < VENUE_EARLY_LIMIT else LATE_DAYS
+    return EARLY_DAYS if await early_offer_active(db) else LATE_DAYS
 
 
 def remaining_days(end: datetime) -> int:
@@ -69,9 +75,10 @@ async def alert_limit_reached(db) -> None:
     admins = [SUMMARY_EMAIL]  # Build 320zp — alerte envoyée à la boîte Gmail de Jam Connexion
     html = (
         f"<h2>🎉 {VENUE_EARLY_LIMIT} établissements inscrits sur Jam Connexion</h2>"
-        f"<p>Le {count}e établissement vient de s'inscrire. L'offre de lancement est terminée.</p>"
-        "<p>À partir de maintenant, les nouveaux établissements reçoivent <strong>3 mois gratuits</strong>, "
-        "puis l'abonnement mensuel. S'ils choisissent l'abonnement annuel, ils ont <strong>1 mois gratuit de plus</strong>.</p>"
+        f"<p>Le {count}e établissement vient de s'inscrire.</p>"
+        "<p>L'offre de lancement (6 mois gratuits) <strong>reste active tant que vous ne la coupez pas</strong> : "
+        "Admin › Inscriptions › « Offre de lancement 6 mois ». Une fois coupée, les nouveaux établissements reçoivent "
+        "<strong>3 mois gratuits</strong> (+1 mois s'ils choisissent l'annuel).</p>"
     )
     for email in admins:
         try:

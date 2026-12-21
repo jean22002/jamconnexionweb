@@ -59,10 +59,9 @@ async def register(request: Request, data: UserRegister):
     subscription_status = None
     if data.role == "venue":
         # 🎁 Offre de lancement : 6 mois gratuits pour les 200 premiers, 3 mois ensuite
-        from utils.stripe_config import VENUE_EARLY_LIMIT
-        from utils.venue_offer import registered_venues
+        from utils.venue_offer import registered_venues, early_offer_active
         venue_count = await registered_venues(db)  # Build 320zj — établissements inscrits
-        if venue_count < VENUE_EARLY_LIMIT:
+        if await early_offer_active(db):  # Build 324d — interrupteur admin
             # Les 200 premiers : 6 mois gratuits (180 jours)
             trial_days = 180
             logger.info(f"🎁 OFFRE LANCEMENT: Établissement #{venue_count + 1}/200 - 6 mois gratuits attribués")

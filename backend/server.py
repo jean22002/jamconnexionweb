@@ -356,9 +356,9 @@ async def get_stats_counts():
 async def get_promo_stats():
     """Build 259 — places restantes sur les 200 premiers établissements (même règle que /payments/checkout)."""
     from utils.stripe_config import VENUE_EARLY_LIMIT, VENUE_TRIAL_DAYS
-    from utils.venue_offer import registered_venues
+    from utils.venue_offer import registered_venues, early_offer_active
     taken = await registered_venues(db)  # Build 320zj — établissements inscrits
-    is_available = taken < VENUE_EARLY_LIMIT
+    is_available = await early_offer_active(db)  # Build 324d — interrupteur admin
     i = 0 if is_available else 1
     return {
         "total_venues": taken,

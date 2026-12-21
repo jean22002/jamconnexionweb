@@ -81,3 +81,15 @@ async def set_excluded(body: ExcludedEmails, admin: dict = Depends(get_admin_use
     emails = sorted({e.strip().lower() for e in body.emails if "@" in e})
     await db.app_settings.update_one({"id": "venue_counter"}, {"$set": {"excluded_emails": emails}}, upsert=True)
     return await venue_counter(admin)
+
+
+class EarlyOffer(BaseModel):
+    active: bool
+
+
+@router.put("/admin/venue-counter/early-offer")
+async def set_early_offer(body: EarlyOffer, admin: dict = Depends(get_admin_user)):
+    """Build 324d — offre de lancement 6 mois (activée) ou 3 mois (coupée) pour les NOUVEAUX établissements."""
+    await db.app_settings.update_one({"id": "venue_counter"}, {"$set": {"early_offer_active": body.active, "early_offer_updated_by": admin["id"],
+                                                                       "early_offer_updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return await venue_counter(admin)

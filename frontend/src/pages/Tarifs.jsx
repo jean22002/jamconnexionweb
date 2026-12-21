@@ -76,7 +76,11 @@ export default function Tarifs() {
     "Profil établissement complet (photos, description, équipements)",
     "Visibilité maximale sur la carte interactive",
     "Création de créneaux ouverts pour candidatures musiciens",
-    "Gestion complète des bœufs et concerts",
+    "Concerts, bœufs, karaokés et spectacles — en date unique ou en série",
+    "Recherche de DJ, animateurs de bœuf / karaoké et artistes de spectacle",
+    "Confiez une soirée à un musicien inscrit : invitation, réponse et cachet suivis",
+    "Alertes aux mélomanes proches + présence dans l'email du jeudi (sorties du week-end)",
+    "Comptabilité des événements : cachets, statut de paiement, factures des artistes",
     "Planning visuel avec calendrier interactif",
     "Détail équipement & services (scène, sono, ingé son)",
     "Liens réseaux sociaux (Facebook, Instagram, YouTube)",
@@ -311,11 +315,11 @@ export default function Tarifs() {
             </div>
 
             <div className="flex items-center gap-4 mb-6">
-              <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
+              <div className="w-16 h-16 flex-shrink-0 rounded-2xl bg-primary/20 flex items-center justify-center">
                 <Mic className="w-8 h-8 text-primary" />
               </div>
-              <div>
-                <h2 className="font-heading font-bold text-2xl sm:text-3xl break-words">Établissement</h2>
+              <div className="min-w-0">
+                <h2 className="font-heading font-bold text-2xl lg:text-xl xl:text-2xl min-w-0">Établissement</h2>
                 {billingCycle === "monthly" ? (
                   <p className="text-2xl font-bold text-primary" data-testid="venue-price">
                     9,99€ <span className="text-base text-muted-foreground">/mois</span>
@@ -342,7 +346,7 @@ export default function Tarifs() {
               {promo && (
                 <p className="text-center text-xs text-muted-foreground">
                   {promo.is_promo_available
-                    ? `Offre de lancement pour les ${promo.promo_limit} premiers établissements${yearly ? " • 1 mois bonus annuel" : ""}`
+                    ? `Offre de lancement pour les premiers établissements${yearly ? " • 1 mois bonus annuel" : ""}`
                     : `Annulable à tout moment${yearly ? " • 1 mois bonus annuel" : ""}`}
                 </p>
               )}

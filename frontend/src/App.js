@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { SiteSocialFooter } from "./components/SiteSocialFooter";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { Suspense } from "react";
 import { lazy } from "./utils/lazyWithReload";
 import { Toaster } from "sonner";
@@ -112,6 +113,7 @@ function App() {
     <AuthProvider>
       <BadgeProvider>
         <BrowserRouter>
+        <ScrollToTop />
           <Toaster 
             position="top-right" 
             toastOptions={{

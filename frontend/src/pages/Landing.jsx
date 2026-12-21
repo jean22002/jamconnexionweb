@@ -6,6 +6,7 @@ import { Music, MapPin, Users, Mic2, Guitar, Radio, ArrowRight, Check, Music2, C
 import { useAuth } from "../context/AuthContext";
 import SkeletonLoader, { StatsSkeleton } from "../components/SkeletonLoader";
 import PromoCounter from "../components/PromoCounter";
+import { PRO_FEATURES } from "../components/ProSubscriptionCard";
 import { CommunityCounts } from "../components/CommunityCounts";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -109,7 +110,7 @@ export default function Landing() {
               <p className="font-semibold text-sm sm:text-base"><CommunityCounts /></p>
             ) : (
             <p className="font-semibold text-sm sm:text-base flex items-center justify-center gap-2 flex-wrap" data-testid="launch-offer-banner">
-              <span>🎁 <span className="font-bold">OFFRE DE LANCEMENT</span> • Les 200 premiers établissements : <span className="underline">6 mois gratuits</span> (mensuel) ou <span className="underline">7 mois</span> (annuel) •</span>
+              <span>🎁 <span className="font-bold">OFFRE DE LANCEMENT</span> • Établissements : <span className="underline">6 mois gratuits</span> (mensuel) ou <span className="underline">7 mois</span> (annuel) •</span>
               <PromoCounter variant="banner" />
             </p>
             )}
@@ -337,34 +338,29 @@ export default function Landing() {
               </h2>
               <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 rounded-xl px-6 py-4 border border-cyan-500/30">
                 <p className="text-cyan-400 font-bold text-lg mb-1">
-                  🎁 2 mois gratuits pour les 200 premiers !
+                  🎁 2 mois gratuits (3 mois en annuel)
                 </p>
                 <p className="text-sm text-cyan-300 font-medium">
                   L'abonnement débute à la fin de l'essai
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Puis 4,99€/mois • Annulable à tout moment sans frais
+                  Puis 4,99€/mois ou 49,90€/an • Réservé aux majeurs • Annulable à tout moment
                 </p>
               </div>
               <p className="text-muted-foreground text-lg">
-                Accédez aux fonctionnalités PRO : filtres avancés, badges exclusifs, 
-                visibilité prioritaire auprès des établissements.
+                Trouvez vos prochaines scènes et gérez votre activité : DJ, animateurs de bœuf ou karaoké, artistes de spectacle et musiciens.
               </p>
               
               <ul className="space-y-4">
                 {[
-                  "Accès à tous les établissements",
-                  "Géolocalisation en temps réel",
-                  "Filtres GUSO et avancés",
-                  "Badge PRO sur votre profil",
-                  "Contact direct avec les venues",
-                  "Notifications prioritaires"
+                  ...PRO_FEATURES.map((f) => ({ title: f.title.replace("🔎 ", ""), text: f.text })),
+                  { title: "Planning automatique", text: "Chaque soirée acceptée (concert, DJ, bœuf, karaoké, spectacle, séries) s'ajoute avec son cachet" },
                 ].map((item, index) => (
-                  <li key={`musician-feature-${index}`} className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center">
+                  <li key={`musician-feature-${index}`} className="flex items-start gap-3" data-testid={`landing-pro-feature-${index}`}>
+                    <div className="w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                       <Check className="w-4 h-4 text-secondary" />
                     </div>
-                    <span className="text-foreground">{item}</span>
+                    <span className="text-foreground"><strong>{item.title}</strong> <span className="text-muted-foreground">— {item.text}</span></span>
                   </li>
                 ))}
               </ul>
@@ -391,8 +387,8 @@ export default function Landing() {
                   ) : (
                     <>
                       <p className="text-orange-400 font-bold text-lg" data-testid="landing-venue-offer">🎁 6 mois gratuits (mensuel)</p>
-                      <p className="text-xs text-muted-foreground">pour les 200 premiers établissements</p>
-                      <p className="text-secondary text-sm font-medium">ou 7 mois gratuits en annuel • puis 3 mois ensuite</p>
+                      <p className="text-xs text-muted-foreground">offre de lancement pour les premiers établissements</p>
+                      <p className="text-secondary text-sm font-medium">ou 7 mois gratuits en annuel</p>
                     </>
                   )}
                 </div>
@@ -405,10 +401,12 @@ export default function Landing() {
               
               <ul className="space-y-4 mb-8">
                 {[
-                  "Profil établissement complet",
-                  "Visibilité sur la carte",
-                  "Détail équipement & services",
-                  "Liens réseaux sociaux",
+                  "Profil établissement complet et visibilité sur la carte",
+                  "Concerts, bœufs, karaokés et spectacles, en date unique ou en série",
+                  "Trouvez DJ, animateurs et artistes de spectacle, et confiez-leur vos soirées",
+                  "Alertes aux mélomanes proches et présence dans l'email du jeudi",
+                  "Candidatures, messagerie et planning des musiciens",
+                  "Comptabilité des cachets et factures des artistes",
                   "Badge établissement vérifié"
                 ].map((item, index) => (
                   <li key={`musician-feature-${index}`} className="flex items-center gap-3">
@@ -524,7 +522,7 @@ export default function Landing() {
             {[
               {
                 question: "L'inscription est-elle payante ?",
-                answer: "🎸 Musiciens : Les 200 premiers obtiennent 2 mois PRO gratuits (mensuel) ou 3 mois (annuel, 2 mois + 1 mois bonus), puis 4,99€/mois — 49,90€/an (annulable à tout moment). Un accès gratuit de base reste toujours disponible. 🎤 Établissements : • Les 200 premiers : 6 mois gratuits (mensuel) ou 7 mois (annuel, 6 mois + 1 mois bonus), puis 9,99€/mois — 99,99€/an. • Après les 200 premiers : 3 mois gratuits, puis 9,99€/mois à partir du 4ᵉ mois. Tous les abonnements sont annulables sans frais."
+                answer: "🎸 Musiciens et mélomanes : l'inscription est gratuite. L'option Musicien PRO (réservée aux majeurs) offre 2 mois gratuits en mensuel ou 3 mois en annuel, puis 4,99€/mois — 49,90€/an. 🎤 Établissements : pendant l'offre de lancement, 6 mois gratuits (7 mois en annuel), puis 3 mois gratuits (4 mois en annuel) une fois l'offre terminée ; ensuite 9,99€/mois — 99,99€/an. En s'abonnant pendant l'essai, on garde ses jours gratuits restants. Tous les abonnements sont annulables à tout moment."
               },
               {
                 question: "Comment fonctionne la mise en relation ?",

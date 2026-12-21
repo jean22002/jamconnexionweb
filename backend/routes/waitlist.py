@@ -63,6 +63,8 @@ async def notify_opened(role: str) -> int:
                                            {"$set": {"notified_at": datetime.now(timezone.utc).isoformat()}})
         if not res.modified_count:
             continue
+        if w["email"].endswith("@jamconnexion-test.fr"):
+            continue  # Build 324f — adresses de test : jamais d'envoi
         if await db.users.find_one({"email": w["email"]}, {"_id": 1}):
             continue  # déjà inscrit
         try:

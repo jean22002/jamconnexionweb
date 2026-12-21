@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { NotificationsList } from "../components/NotificationsList";
 import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip } from "react-leaflet";
+import GuideModal from "../components/GuideModal";
+import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from "leaflet";
@@ -71,6 +73,8 @@ const venueIcon = L.divIcon({
 
 export default function MelomaneDashboard() {
   const { user, token, logout } = useAuth();
+  const [showGuideModal, setShowGuideModal] = useState(false);
+  useFirstVisitGuide(user, () => setShowGuideModal(true));
   // Build 95.2 — Banner publicitaire mélomanes (gating RGPD via consent + non-venue)
   const { canShowAds } = useAdConsent(token);
   const shouldShowAd = canShowAds && user?.role === "melomane";
@@ -439,6 +443,7 @@ export default function MelomaneDashboard() {
 
   return (
     <div className="min-h-screen bg-background" data-testid="melomane-dashboard">
+      <GuideModal isOpen={showGuideModal} onClose={() => setShowGuideModal(false)} userRole="melomane" />
       {/* Dashboard Notifications */}
       <DashboardNotification />
       

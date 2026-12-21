@@ -24,6 +24,7 @@ import ProSubscriptionCard from "../components/ProSubscriptionCard";
 import ProSubscriptionManager from "../components/ProSubscriptionManager";
 import AnalyticsTab from "../components/accounting/AnalyticsTab";
 import GuideModal from "../components/GuideModal";
+import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import PromoBanner from "../components/PromoBanner";
 import { NearbyEvents } from "../components/NearbyEvents";
 import NotificationBadge from "../components/NotificationBadge";
@@ -255,6 +256,7 @@ export default function MusicianDashboard() {
   
   // Guide modal state
   const [showGuideModal, setShowGuideModal] = useState(false);
+  useFirstVisitGuide(user, () => setShowGuideModal(true));
   
   // Promo banner state
   const [showPromoBanner, setShowPromoBanner] = useState(true);

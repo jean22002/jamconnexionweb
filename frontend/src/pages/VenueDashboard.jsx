@@ -49,6 +49,7 @@ import SocialLinks from "../components/SocialLinks";
 import { StarRating } from "../components/StarRating";
 import { toast } from "sonner";
 import GuideModal from "../components/GuideModal";
+import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import PromoBanner from "../components/PromoBanner";
 import NotificationBadge from "../components/NotificationBadge";
 import { useUnreadNotifications } from "../hooks/useUnreadNotifications";
@@ -298,6 +299,7 @@ export default function VenueDashboard() {
   const [showNotificationsDialog, setShowNotificationsDialog] = useState(false);
   const [showNotificationsMobile, setShowNotificationsMobile] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  useFirstVisitGuide(user, () => setShowGuideModal(true));
   const [showPromoBanner, setShowPromoBanner] = useState(true);
   
   // Notifications hook (temps réel)

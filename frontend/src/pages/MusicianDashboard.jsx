@@ -2647,9 +2647,6 @@ export default function MusicianDashboard() {
           </div>
         )}
 
-        {/* Build 320zt — événements près de chez moi (musiciens et DJ) */}
-        {profile && ["Musicien", "DJ"].includes(profile.artist_type || "Musicien") && <NearbyEvents />}
-
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex w-full overflow-x-auto bg-muted/50 rounded-full p-1 mb-6 gap-1 scrollbar-thin scrollbar-thumb-cyan-500/50 scrollbar-track-transparent min-h-[44px] items-center scroll-smooth snap-x snap-mandatory">
@@ -2724,6 +2721,8 @@ export default function MusicianDashboard() {
               musicianProfile={profile}
               availableSlots={candidatures}
             />
+            {/* Build 323e — « Près de chez moi » sous la carte (musiciens et DJ), visible même carte repliée */}
+            {profile && ["Musicien", "DJ"].includes(profile.artist_type || "Musicien") && <NearbyEvents />}
           </TabsContent>
 
 

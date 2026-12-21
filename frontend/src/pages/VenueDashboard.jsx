@@ -49,6 +49,7 @@ import SocialLinks from "../components/SocialLinks";
 import { StarRating } from "../components/StarRating";
 import { toast } from "sonner";
 import GuideModal from "../components/GuideModal";
+import { useCgvConsent } from '../components/CgvConsent';
 import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import PromoBanner from "../components/PromoBanner";
 import NotificationBadge from "../components/NotificationBadge";
@@ -299,6 +300,7 @@ export default function VenueDashboard() {
   const [showNotificationsDialog, setShowNotificationsDialog] = useState(false);
   const [showNotificationsMobile, setShowNotificationsMobile] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const { askConsent, consentDialog } = useCgvConsent(token);
   useFirstVisitGuide(user, () => setShowGuideModal(true));
   const [showPromoBanner, setShowPromoBanner] = useState(true);
   
@@ -2974,7 +2976,7 @@ export default function VenueDashboard() {
                   {isSubscriptionExpired ? "Réabonnez-vous pour continuer à utiliser toutes les fonctionnalités" : "9,99€/mois TVA incluse pour être visible"}
                 </p>
               </div>
-              <Button onClick={handleSubscribe} className="bg-primary hover:bg-primary/90 rounded-full px-6 gap-2" data-testid="subscribe-btn">
+              <Button onClick={() => askConsent("venue", handleSubscribe)} className="bg-primary hover:bg-primary/90 rounded-full px-6 gap-2" data-testid="subscribe-btn">
                 <CreditCard className="w-4 h-4" /> {isSubscriptionExpired ? "Se réabonner" : "S'abonner"}
               </Button>
             </div>
@@ -3089,7 +3091,7 @@ export default function VenueDashboard() {
                   Réabonnez-vous pour retrouver l&apos;accès complet à votre dashboard.
                 </p>
                 <Button 
-                  onClick={handleSubscribe} 
+                  onClick={() => askConsent("venue", handleSubscribe)} 
                   className="bg-red-500 hover:bg-red-600 rounded-full px-6 gap-2"
                 >
                   <CreditCard className="w-4 h-4" /> Se réabonner maintenant
@@ -4532,6 +4534,7 @@ export default function VenueDashboard() {
         />
 
         {/* Guide Modal */}
+        {consentDialog}
         <GuideModal 
           isOpen={showGuideModal} 
           onClose={() => setShowGuideModal(false)} 

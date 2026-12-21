@@ -12,10 +12,13 @@ import { handleCheckoutError } from "../utils/apiError";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+import { useCgvConsent } from '../components/CgvConsent';
+
 export default function Tarifs() {
   const navigate = useNavigate();
   const [billingCycle, setBillingCycle] = useState("monthly"); // "monthly" | "yearly"
   const { user, token } = useAuth();
+  const { askConsent, consentDialog } = useCgvConsent(token);
   const [promo, setPromo] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
   const ageInfo = useAgeInfo();
@@ -94,6 +97,7 @@ export default function Tarifs() {
 
   return (
     <div className="min-h-screen bg-background">
+      {consentDialog}
       {/* Header */}
       <header className="border-b border-border/40 backdrop-blur-sm sticky top-0 z-50 bg-background/80">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
@@ -291,7 +295,7 @@ export default function Tarifs() {
             </ul>
 
             <Button
-              onClick={() => startCheckout("musician")}
+              onClick={() => (user && role === "musician" ? askConsent("musician", () => startCheckout("musician")) : startCheckout("musician"))}
               disabled={checkoutLoading === "musician"}
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full py-4 h-auto min-h-[3.5rem] whitespace-normal leading-tight text-base xl:text-lg px-4 font-heading font-semibold"
               data-testid="tarifs-musician-pro-btn"
@@ -372,7 +376,7 @@ export default function Tarifs() {
             </ul>
 
             <Button
-              onClick={() => startCheckout("venue")}
+              onClick={() => (user && role === "venue" ? askConsent("venue", () => startCheckout("venue")) : startCheckout("venue"))}
               disabled={checkoutLoading === "venue"}
               data-testid="tarifs-venue-btn"
               className="w-full bg-primary hover:bg-primary/90 rounded-full py-4 h-auto min-h-[3.5rem] whitespace-normal leading-tight text-base xl:text-lg px-4 font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"

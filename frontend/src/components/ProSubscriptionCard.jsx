@@ -22,9 +22,11 @@ export const PRO_FEATURES = [
   { icon: Filter, title: "Filtres avancés sur la carte", text: "Trouve les lieux qui cherchent des artistes" },
 ];
 
+import { useCgvConsent } from './CgvConsent';
 const ProSubscriptionCard = ({ token, currentTier, profile }) => {
   const [loading, setLoading] = useState(false);
   const [cycle, setCycle] = useState("monthly");
+  const { askConsent, consentDialog } = useCgvConsent(token);
   const ageInfo = useAgeInfo();
   const [trialEligible, setTrialEligible] = useState(true);
   useEffect(() => {
@@ -53,6 +55,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
 
   return (
     <div className="mb-6" data-testid="pro-offer">
+      {consentDialog}
       <div className="glassmorphism rounded-xl p-4 mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center"><Crown className="w-5 h-5 text-white" /></div>
@@ -63,7 +66,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
         </div>
         <div className="flex items-center gap-2">
           {!isExpanded && (
-            <Button size="sm" className="rounded-full" onClick={startTrial} disabled={loading} data-testid="pro-offer-start-compact">{trialEligible ? 'Essai gratuit' : "S'abonner"}</Button>
+            <Button size="sm" className="rounded-full" onClick={() => askConsent("musician", startTrial)} disabled={loading} data-testid="pro-offer-start-compact">{trialEligible ? 'Essai gratuit' : "S'abonner"}</Button>
           )}
           <Button onClick={toggle} variant="ghost" size="sm" className="rounded-full" aria-label="Afficher l'offre PRO" data-testid="pro-offer-toggle">
             {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
@@ -98,7 +101,7 @@ const ProSubscriptionCard = ({ token, currentTier, profile }) => {
               : <p className="text-sm text-muted-foreground mb-1" data-testid="pro-offer-no-trial">Tu as déjà profité de l'essai gratuit</p>}
             <p className="text-muted-foreground mb-5">{trialEligible ? 'puis' : ''} <span className="text-foreground font-semibold">{c.price}</span>{c.per} · {c.note}</p>
             <p className="text-xs text-muted-foreground -mt-4 mb-5" data-testid="pro-offer-vat">TVA incluse</p>
-            <Button onClick={startTrial} disabled={loading} data-testid="pro-offer-start"
+            <Button onClick={() => askConsent("musician", startTrial)} disabled={loading} data-testid="pro-offer-start"
               className="w-full bg-gradient-to-r from-primary to-cyan-500 hover:opacity-90 text-white font-semibold py-7 text-lg rounded-full transition-transform hover:scale-[1.02]">
               {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Crown className="w-5 h-5 mr-2" />}
               {trialEligible ? "Commencer l'essai gratuit" : "S'abonner à Musicien PRO"}

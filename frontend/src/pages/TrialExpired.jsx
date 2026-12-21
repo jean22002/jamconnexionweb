@@ -6,11 +6,13 @@ import { Clock, CreditCard, CheckCircle2, Music, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
 import { handleCheckoutError } from "../utils/apiError";
+import { useCgvConsent } from '../components/CgvConsent';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function TrialExpired() {
   const { token, user } = useAuth();
+  const { askConsent, consentDialog } = useCgvConsent(token);
   const [loading, setLoading] = useState(false);
   const [yearlyDays, setYearlyDays] = useState(0);
   const cancelled = user?.subscription_status === "cancelled";
@@ -41,6 +43,7 @@ export default function TrialExpired() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      {consentDialog}
       <div className="max-w-2xl w-full">
         <div className="glassmorphism rounded-3xl p-8 md:p-12 text-center">
           {/* Icon */}
@@ -101,7 +104,7 @@ export default function TrialExpired() {
           <div className="flex flex-col items-center gap-3">
             <Button
               data-testid="suspended-subscribe-monthly-btn"
-              onClick={() => handleSubscribe("monthly")}
+              onClick={() => askConsent("venue", () => handleSubscribe("monthly"))}
               disabled={!!loading}
               size="lg"
               className="bg-primary hover:bg-primary/90 rounded-full text-lg px-12 py-7 font-heading font-semibold hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] transition-all"
@@ -121,7 +124,7 @@ export default function TrialExpired() {
             <Button
               data-testid="suspended-subscribe-yearly-btn"
               variant="outline"
-              onClick={() => handleSubscribe("yearly")}
+              onClick={() => askConsent("venue", () => handleSubscribe("yearly"))}
               disabled={!!loading}
               className="rounded-full"
             >

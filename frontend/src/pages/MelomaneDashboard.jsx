@@ -38,7 +38,7 @@ import VenuesTab from "../components/venues/VenuesTab";
 import { NearbyEvents } from "../components/NearbyEvents";
 import { NearbyAlertSettings } from "../components/NearbyAlertSettings";
 import { 
-  Music, MapPin, LogOut, User, Loader2, Bell, Menu,
+  Music, MapPin, LogOut, User, Loader2, Bell, Menu, HelpCircle,
   Calendar as CalendarIcon, Check, Trash2, Heart, MessageSquare,
   Search, Radio, MapPinOff, Locate, X, ChevronDown, Home, Building2, Users as UsersIcon, Clock, Award, Trophy
 } from "lucide-react";
@@ -532,6 +532,9 @@ export default function MelomaneDashboard() {
               </Dialog>
 
               {/* Profile */}
+              <Button variant="ghost" size="icon" onClick={() => setShowGuideModal(true)} title="Guide d'utilisation" aria-label="Guide d'utilisation" data-testid="melomane-guide-btn">
+                <HelpCircle className="w-5 h-5" />
+              </Button>
               <Dialog open={editingProfile} onOpenChange={setEditingProfile}>
                 <DialogTrigger asChild>
                   <Button variant="ghost" className="gap-2" data-testid="profile-btn">
@@ -867,6 +870,12 @@ export default function MelomaneDashboard() {
                       <span className="font-medium">Messages</span>
                       {unreadMessagesCount > 0 && <span data-testid="unread-messages-mobile-count" className="ml-auto text-red-500 font-bold text-sm">{unreadMessagesCount}</span>}
                     </Link>
+
+                    <button onClick={() => setTimeout(() => setShowGuideModal(true), 100)} data-testid="melomane-guide-mobile-btn"
+                      className="flex items-center gap-3 p-3 hover:bg-primary/10 rounded-lg transition-colors text-left w-full">
+                      <HelpCircle className="w-5 h-5 text-primary" />
+                      <span className="font-medium">Guide d'utilisation</span>
+                    </button>
 
                     <div className="border-t border-white/10 my-2"></div>
 

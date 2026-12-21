@@ -376,3 +376,12 @@ async def trial_eligibility(current_user: dict = Depends(get_current_user)):
     else:
         days = dict(MUSICIAN_TRIAL_DAYS)
     return {"eligible": eligible, "trial_days": days if eligible else {"monthly": 0, "yearly": 0}}
+
+
+@router.post("/cgv-consent")
+async def record_cgv_consent(body: dict, current_user: dict = Depends(get_current_user)):
+    """Build 324m — trace l'acceptation des CGV/CGU avant le paiement (aucun effet sur Stripe)."""
+    kind = body.get("kind") if body.get("kind") in ("venue", "musician") else None
+    entry = {"kind": kind, "accepted_at": datetime.now(timezone.utc).isoformat(), "cgv_version": "2026-12"}
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"cgv_accepted": entry}, "$push": {"cgv_history": entry}})
+    return {"ok": True}

@@ -2720,9 +2720,8 @@ export default function MusicianDashboard() {
               myApplications={myApplications}
               musicianProfile={profile}
               availableSlots={candidatures}
+              aside={profile && ["Musicien", "DJ"].includes(profile.artist_type || "Musicien") ? <NearbyEvents /> : null}
             />
-            {/* Build 323e — « Près de chez moi » sous la carte (musiciens et DJ), visible même carte repliée */}
-            {profile && ["Musicien", "DJ"].includes(profile.artist_type || "Musicien") && <NearbyEvents />}
           </TabsContent>
 
 

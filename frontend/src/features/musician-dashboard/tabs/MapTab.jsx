@@ -108,7 +108,8 @@ export default function MapTab({
   fetchData,
   myApplications = [],
   musicianProfile = {},
-  availableSlots = []
+  availableSlots = [],
+  aside = null
 }) {
   const [selectedStyles, setSelectedStyles] = useState([]);
   
@@ -867,10 +868,11 @@ export default function MapTab({
             </Button>
           </div>
         </div>
-
+        {aside && <div className="lg:h-[500px] lg:overflow-y-auto pr-1" data-testid="map-aside">{aside}</div>}
       </div>
         </>
       )}
+      {!isMapExpanded && aside}
     </>
   );
 }

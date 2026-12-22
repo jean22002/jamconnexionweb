@@ -1,0 +1,43 @@
+{
+  "summary": "Build 324y fiche technique tested end-to-end on preview (jamconnexion_test DB). Backend: 15 pytest cases (14 pass). Upload/replace/download/delete by the project admin work. The venue gets 403 on GET/POST/file. 6 MB -> 413, text/plain -> 422, empty file -> 422, unknown band -> 404, no auth -> 401/403. Musician POST /tech-sheet-requests -> 403, bad kind / wrong performer -> 422, a second request within 24h returns the same request. Approve link: wrong token -> 'pas valide', no sheet -> 'Aucune fiche technique', with sheet -> 'Merci', second call -> 'déjà été envoyée'. The venue email in email_outbox carries the attachment filename. The approve URL in the musician email uses the preview APP_URL. ONE BUG: downloading a sheet whose filename has non-latin-1 characters (e.g. 'bœuf', emoji) returns 500. Frontend: the Solo project dialog shows tech-sheet-field. PDF upload shows the filename, the button changes to 'Remplacer', a PNG replaces it, download gives the right filename, a 6 MB file shows the toast 'Fichier trop lourd : 5 Mo maximum', and delete works. The 'Ajouter un groupe' dialog shows tech-sheet-save-first. Venue Bœufs tab: the button for 'TEST Bœuf animé' shows; a click shows the success toast and switches to the -pending state (about 3-5 s on preview), which persists after reload; after approval the -sent state shows. The Concerts tab could NOT be tested end to end: the only concert at test.etablissement (981f1ad6..., 2027-01-10) has a bands[] entry 'TEST Musicien (Solo)' with no id/band_id/musician_id, so no button shows. That matches the filter, but it means venue-typed band entries never get a button.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/tech-sheets/band/{id}/file", "issue": "500 UnicodeEncodeError ('latin-1' codec can't encode '\\u0153') when the stored filename has characters outside latin-1 (œ is common in French: 'fiche bœuf.pdf', emoji). Content-Disposition is built with a raw filename. Fix: filename=\"<ascii fallback>\"; filename*=UTF-8''<urllib.parse.quote(filename)>, and strip/escape double quotes. The approve email path is fine because Resend takes the filename in JSON."},
+      {"endpoint": "GET /api/tech-sheet-requests/{id}/approve", "issue": "This is a GET with a side effect: it sends the private file. Email link scanners (Outlook SafeLinks, Gmail/antivirus prefetch) can trigger it without the musician clicking. Consider a confirm page (GET shows a button, POST sends). Missing ?t returns a raw FastAPI 422 JSON instead of the HTML 'lien non valide' page."},
+      {"endpoint": "DELETE /api/tech-sheets/band/{id}", "issue": "Only the Mongo doc is removed; the stored object stays in object storage, orphaned. Replacing a sheet leaves the old object too. This is a privacy and housekeeping concern."},
+      {"endpoint": "POST /api/tech-sheet-requests", "issue": "Once a request is 'sent', the venue can never ask again for the same event+performer, even if the musician updates the sheet. Product decision, worth confirming."},
+      {"endpoint": "approve -> send_email attachments", "issue": "content=list(bytes): a 5 MB file becomes a JSON int array of about 15-20 MB. Resend accepts a base64 string, which is much smaller (base64.b64encode(data).decode())."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TechSheetField download", "issue": "download() has no try/catch. If the backend errors (e.g. the non-latin-1 filename 500 above), it fails silently with an unhandled promise rejection and no toast.", "selector": "[data-testid='tech-sheet-download-btn']", "priority": "LOW"},
+      {"component": "TechSheetField delete", "issue": "The trash button deletes right away with no confirmation.", "selector": "[data-testid='tech-sheet-delete-btn']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "TechSheetRequestButton cache", "issue": "The module-level 'cache' is never reset on logout or account switch. Another venue logging in within the same SPA session gets the previous account's request list until it reloads. Low impact because event ids differ. On first mount, GET /venues/me/tech-sheet-requests also fires twice.", "affected_selectors": ["[data-testid^='tech-sheet-request-']"]},
+      {"flow": "Concerts tab request button", "issue": "Shows only for bands[] entries with musician_id and id/band_id. Concert bands typed or added by the venue (like the existing TEST concert entry 'TEST Musicien (Solo)') get no button. Not verified in the UI because no qualifying test data exists.", "affected_selectors": ["[data-testid^='tech-sheet-request-981f1ad6']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_tech_sheets_b324y.py", "/app/test_reports/pytest/pytest_tech_sheets.xml"],
+  "action_items": [
+    "Fix Content-Disposition in download_own (tech_sheets.py line 108) with RFC 5987 filename* encoding so non-latin-1 filenames don't 500",
+    "Add try/catch and an error toast to TechSheetField.download",
+    "Optional: make approve a 2-step flow (GET confirm page, POST send) so email link prefetch can't send the sheet; return the HTML page when t is missing",
+    "Optional: send attachment content as base64 to Resend; clear the TechSheetRequestButton cache on logout"
+  ],
+  "critical_code_review_comments": [
+    "tech_sheets.py: Content-Disposition with a raw user filename. Non-latin-1 characters cause a 500, and a double quote in the filename breaks the header.",
+    "tech_sheets.py: the upload type check trusts the client Content-Type (no magic-byte check). The whole file is read into memory before the size check (acceptable at 5 MB).",
+    "tech_sheets.py _performer for jams/karaoke/spectacle: picks the Solo project or else bands[0], not necessarily the project that actually hosts the event.",
+    "TechSheetRequestButton: shared module-level cache with no invalidation on logout."
+  ],
+  "updated_files": ["/app/backend/tests/test_tech_sheets_b324y.py"],
+  "success_rate": {"backend": "93% (14/15)", "frontend": "100% of reachable flows (concerts tab not reachable with current data)"},
+  "seed_data_creation": "No seed data. Created and then deleted tech sheets on test.musicien's Solo project; db.tech_sheets count is 0 at the end. I deleted two tech_sheet_requests I had created myself (51bd76c9..., be8b18e6...) by id so I could re-test the UI click. One request remains, status 'sent' (9f6610bb-6677-4c20-8e35-59de9e749f1a, jam 2e27f9d7...): the venue Bœufs card now shows the -sent state. Test emails landed in email_outbox only.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mongo test DB: the URL is MONGO_URL_TEST, read from the running uvicorn process env (/proc/<pid>/environ); the DB is jamconnexion_test (see _test_db() in test_tech_sheets_b324y.py). Musician UI path: /musician, press Escape to close the 'Guide d'utilisation' modal, click the text 'Mon Profil', focus the [id$=-trigger-band] tab and press Enter, then [data-testid^=edit-band-] opens the SoloProjectFormDialog. Venue: /venue, focus [id$=-trigger-jams] and press Enter. To re-test the request click, delete the remaining request 9f6610bb by id first (it is 'sent', so the button no longer appears). On preview the pending state shows about 3-5 s after the click."
+}

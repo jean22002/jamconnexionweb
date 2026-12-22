@@ -39,16 +39,19 @@ export const TechSheetField = ({ bandId }) => {
     } finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
   const remove = async () => {
+    if (!window.confirm('Supprimer la fiche technique de ce projet ?')) return;
     setBusy(true);
     try { await axios.delete(url, { headers }); setState({ loading: false, sheet: null, missing: false }); toast.success('Fiche technique supprimée'); }
     catch { toast.error('Suppression impossible'); } finally { setBusy(false); }
   };
   const download = async () => {
-    const r = await axios.get(`${url}/file`, { headers, responseType: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(r.data);
-    a.download = state.sheet.filename;
-    a.click();
+    try {
+      const r = await axios.get(`${url}/file`, { headers, responseType: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(r.data);
+      a.download = state.sheet.filename;
+      a.click();
+    } catch { toast.error('Téléchargement impossible'); }
   };
 
   if (state.denied) return null;

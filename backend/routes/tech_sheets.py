@@ -1,4 +1,5 @@
 """Build 324y — fiche technique des projets (groupe, Solo, DJ…) : envoyée à l'établissement uniquement sur sa demande, après accord du musicien."""
+import base64
 import html
 import logging
 import os
@@ -6,7 +7,9 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from urllib.parse import quote
+
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
@@ -105,7 +108,12 @@ async def download_own(band_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Aucune fiche technique")
     data, _ = get_object(doc["path"])
     return Response(content=data, media_type=doc["content_type"],
-                    headers={"Content-Disposition": f'attachment; filename="{doc["filename"]}"'})
+                    headers={"Content-Disposition": _disposition(doc["filename"])})
+
+
+def _disposition(name: str) -> str:
+    ascii_name = name.encode("ascii", "ignore").decode().replace('"', "") or "fiche-technique"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
 class RequestIn(BaseModel):
@@ -156,7 +164,7 @@ async def request_sheet(body: RequestIn, user: dict = Depends(get_current_user))
     q = {"event_id": body.event_id, "performer_ref": body.performer_ref}
     recent = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     existing = await db.tech_sheet_requests.find_one(q, {"_id": 0}, sort=[("created_at", -1)])
-    if existing and (existing["status"] == "sent" or existing["created_at"] > recent):
+    if existing and ((existing.get("sent_at") or existing["created_at"]) > recent):
         return _req_out(existing)
     target = await db.users.find_one({"id": musician.get("user_id")}, {"_id": 0, "email": 1})
     if not target or not target.get("email"):
@@ -207,9 +215,25 @@ def _page(msg: str) -> HTMLResponse:
 
 
 @router.get("/tech-sheet-requests/{request_id}/approve")
-async def approve(request_id: str, t: str):
+async def approve_page(request_id: str, t: str = ""):
+    """Page de confirmation : rien n'est envoyé tant que le musicien n'a pas cliqué (évite les pré-ouvertures des antivirus)."""
     req = await db.tech_sheet_requests.find_one({"id": request_id}, {"_id": 0})
-    if not req or not secrets.compare_digest(req["token"], t):
+    if not req or not t or not secrets.compare_digest(req["token"], t):
+        return _page("Ce lien n'est pas valide.")
+    if req["status"] == "sent":
+        return _page("✅ Votre fiche technique a déjà été envoyée à l'établissement.")
+    return _page(
+        f"<strong>{html.escape(req['venue_name'])}</strong> demande la fiche technique de <strong>{html.escape(req['performer_name'])}</strong>."
+        f"<form method='post' action='' style='margin-top:24px'><input type='hidden' name='t' value='{html.escape(t)}'/>"
+        "<button type='submit' style='background:#a21caf;color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:16px;cursor:pointer'>"
+        "Envoyer ma fiche technique à l'établissement</button></form>")
+
+
+@router.post("/tech-sheet-requests/{request_id}/approve")
+async def approve(request_id: str, request: Request):
+    t = (await request.form()).get("t") or ""
+    req = await db.tech_sheet_requests.find_one({"id": request_id}, {"_id": 0})
+    if not req or not t or not secrets.compare_digest(req["token"], str(t)):
         return _page("Ce lien n'est pas valide.")
     if req["status"] == "sent":
         return _page("✅ Votre fiche technique a déjà été envoyée à l'établissement.")
@@ -227,7 +251,7 @@ async def approve(request_id: str, t: str):
             "Bonjour,",
             f"Vous trouverez en pièce jointe la fiche technique de <strong>{html.escape(req['performer_name'])}</strong> pour votre {KIND_LABEL.get(req['kind'], 'événement')} du <strong>{_fr_date(req.get('event_date'))}</strong>.",
         ]),
-        attachments=[{"filename": sheet["filename"], "content": list(data)}],
+        attachments=[{"filename": sheet["filename"], "content": base64.b64encode(data).decode()}],
     )
     if not ok:
         return _page("L'envoi a échoué, merci de réessayer dans quelques minutes.")

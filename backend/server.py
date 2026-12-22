@@ -334,6 +334,8 @@ from routes import signup_gate as signup_gate_routes  # Build 324
 api_router.include_router(signup_gate_routes.router)
 from routes import broadcast as broadcast_routes  # Build 324q
 api_router.include_router(broadcast_routes.router)
+from routes import visits as visits_routes  # Build 324w
+api_router.include_router(visits_routes.router)
 from routes import waitlist as waitlist_routes  # Build 324b
 api_router.include_router(waitlist_routes.router)
 from routes import nearby_events as nearby_events_routes  # Build 320zt

@@ -1012,3 +1012,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Build 324t : accueil — « carte interactive avec géolocalisation des établissements » dans cartes musicien, mélomane (liste mélomane mise à jour : Près de chez moi, alertes, email du jeudi) et établissement ; Tarifs musicien idem.
 - Build 324u : carte Musicien gratuit — candidatures via profil établissement, recherche groupes région/département/ville, messagerie interne expliquée.
 - Build 324v : Tarifs — listes musicien gratuit et établissement alignées sur l'accueil.
+- Build 324w : compteur de visites — POST /api/visits (anonyme, visitor_id localStorage, 1/session, bots/headless & admin exclus, 30/h) → db.site_visits {v,path,ts,d,m,y,h Paris} ; GET /api/admin/visits (last_hour/today/month/year/total + hourly/daily 30j/monthly) ; onglet admin « Visites » (AdminVisits, testids visits-*).

@@ -25,6 +25,7 @@ import { AdminSignupGateTab } from '../components/AdminSignupGateTab';
 import { AdminVenueCounter } from '../components/AdminVenueCounter';
 import { AdminEmailExport } from '../components/AdminEmailExport';
 import { AdminBroadcast } from '../components/AdminBroadcast';
+import { AdminVisits } from '../components/AdminVisits';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -280,6 +281,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="winback" data-testid="admin-tab-winback">Relances</TabsTrigger>
             <TabsTrigger value="test-accounts" data-testid="admin-tab-test-accounts">Comptes de test</TabsTrigger>
             <TabsTrigger value="signup-gate" data-testid="admin-tab-signup-gate">Inscriptions</TabsTrigger>
+            <TabsTrigger value="visits" data-testid="admin-tab-visits">Visites</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports">
@@ -503,6 +505,10 @@ export default function AdminDashboard() {
           <TabsContent value="winback">
             <AdminWinbackTab token={token} />
           </TabsContent>
+          <TabsContent value="visits">
+            <AdminVisits token={token} />
+          </TabsContent>
+
           <TabsContent value="test-accounts">
             <AdminTestAccountsTab token={token} />
           </TabsContent>

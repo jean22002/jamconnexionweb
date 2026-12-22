@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import axios from "axios";
 import { Button } from "../../../components/ui/button";
 import { Plus, Edit, Trash2, Calendar, MapPin, Clock, Music, Users, Euro, X, Search } from "lucide-react";
@@ -560,6 +561,11 @@ export default function ConcertsTab({
                     {concert.description && (
                       <p className="text-xs mt-2 line-clamp-2">{concert.description}</p>
                     )}
+                    {(concert.bands || []).filter((b) => b.musician_id && (b.id || b.band_id)).map((b) => (
+                      <div key={`ts-${b.id || b.band_id}`} className="mt-2">
+                        <TechSheetRequestButton kind="concert" eventId={concert.id} performerRef={b.id || b.band_id} name={(b.name || '').trim()} />
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

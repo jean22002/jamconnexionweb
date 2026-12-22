@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { TechSheetField } from "../components/TechSheetField";
 import { JamHostInvitations } from "../components/musician/JamHostInvitations";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -1785,6 +1786,9 @@ export default function MusicianDashboard() {
                         placeholder="Ex: The Rolling Stones"
                       />
                     </div>
+
+                    {/* Build 324y — fiche technique */}
+                    <TechSheetField bandId={editingBandIndex !== null ? currentBand.id : null} />
 
                     {/* Photo de couverture */}
                     <div className="space-y-2">

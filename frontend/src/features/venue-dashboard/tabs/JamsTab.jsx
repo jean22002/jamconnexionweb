@@ -1,4 +1,5 @@
 import { Button } from "../../../components/ui/button";
+import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { Plus, Edit, Trash2, Calendar, Clock, Music, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Label } from "../../../components/ui/label";
@@ -125,6 +126,9 @@ export default function JamsTab({
                       <span className={`block text-xs mt-0.5 ${HOST_STATUS[jam.jam_host_status || "pending"].cls}`}>{HOST_STATUS[jam.jam_host_status || "pending"].label}</span></span>
                   : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
               </p>
+              {jam.organizer_type === "host" && jam.jam_host_status === "accepted" && jam.jam_host_musician_id && (
+                <div className="mb-2"><TechSheetRequestButton kind="jams" eventId={jam.id} performerRef={jam.jam_host_musician_id} name={jam.jam_host_name} /></div>
+              )}
               <div className="space-y-1 text-sm text-muted-foreground mb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />

@@ -18,7 +18,8 @@ async def send_email(
     from_email: Optional[str] = None,
     reply_to: Optional[str] = None,
     text: Optional[str] = None,
-    idempotency_key: Optional[str] = None
+    idempotency_key: Optional[str] = None,
+    attachments: Optional[list] = None,
 ) -> bool:
     """
     Send an email using Resend API (async wrapper for sync SDK)
@@ -39,6 +40,7 @@ async def send_email(
             from utils import get_db
             from datetime import datetime, timezone
             await get_db().email_outbox.insert_one({"to": to_email, "subject": subject, "html": html_content,
+                                                   "attachments": [a.get("filename") for a in attachments or []],
                                                    "at": datetime.now(timezone.utc).isoformat()})
             logger.info(f"🧪 Email de test non envoyé (boîte de test) : {subject}")
             return True
@@ -56,6 +58,8 @@ async def send_email(
         params["reply_to"] = reply_to
     if text:
         params["text"] = text
+    if attachments:
+        params["attachments"] = attachments  # Build 324y — [{"filename", "content": list(bytes)}]
     options = {"idempotency_key": idempotency_key} if idempotency_key else None
     
     try:

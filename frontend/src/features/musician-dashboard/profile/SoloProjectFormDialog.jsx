@@ -1,4 +1,5 @@
 import { ArtistTypePicker } from "../../../components/ArtistTypePicker";
+import { TechSheetField } from "../../../components/TechSheetField";
 import { ArtistSpecialtyFields } from "../../../components/ArtistSpecialtyFields";
 import { useState, useEffect } from "react";
 import {
@@ -616,6 +617,8 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+
+        <div className="mt-4"><TechSheetField bandId={editingSolo?.id || null} /></div>
 
         <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-white/10">
           <Button onClick={handleSave} disabled={saving} className="rounded-full" data-testid="solo-save-btn">

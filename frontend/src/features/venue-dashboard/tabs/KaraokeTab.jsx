@@ -1,4 +1,5 @@
 import { Button } from "../../../components/ui/button";
+import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { JamOrganizerField, RepeatWeeklyField, HOST_STATUS } from "./JamOrganizerField";
 import { Plus, Edit, Trash2, Calendar, Clock, Mic, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
@@ -154,6 +155,9 @@ export default function KaraokeTab({
               {karaoke.organizer_type === "host" && karaoke.jam_host_name && (
                 <p className="text-sm mb-2 text-amber-300" data-testid={`venue-karaoke-host-${karaoke.id}`}>🎤 Animé par <strong>{karaoke.jam_host_name}</strong>
                   <span className={`block text-xs ${HOST_STATUS[karaoke.jam_host_status || "pending"].cls}`}>{HOST_STATUS[karaoke.jam_host_status || "pending"].label}</span></p>
+              )}
+              {karaoke.organizer_type === "host" && karaoke.jam_host_status === "accepted" && karaoke.jam_host_musician_id && (
+                <div className="mb-2"><TechSheetRequestButton kind="karaoke" eventId={karaoke.id} performerRef={karaoke.jam_host_musician_id} name={karaoke.jam_host_name} /></div>
               )}
               <div className="space-y-1 text-sm text-muted-foreground mb-3">
                 <div className="flex items-center gap-2">

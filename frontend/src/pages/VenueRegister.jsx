@@ -317,7 +317,7 @@ export default function VenueRegister() {
                       <p>Les présentes CGV encadrent les conditions d'abonnement payant proposé aux établissements via la plateforme Jam Connexion.</p>
 
                       <p className="font-semibold">Article 2 – Période d'essai</p>
-                      <p>Chaque établissement bénéficie d'une période d'essai gratuite : <strong>six (6) mois</strong> pour les 200 premiers inscrits (mensuel) ou <strong>sept (7) mois</strong> en formule annuelle (6 mois + 1 mois bonus). Au-delà des 200 premiers, la période d'essai est de <strong>trois (3) mois</strong>. À l'issue de l'essai, l'abonnement débute automatiquement sauf résiliation préalable.</p>
+                      <p>Chaque établissement bénéficie d'une période d'essai gratuite : <strong>six (6) mois</strong> pendant l'offre de lancement réservée aux premiers établissements inscrits, puis <strong>trois (3) mois</strong> une fois l'offre de lancement terminée ; l'abonnement annuel ajoute <strong>un (1) mois</strong> gratuit. La durée en vigueur est affichée sur la page Tarifs. En souscrivant pendant l'essai, l'établissement conserve uniquement ses jours gratuits restants. À l'issue de l'essai, l'abonnement débute automatiquement sauf résiliation préalable.</p>
 
                       <p className="font-semibold">Article 3 – Tarifs</p>
                       <p>Le tarif de l'abonnement est de : <strong>9,99 € TTC par mois</strong></p>

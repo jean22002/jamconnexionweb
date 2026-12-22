@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { AddressAutocomplete } from '../../../components/AddressAutocomplete';
 import { Button } from "../../../components/ui/button";
@@ -32,6 +33,46 @@ const INSTRUMENTS_BASE = [
  * Dialog pour éditer le profil complet d'un établissement
  * Restauré selon README_PROFILE_VENUE.md
  */
+// Build 324x — taille de scène : préréglages, taille libre ou « pas de scène »
+const NO_STAGE = "Pas de scène";
+const STAGE_PRESETS = { "5m²": "Petite (5m²)", "10m²": "Moyenne (10m²)", "15m²": "Grande (15m²)", "20m²+": "Très grande (20m²+)" };
+
+const StageSizeField = ({ formData, setFormData }) => {
+  const size = formData.stage_size || "";
+  const [custom, setCustom] = useState(Boolean(size) && size !== NO_STAGE && !STAGE_PRESETS[size]);
+  const selectValue = size === NO_STAGE || !formData.has_stage ? "none" : custom ? "custom" : size;
+  const onSelect = (v) => {
+    if (v === "none") { setCustom(false); setFormData({ ...formData, has_stage: false, stage_size: NO_STAGE }); }
+    else if (v === "custom") { setCustom(true); setFormData({ ...formData, has_stage: true, stage_size: STAGE_PRESETS[size] || size === NO_STAGE ? "" : size }); }
+    else { setCustom(false); setFormData({ ...formData, has_stage: true, stage_size: v }); }
+  };
+  return (
+    <div className="ml-6 space-y-2">
+      <Label>Taille de la scène</Label>
+      <Select value={selectValue} onValueChange={onSelect}>
+        <SelectTrigger className="bg-black/20 border-white/10" data-testid="venue-stage-size-select">
+          <SelectValue placeholder="Sélectionner une taille" />
+        </SelectTrigger>
+        <SelectContent className="bg-background border-white/10">
+          <SelectItem value="none">Pas de scène (les artistes jouent au sol)</SelectItem>
+          {Object.entries(STAGE_PRESETS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+          <SelectItem value="custom">Autre taille (à préciser)</SelectItem>
+        </SelectContent>
+      </Select>
+      {custom && formData.has_stage && (
+        <Input
+          value={size}
+          onChange={(e) => setFormData({ ...formData, stage_size: e.target.value })}
+          placeholder="Ex. : 12 m², 4 x 3 m, estrade de 30 cm…"
+          maxLength={60}
+          className="bg-black/20 border-white/10"
+          data-testid="venue-stage-size-custom"
+        />
+      )}
+    </div>
+  );
+};
+
 export function EditProfileDialog({ open, onOpenChange, formData, setFormData, updateProfile, token }) {
   
   const handleClose = () => {
@@ -319,30 +360,13 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
               <div className="flex items-center gap-2">
                 <Switch
                   checked={formData.has_stage || false}
-                  onCheckedChange={(checked) => setFormData({ ...formData, has_stage: checked })}
+                  onCheckedChange={(checked) => setFormData({ ...formData, has_stage: checked, stage_size: checked ? (formData.stage_size === NO_STAGE ? "" : formData.stage_size) : NO_STAGE })}
+                  data-testid="venue-has-stage-switch"
                 />
                 <Label>Scène disponible</Label>
               </div>
 
-              {formData.has_stage && (
-                <div className="ml-6 space-y-2">
-                  <Label>Taille de la scène</Label>
-                  <Select
-                    value={formData.stage_size || ""}
-                    onValueChange={(value) => setFormData({ ...formData, stage_size: value })}
-                  >
-                    <SelectTrigger className="bg-black/20 border-white/10">
-                      <SelectValue placeholder="Sélectionner une taille" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-background border-white/10">
-                      <SelectItem value="5m²">Petite (5m²)</SelectItem>
-                      <SelectItem value="10m²">Moyenne (10m²)</SelectItem>
-                      <SelectItem value="15m²">Grande (15m²)</SelectItem>
-                      <SelectItem value="20m²+">Très grande (20m²+)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              <StageSizeField formData={formData} setFormData={setFormData} />
 
               <div className="flex items-center gap-2">
                 <Switch

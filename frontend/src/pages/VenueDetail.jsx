@@ -780,7 +780,7 @@ export default function VenueDetail() {
                 )}
                 
                 {/* Équipements & Services Section */}
-                {(venue.has_stage || venue.has_sound_engineer || venue.has_pa_system || venue.has_lights) && (
+                {(venue.has_stage || venue.stage_size === "Pas de scène" || venue.has_sound_engineer || venue.has_pa_system || venue.has_lights) && (
                   <div className="glassmorphism rounded-2xl p-6 space-y-6">
                     <h2 className="font-heading font-semibold text-lg mb-4">Équipements & Services</h2>
                     
@@ -794,6 +794,10 @@ export default function VenueDetail() {
                           <p className="text-sm text-muted-foreground">Taille : {venue.stage_size}</p>
                         )}
                       </div>
+                    )}
+
+                    {!venue.has_stage && venue.stage_size === "Pas de scène" && (
+                      <p className="text-sm text-muted-foreground" data-testid="venue-no-stage">🎭 Pas de scène : les artistes jouent au sol</p>
                     )}
 
                     {/* Ingé son */}

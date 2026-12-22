@@ -189,6 +189,14 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
     signups = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": lo, "$lt": hi}, **nt}) for r in ("venue", "musician", "melomane")}
     before = {r: await db.users.count_documents({"role": r, "created_at": {"$gte": prev_lo, "$lt": lo}, **nt}) for r in ("venue", "musician", "melomane")}
     top_cities = await _top_cities(db, lo, hi)
+    # Build 324x — visiteurs du site (compteur anonyme)
+    async def _visits(d0):
+        days = [(d0 + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+        rows = await db.site_visits.aggregate([{"$match": {"d": {"$in": days}}},
+                                               {"$group": {"_id": None, "n": {"$sum": 1}, "v": {"$addToSet": "$v"}}}]).to_list(1)
+        return (len(rows[0]["v"]), rows[0]["n"]) if rows else (0, 0)
+    vis, vis_n = await _visits(start)
+    vis_before, _ = await _visits(start - timedelta(days=7))
     week = {r: {"sent": 0, "back": 0} for r in ("venue", "musician")}
     async for l in db.winback_log.find({"sent_at": {"$gte": lo, "$lt": hi}}, {"_id": 0, "role": 1}):
         week[l["role"]]["sent"] += 1
@@ -211,6 +219,11 @@ async def send_weekly_summary(db, today: datetime | None = None) -> bool:
 <li>Établissements : <strong>{signups['venue']}</strong> {_trend(signups['venue'], before['venue'])}</li>
 <li>Musiciens & artistes : <strong>{signups['musician']}</strong> {_trend(signups['musician'], before['musician'])}</li>
 <li>Mélomanes : <strong>{signups['melomane']}</strong> {_trend(signups['melomane'], before['melomane'])}</li>
+</ul>
+<h3>Visiteurs du site</h3>
+<ul>
+<li>Visiteurs : <strong>{vis}</strong> {_trend(vis, vis_before)}</li>
+<li>Visites : <strong>{vis_n}</strong></li>
 </ul>
 <h3>Villes les plus actives</h3>
 {_cities_html(top_cities)}

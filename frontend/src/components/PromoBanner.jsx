@@ -92,7 +92,7 @@ const PromoBanner = ({ userRole, onClose }) => {
                 <span className="text-white text-sm sm:text-base">
                   {isMusicien 
                     ? `Les ${promoStats.total} premiers musiciens : 2 mois PRO gratuits`
-                    : `Les ${promoStats.total} premiers établissements : ${promoStats.months || 6} mois gratuits (mensuel) ou ${promoStats.monthsYearly || 7} mois (annuel)`
+                    : `Établissements : ${promoStats.months || 6} mois gratuits (mensuel) ou ${promoStats.monthsYearly || 7} mois (annuel)`
                   }
                 </span>
               </div>

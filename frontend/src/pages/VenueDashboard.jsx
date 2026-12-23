@@ -3680,9 +3680,9 @@ export default function VenueDashboard() {
           {/* Build 216 — Onglet dédié "Artistes GUSO" (déplacé depuis Candidatures pour accès rapide) */}
           <TabsContent value="guso" data-testid="venue-content-guso">
             <div className="mb-4">
-              <h2 className="text-2xl font-heading font-bold mb-1">🎫 Artistes GUSO déclarés</h2>
+              <h2 className="text-2xl font-heading font-bold mb-1">🎫 Artistes déclarables GUSO</h2>
               <p className="text-sm text-muted-foreground">
-                Musiciens PRO prêts à être déclarés GUSO — préparez vos déclarations en 1 clic.
+                Musiciens PRO pouvant vous transmettre leurs informations via l’Assistant GUSO. Vous restez responsable de vos déclarations sur guso.fr.
               </p>
             </div>
             <GusoMusiciansSection />

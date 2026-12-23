@@ -98,10 +98,9 @@ export const getBadgeType = (musician) => {
   const isPro = hasProBadge(musician);
   const isGuso = isGusoMember(musician);
   
-  if (isPro && isGuso) return 'both';
-  if (isPro) return 'pro';
-  if (isGuso) return 'guso';
-  return null;
+  // Build 326 — le GUSO a son propre badge neutre « Déclarable GUSO » : plus de badge « PRO GUSO »
+  void isGuso;
+  return isPro ? 'pro' : null;
 };
 
 export default ProBadge;

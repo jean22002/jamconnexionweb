@@ -531,8 +531,8 @@ export default function MapTab({
                 <Crown className="w-4 h-4 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm">Badge GUSO visible</h3>
-                <p className="text-xs text-muted-foreground">Réservé Musicien PRO</p>
+                <h3 className="font-semibold text-sm">Offres en mode GUSO</h3>
+                <p className="text-xs text-muted-foreground">N’afficher que les établissements qui déclarent au GUSO · PRO</p>
               </div>
             </div>
             <Button

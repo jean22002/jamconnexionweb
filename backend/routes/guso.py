@@ -136,12 +136,14 @@ def _can_remind(r: dict) -> tuple[bool, str]:
 
 
 def _progress(reqs: list[dict]) -> dict:
-    tracked = [r for r in reqs if r["status"] in ACTIVE]
+    tracked = [r for r in reqs if r["status"] in ("pending", "incomplete", "transmitted")]
+    unsent = sum(1 for r in reqs if r["status"] == "not_sent")
     done = sum(1 for r in tracked if r["status"] == "transmitted")
     ext = sum(1 for r in reqs if r["status"] == "external")
     total = len(tracked)
     label = f"{done} musicien{'s' if done > 1 else ''} sur {total} {'ont' if done > 1 else 'a'} transmis {'leurs' if done > 1 else 'ses'} informations"
-    return {"transmitted": done, "total": total, "external": ext, "label": label, "complete": total > 0 and done == total}
+    return {"transmitted": done, "total": total, "external": ext, "not_sent": unsent, "label": label,
+            "complete": total > 0 and done == total and not unsent}
 
 
 async def purge_expired() -> None:
@@ -176,6 +178,12 @@ class SelectionIn(BaseModel):
 @router.put("/concerts/{cid}/selection")
 async def save_selection(cid: str, body: SelectionIn, user: dict = Depends(get_current_user)):
     venue, concert = await _venue_concert(cid, user)
+    await _apply_selection(venue, concert, body, user)
+    return {**await _dossier(concert), "candidates": await _candidates(concert)}
+
+
+async def _apply_selection(venue: dict, concert: dict, body: SelectionIn, user: dict) -> None:
+    cid = concert["id"]
     cands = {m["musician_id"]: m for b in await _candidates(concert) for m in b["members"]}
     wanted = set(body.musician_ids)
     if wanted - set(cands):
@@ -207,14 +215,24 @@ async def save_selection(cid: str, body: SelectionIn, user: dict = Depends(get_c
         await vault.audit(db, user["id"], "removed", request_id=r["id"], concert_id=cid)
         await _notify(r["user_id"], "guso_request_removed", "Demande GUSO retirée",
                       f"{venue.get('name')} ne vous déclarera pas via Jam Connexion pour la prestation du {_fr(concert['date'])}.", "/musician?tab=profile", r["id"])
-    await db.guso_requests.delete_many({"concert_id": cid, "external": True})
+    # Artistes externes : identifiants conservés d'un enregistrement à l'autre
+    keep = {(e.name.strip(), (e.function or "").strip()) for e in body.externals}
+    current = {}
+    async for x in db.guso_requests.find({"concert_id": cid, "external": True}, {"_id": 0, "id": 1, "display_name": 1, "function": 1}):
+        k = (x["display_name"], x.get("function") or "")
+        if k in keep and k not in current:
+            current[k] = x["id"]
+        else:
+            await db.guso_requests.delete_one({"id": x["id"], "external": True})
     for e in body.externals:
+        if (e.name.strip(), (e.function or "").strip()) in current:
+            continue
+        current[(e.name.strip(), (e.function or "").strip())] = True
         await db.guso_requests.insert_one({"id": str(uuid.uuid4()), "concert_id": cid, "venue_id": venue["id"], "venue_user_id": user["id"],
                                            "concert_date": concert.get("date"), "musician_id": None, "user_id": None, "external": True,
                                            "display_name": e.name.strip(), "function": (e.function or "").strip(), "band_name": "",
                                            "status": "external", "created_at": now})
     await db.guso_dossiers.update_one({"concert_id": cid}, {"$set": {"all_done_notified": False}}, upsert=True)
-    return await get_dossier(cid, user)
 
 
 def _email_html(first: str, venue_name: str, d: str, band: str, rid: str, reminder: bool) -> str:
@@ -252,8 +270,10 @@ async def _send_request(r: dict, reminder: bool = False) -> None:
 
 
 @router.post("/concerts/{cid}/send")
-async def send_requests(cid: str, user: dict = Depends(get_current_user)):
-    _, concert = await _venue_concert(cid, user)
+async def send_requests(cid: str, body: Optional[SelectionIn] = None, user: dict = Depends(get_current_user)):
+    venue, concert = await _venue_concert(cid, user)
+    if body is not None:  # sélection + envoi en un seul appel
+        await _apply_selection(venue, concert, body, user)
     now, sent = _now(), 0
     async for r in db.guso_requests.find({"concert_id": cid, "status": "not_sent"}, {"_id": 0}):
         res = await db.guso_requests.update_one({"id": r["id"], "status": "not_sent"}, {"$set": {"status": "pending", "sent_at": now}})
@@ -308,8 +328,24 @@ async def mark_incomplete(rid: str, body: IncompleteIn, user: dict = Depends(get
     return await _dossier(concert)
 
 
+def _k(k: str) -> str:
+    """birth_date est retirée de toutes les réponses par le middleware de confidentialité : clé dédiée « dob » ici."""
+    return "dob" if k == "birth_date" else k
+
+
+def _fr_value(k, v):
+    return _fr(v) if k == "birth_date" and v and len(str(v)) >= 10 else v
+
+
 def _labeled(data: dict) -> list[dict]:
-    return [{"key": k, "label": vault.LABELS[k], "value": data.get(k)} for k in vault.FIELDS if data.get(k)]
+    return [{"key": _k(k), "label": vault.LABELS[k], "value": _fr_value(k, data.get(k))} for k in vault.FIELDS if data.get(k)]
+
+
+def _in(raw: dict) -> dict:
+    raw = dict(raw or {})
+    if "dob" in raw:
+        raw["birth_date"] = raw.pop("dob")
+    return raw
 
 
 @router.get("/requests/{rid}/data")
@@ -353,8 +389,9 @@ async def _musician(user: dict) -> dict:
 
 
 def _profile_out(data: dict, m: dict) -> dict:
-    return {"data": {k: data.get(k) or "" for k in vault.FIELDS}, "prefilled": data.get("_prefilled", []),
-            "missing": vault.missing(data), "labels": vault.LABELS, "required": vault.REQUIRED,
+    return {"data": {_k(k): data.get(k) or "" for k in vault.FIELDS}, "prefilled": [_k(k) for k in data.get("_prefilled", [])],
+            "missing": [_k(k) for k in vault.missing(data)], "labels": {_k(k): v for k, v in vault.LABELS.items()},
+            "required": [_k(k) for k in vault.REQUIRED],
             "birth_date_locked": bool(data.get("birth_date")) and "birth_date" not in data.get("_prefilled", []), "is_pro": _is_pro(m)}
 
 
@@ -367,7 +404,7 @@ async def get_profile(user: dict = Depends(get_current_user)):
 @router.put("/profile")
 async def put_profile(body: dict, user: dict = Depends(get_current_user)):
     m = await _musician(user)
-    data = await vault.save_with_birth_date(db, user, m["id"], body or {})
+    data = await vault.save_with_birth_date(db, user, m["id"], _in(body))
     await vault.audit(db, user["id"], "profile_updated", musician_id=m["id"])
     return _profile_out(data, m)
 
@@ -423,7 +460,7 @@ async def transmit(rid: str, body: TransmitIn, user: dict = Depends(get_current_
         raise HTTPException(status_code=409, detail="Cette demande n'est plus active")
     if not _is_pro(m):
         raise HTTPException(status_code=403, detail="La transmission via l'Assistant GUSO est réservée aux musiciens PRO")
-    data = await vault.save_with_birth_date(db, user, m["id"], body.profile) if body.profile else await vault.full_profile(db, user["id"])
+    data = await vault.save_with_birth_date(db, user, m["id"], _in(body.profile)) if body.profile else await vault.full_profile(db, user["id"])
     miss = vault.missing(data)
     if miss:
         await db.guso_requests.update_one({"id": rid, "status": "pending"}, {"$set": {"status": "incomplete"}})

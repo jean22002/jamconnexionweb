@@ -1,7 +1,6 @@
 import { ArtistSpecialtyFields } from "../../../components/ArtistSpecialtyFields";
 import { PhonePublicToggle } from "../../../components/PhonePublicToggle";
 import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
-import { GusoAdminProfile } from "../../../components/guso/GusoAdminProfile";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
@@ -127,7 +126,6 @@ export default function InfoTab({
       </div>
       <PhonePublicToggle />
 
-      <GusoAdminProfile />
       
       <div className="space-y-2" data-testid="musician-city-field">
         <CityAutocomplete

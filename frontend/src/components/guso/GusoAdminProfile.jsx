@@ -43,9 +43,11 @@ export const GusoAdminProfile = () => {
   };
   const erase = async () => {
     if (!window.confirm('Supprimer vos informations administratives GUSO ? Les transmissions déjà faites restent accessibles à l’établissement concerné jusqu’à la fin de leur durée d’accès.')) return;
-    await axios.delete(gusoApi('/profile'), { headers: authHeaders() });
-    const r = await axios.get(gusoApi('/profile'), { headers: authHeaders() });
-    setProfile(r.data); setForm(r.data.data); toast.success('Informations supprimées');
+    try {
+      await axios.delete(gusoApi('/profile'), { headers: authHeaders() });
+      const r = await axios.get(gusoApi('/profile'), { headers: authHeaders() });
+      setProfile(r.data); setForm(r.data.data); toast.success('Informations supprimées');
+    } catch (e) { toast.error(errMsg(e, 'Suppression impossible')); }
   };
   const done = profile.missing.length === 0;
   return (

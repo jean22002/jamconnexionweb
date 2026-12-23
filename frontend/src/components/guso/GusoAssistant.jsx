@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { ClipboardList, Send, ExternalLink, Eye, BellRing, Plus, X, Printer, AlertCircle } from 'lucide-react';
+import { ClipboardList, Loader2, Send, ExternalLink, Eye, BellRing, Plus, X, Printer, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Checkbox } from '../ui/checkbox';
@@ -118,7 +118,7 @@ export const GusoAssistant = ({ concert }) => {
     catch (e) { toast.error(errMsg(e, 'Action impossible')); } finally { setBusy(false); }
   };
   const save = () => axios.put(gusoApi(`/concerts/${concert.id}/selection`), { musician_ids: picked, externals }, { headers: authHeaders() });
-  const send = () => run(async () => { await save(); return axios.post(gusoApi(`/concerts/${concert.id}/send`), {}, { headers: authHeaders() }); }, 'Demandes envoyées par email et notification');
+  const send = () => run(() => axios.post(gusoApi(`/concerts/${concert.id}/send`), { musician_ids: picked, externals }, { headers: authHeaders() }), 'Demandes envoyées par email et notification');
   const act = (kind, r) => {
     if (kind === 'view') return run(async () => setData((await axios.get(gusoApi(`/requests/${r.id}/data`), { headers: authHeaders() })).data));
     if (kind === 'remind') return run(() => axios.post(gusoApi(`/requests/${r.id}/remind`), {}, { headers: authHeaders() }), 'Relance envoyée');
@@ -143,12 +143,12 @@ export const GusoAssistant = ({ concert }) => {
             <div className="space-y-6">
               <Selection d={d} picked={picked} setPicked={setPicked} externals={externals} setExternals={setExternals} />
               <div className="flex flex-wrap gap-2">
-                <Button onClick={send} disabled={busy || unsent === 0} className="rounded-full" data-testid="guso-send"><Send className="w-4 h-4 mr-1" />Demander les informations GUSO{unsent ? ` (${unsent})` : ''}</Button>
+                <Button onClick={send} disabled={busy || unsent === 0} className="rounded-full disabled:opacity-40" data-testid="guso-send">{busy ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}Demander les informations GUSO{unsent ? ` (${unsent})` : ''}</Button>
                 <Button variant="outline" onClick={() => run(save, 'Sélection enregistrée')} disabled={busy} className="rounded-full" data-testid="guso-save-selection">Enregistrer la sélection</Button>
               </div>
               {d.requests.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-primary" data-testid="guso-progress">{d.progress.label}{d.progress.external ? ` · ${d.progress.external} géré(s) hors Jam Connexion` : ''}</p>
+                  <p className="text-sm font-semibold text-primary" data-testid="guso-progress">{d.progress.label}{d.progress.not_sent ? ` · ${d.progress.not_sent} demande(s) non envoyée(s)` : ''}{d.progress.external ? ` · ${d.progress.external} géré(s) hors Jam Connexion` : ''}</p>
                   {d.requests.map((r) => <RequestRow key={r.id} r={r} act={act} />)}
                 </div>
               )}

@@ -18,7 +18,7 @@ export const GUSO_STATUS_STYLE = {
 const GROUPS = [
   ['Identité', [['legal_last_name', 'text'], ['birth_last_name', 'text'], ['first_name', 'text'], ['sex', 'sex']]],
   ['GUSO', [['guso_number', 'guso']]],
-  ['Naissance', [['birth_date', 'date'], ['birth_city', 'text'], ['birth_department', 'text'], ['birth_country', 'text'], ['nationality', 'text']]],
+  ['Naissance', [['dob', 'date'], ['birth_city', 'text'], ['birth_department', 'text'], ['birth_country', 'text'], ['nationality', 'text']]],
   ['Adresse postale', [['address_line', 'text'], ['postal_code', 'text'], ['city', 'text'], ['country', 'text']]],
   ['Emploi', [['function', 'text']]],
 ];
@@ -39,19 +39,21 @@ export const GusoFields = ({ value, onChange, profile }) => {
           <div className="grid sm:grid-cols-2 gap-3">
             {fields.map(([k, type]) => (
               <div key={k} className="space-y-1">
-                <Label htmlFor={`guso-${k}`} className="text-sm">{profile.labels[k]}{req.has(k) && <span className="text-primary"> *</span>}</Label>
+                <Label htmlFor={`guso-${k}`} className="text-sm">{profile.labels[k] || (k === 'dob' ? 'Date de naissance' : k)}{req.has(k) && <span className="text-primary"> *</span>}</Label>
                 {type === 'sex' ? (
                   <select id={`guso-${k}`} value={value[k] || ''} onChange={(e) => set(k, e.target.value)}
                     className="w-full h-9 rounded-md bg-black/20 border border-white/10 px-3 text-sm" data-testid={`guso-input-${k}`}>
                     <option value="">Non précisé</option><option value="F">Féminin</option><option value="M">Masculin</option>
                   </select>
+                ) : k === 'dob' && profile.birth_date_locked ? (
+                  <p className="h-9 flex items-center px-3 rounded-md bg-black/10 border border-white/10 text-sm" data-testid="guso-input-dob">{frDay(value.dob)}</p>
                 ) : (
                   <Input id={`guso-${k}`} type={type === 'date' ? 'date' : 'text'} inputMode={type === 'guso' ? 'numeric' : undefined}
-                    value={value[k] || ''} disabled={k === 'birth_date' && profile.birth_date_locked}
+                    value={value[k] || ''}
                     onChange={(e) => set(k, type === 'guso' ? e.target.value.replace(/\D/g, '').slice(0, 12) : e.target.value)}
                     className={`bg-black/20 border-white/10 ${profile.missing.includes(k) ? 'border-orange-400/60' : ''}`} data-testid={`guso-input-${k}`} />
                 )}
-                {k === 'birth_date' && profile.birth_date_locked ? <p className="text-[11px] text-muted-foreground">Déjà renseignée sur votre compte</p>
+                {k === 'dob' && profile.birth_date_locked ? <p className="text-[11px] text-muted-foreground">Déjà renseignée sur votre compte</p>
                   : HINT[k] && <p className="text-[11px] text-muted-foreground">{HINT[k]}</p>}
               </div>
             ))}

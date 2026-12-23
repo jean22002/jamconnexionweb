@@ -1,0 +1,48 @@
+{
+  "summary": "Build 326 Assistant GUSO - FRONTEND e2e on the preview (test DB jamconnexion_test), using only fake data. Everything in scenarios 1-7 works, with no JS page errors. Venue: the GUSO button shows only on the GUSO concert. No member is pre-checked. The 'non PRO' hint shows on the free member. Adding an external artist works. Sending to 2 members works: rows show 'En attente de transmission' and external shows 'Gestion externe à Jam Connexion'. Counter reads '0 musicien sur 2 a transmis ses informations · 1 géré(s) hors Jam Connexion'. Relancer is disabled with a 24h tooltip. guso-site-link points to https://www.guso.fr/ with target _blank. Consulter opens guso-data-dialog with the fields. The printable recap opens a popup with the right content. 'À compléter' (prompt) sets 'Informations à compléter', and the musician sees the venue note and can transmit again. Musician musicien.test: rubric with the exact privacy text, no old 'Numéro GUSO' input, guso-my-request link works. Request page shows venue, band and date 12/03/2027, prefilled. Transmit is disabled until consent. Missing fields give a toast listing them. Fake data transmits successfully with the exact message. After reload it stays transmitted, and a second transmit returns 409. The GUSO number input strips non-digits. Logged-out user goes to /auth?next=... and comes back after login. Another musician gets 'Demande introuvable'. Free musician sees guso-request-pro-required on his own request and guso-pro-info in his rubric. Band admin planning shows band-guso-progress with statuses only (no leak of TESTNOM/number/address). Public profile shows the 'Déclarable GUSO' badge only once the rubric is complete; the number appears nowhere in DOM or API (guso_number: null). The venue 'Musiciens déclarables GUSO' section shows no number and no copy button. Regression: edit and create concert dialogs open, and the tech sheet button is still on the card. Mobile 390px dialog has no horizontal overflow.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/guso/profile and GET /api/guso/requests/{id}", "issue": "middleware/privacy.py strips every key named 'birth_date' from all responses. So labels.birth_date is missing (the 'Date de naissance' label renders as an empty label with only '*'), and data.birth_date is always empty. The locked date input shows an empty 'mm/dd/yyyy' with the hint 'Déjà renseignée sur votre compte'."},
+      {"endpoint": "PUT /api/guso/concerts/{cid}/selection + POST /send", "issue": "Slow: selection PUT took 3.7s and send 2.3s, so one click takes about 6s, with no spinner (the button just fades). If the user leaves during the PUT, the members stay 'Demande non envoyée'. I reproduced this once by closing the browser mid-flight."},
+      {"endpoint": "PUT /api/guso/concerts/{cid}/selection", "issue": "External artists are recreated with a new id on every save (9d0d1a35 -> 566496b0), which churns ids and history for external rows."},
+      {"endpoint": "progress label", "issue": "'X musicien sur N' counts 'not_sent' selected members in N (showed 'sur 3' while only 2 were requested). Arguably it should count only sent requests, or say so in the label."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "GusoFields (rubric + request page)", "issue": "The birth-date label is empty (backend privacy middleware strips labels.birth_date). The disabled date input looks empty in US mm/dd/yyyy format. Add a frontend fallback label 'Date de naissance', or rename the key in labels, and show 'Déjà renseignée' without an empty native date input.", "selector": "[data-testid=guso-input-birth_date]", "priority": "MEDIUM"},
+      {"component": "GusoAdminProfile inside ProfileEditModal", "issue": "The rubric sits inside <fieldset disabled={!isEditing}>, so the collapsible toggle (guso-admin-toggle) is disabled until the user clicks 'Modifier' on the public profile. The modal also has two save buttons (rubric 'Enregistrer' and profile 'Sauvegarder'), which is confusing. Consider moving the rubric outside the fieldset or into its own tab.", "selector": "[data-testid=guso-admin-toggle]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Public musician profile", "issues": ["The legacy ProBadge still shows 'PRO GUSO' next to the new neutral 'Déclarable GUSO' badge: two GUSO badges, against the choice 'only a neutral badge'."]},
+      {"screen": "Venue › Artistes GUSO tab", "issues": ["Subtitle 'Musiciens PRO prêts à être déclarés GUSO — préparez vos déclarations en 1 clic.' and title 'Artistes GUSO déclarés' suggest automatic declaration. This goes against the 'NOT an automatic GUSO declaration' positioning; reword it."]},
+      {"screen": "Musician dashboard › Carte", "issues": ["Old 'Badge GUSO visible — Réservé Musicien PRO — Désactivé/Actif' venue filter card (MapTab.jsx:534) is still present; the wording is confusing next to the new badge (it is really a GUSO-venue filter)."]},
+      {"screen": "Venue GUSO data dialog / recap", "issues": ["Date de naissance is shown in ISO format (1990-05-15) instead of French format (15/05/1990)."]},
+      {"screen": "Assistant dialog", "issues": ["The disabled 'Demander les informations GUSO' button looks almost like the enabled one, and there is no busy spinner during the ~6s send."]},
+      {"screen": "Musician dashboard › Groupes directory", "issues": ["'TEST GUSO Groupe' appears 3 times (once per member). This may be a seed artifact (band pushed into each member's bands[]) or a directory dedupe bug."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the empty birth-date label/value caused by middleware/privacy.py stripping 'birth_date' keys: add a frontend fallback label or rename the key in the GUSO responses, and show the locked state without an empty native date input.",
+    "Let the GUSO rubric toggle work without the profile 'Modifier' lock (move it out of fieldset disabled), or explain the lock.",
+    "Remove or replace the legacy 'PRO GUSO' ProBadge on public profiles so only 'Déclarable GUSO' remains.",
+    "Reword the venue 'Artistes GUSO déclarés ... préparez vos déclarations en 1 clic' copy.",
+    "Speed up selection/send (about 6s) and add a busy indicator; optionally do selection+send in one call.",
+    "Optional: format birth_date as DD/MM/YYYY in the data dialog and recap; keep external ids stable on save; check the band directory duplicates."
+  ],
+  "critical_code_review_comments": [
+    "GusoAdminProfile.erase(): no try/catch around axios.delete and the GET after it, so a failure gives an unhandled promise and no error toast.",
+    "GusoAssistant.send does PUT then POST from the client (not atomic); a partial failure leaves 'not_sent' rows.",
+    "printRecap uses window.open('', '_blank', 'noopener=no') and document.write. It works, and values are escaped with esc().",
+    "GusoRequestPage fetches the request twice on mount (StrictMode or re-render); harmless."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend only)", "frontend": "95% - all requested flows pass; issues are UX/labels"},
+  "seed_data_creation": "Used the main agent's seed. Created guso requests via the UI (2 members + free member + 1 external TEST_ artist) and a guso_profile for musicien.test (fake data TESTNOM/Fictif/999900001111/Testville/1 rue des Tests). Cleanup done: DELETE /api/guso/profile as musicien.test, then `python scripts/seed_guso_b326.py down`, plus I deleted my own guso_audit entry by id (c238729b). guso_profiles=0, guso_requests=0, guso_number_set=False for both accounts. 3 guso_audit 'profile_updated' entries from before my run (13:21-13:23, main agent) were left untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Seed: cd /app/backend && python scripts/seed_guso_b326.py up|down. Musician ids: TEST Musicien de1f5020-..., Musicien Test dffefd04-..., Musicien PRO Test (free) e46b8184-.... The profile modal needs 'Modifier' clicked before guso-admin-toggle works. The send click takes ~6s; wait for the toast 'Demandes envoyées par email et notification'. TEST Musicien never filled the rubric, so he has no public badge (expected: the badge needs guso_number_set and PRO)."
+}

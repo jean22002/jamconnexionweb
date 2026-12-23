@@ -79,6 +79,7 @@ def test_profile_private_and_public_badge():
     assert r.status_code == 422
     r = requests.put(f"{BASE_URL}/api/guso/profile", json={k: v for k, v in FULL.items() if k != "birth_date"}, headers=S["adm"])
     assert r.status_code == 200 and r.json()["data"]["guso_number"] == FAKE_NUM
+    assert r.json()["labels"]["dob"] == "Date de naissance" and "dob" in r.json()["data"]
     mid = S["mus"]["adm"]["id"]
     pub = requests.get(f"{BASE_URL}/api/musicians/{mid}").json()
     assert pub.get("guso_number") is None and pub["guso_ready"] is True
@@ -114,7 +115,7 @@ def test_selection_and_send():
     d = requests.put(f"{BASE_URL}/api/guso/concerts/{S['cid']}/selection", json=body, headers=S["ven"]).json()
     st = {r["display_name"]: r["status"] for r in d["requests"]}
     assert st["Batteur Externe"] == "external" and list(st.values()).count("not_sent") == 2
-    assert d["progress"]["total"] == 2 and d["progress"]["external"] == 1
+    assert d["progress"]["total"] == 0 and d["progress"]["not_sent"] == 2 and d["progress"]["external"] == 1
     r = requests.post(f"{BASE_URL}/api/guso/concerts/{S['cid']}/send", headers=S["ven"])
     assert r.status_code == 200 and r.json()["sent"] == 2
     assert requests.post(f"{BASE_URL}/api/guso/concerts/{S['cid']}/send", headers=S["ven"]).status_code == 409
@@ -156,7 +157,8 @@ def test_incomplete_then_transmit():
     d = _dossier()
     assert d["progress"]["label"] == "1 musicien sur 2 a transmis ses informations"
     v = requests.get(f"{BASE_URL}/api/guso/requests/{S['r_mem']}/data", headers=S["ven"]).json()
-    assert {f["key"]: f["value"] for f in v["fields"]}["guso_number"] == FAKE_NUM
+    vals = {f["key"]: f["value"] for f in v["fields"]}
+    assert vals["guso_number"] == FAKE_NUM and vals["dob"] and "/" in vals["dob"]
 
 
 def test_snapshot_frozen_and_all_done():
@@ -180,9 +182,10 @@ def test_mark_incomplete_and_free_musician():
     assert r.status_code == 200
     assert _dossier()["progress"]["complete"] is False
     assert requests.post(f"{BASE_URL}/api/guso/requests/{S['r_mem']}/transmit", json={"confirm": True}, headers=S["mem"]).status_code == 200
-    body = {"musician_ids": [S["mus"][k]["id"] for k in ("adm", "mem", "free")], "externals": [{"name": "Batteur Externe"}]}
-    requests.put(f"{BASE_URL}/api/guso/concerts/{S['cid']}/selection", json=body, headers=S["ven"])
-    requests.post(f"{BASE_URL}/api/guso/concerts/{S['cid']}/send", headers=S["ven"])
+    body = {"musician_ids": [S["mus"][k]["id"] for k in ("adm", "mem", "free")], "externals": [{"name": "Batteur Externe", "function": "Batterie"}]}
+    ext_before = [r["id"] for r in _dossier()["requests"] if r["external"]]
+    assert requests.post(f"{BASE_URL}/api/guso/concerts/{S['cid']}/send", json=body, headers=S["ven"]).status_code == 200
+    assert [r["id"] for r in _dossier()["requests"] if r["external"]] == ext_before
     rf = _req(_dossier(), "free")["id"]
     r = requests.post(f"{BASE_URL}/api/guso/requests/{rf}/transmit", json={"confirm": True, "profile": FULL}, headers=S["free"])
     assert r.status_code == 403 and "PRO" in r.json()["detail"]

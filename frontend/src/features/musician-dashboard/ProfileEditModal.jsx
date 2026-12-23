@@ -1,3 +1,4 @@
+import { GusoAdminProfile } from '../../components/guso/GusoAdminProfile';
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
@@ -155,6 +156,7 @@ export default function ProfileEditModal({
               removeFromList={removeFromList}
             />
             </fieldset>
+            <GusoAdminProfile />
           </TabsContent>
 
           {/* Onglet Styles musicaux */}

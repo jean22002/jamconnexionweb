@@ -135,7 +135,9 @@ export default function MusiciansTab({
   const [searchQuery, setSearchQuery] = useState('');
   // Build 152.2 — filtre "GUSO déclaré uniquement" pour les venues qui préparent une déclaration
   const [gusoOnly, setGusoOnly] = useState(false);
-  const [hostFilter, setHostFilter] = useState(null);
+  // Filtres cumulables : un musicien s'affiche s'il correspond à AU MOINS un filtre coché
+  const [hostFilters, setHostFilters] = useState([]);
+  const toggleHost = (k) => setHostFilters(cur => (cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]));
 
   // Filtrer le musicien connecté - Optimisé avec useMemo
   const otherMusicians = useMemo(() => 
@@ -148,11 +150,8 @@ export default function MusiciansTab({
     let list = otherMusicians;
 
     // Filtre GUSO déclaré uniquement (Build 152.2)
-    if (gusoOnly) {
-      list = list.filter(m => !!m.guso_ready);
-    }
-    if (hostFilter) {
-      list = list.filter(m => hasHostRole(m, hostFilter));
+    if (gusoOnly || hostFilters.length) {
+      list = list.filter(m => (gusoOnly && !!m.guso_ready) || hostFilters.some(k => hasHostRole(m, k)));
     }
 
     if (!searchQuery.trim()) return list;
@@ -165,7 +164,7 @@ export default function MusiciansTab({
       m.solo_profile?.solo_project_name, m.solo_profile?.solo_name,
       ...(m.bands || []).map(b => b?.name),
     ].some(f => norm(f).includes(query)));
-  }, [otherMusicians, searchQuery, gusoOnly, hostFilter]);
+  }, [otherMusicians, searchQuery, gusoOnly, hostFilters]);
 
   // Compteur toujours calculé sur otherMusicians (avant filtre GUSO) pour label du toggle
   const gusoCount = useMemo(
@@ -238,12 +237,12 @@ export default function MusiciansTab({
             {gusoOnly && <Check className="w-3.5 h-3.5" />}
           </button>
           {HOST_FILTERS.map(f => {
-            const active = hostFilter === f.key;
+            const active = hostFilters.includes(f.key);
             return (
               <button
                 key={f.key}
                 type="button"
-                onClick={() => setHostFilter(active ? null : f.key)}
+                onClick={() => toggleHost(f.key)}
                 data-testid={f.testId}
                 aria-pressed={active}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
@@ -262,6 +261,12 @@ export default function MusiciansTab({
             );
           })}
         </div>
+        {(gusoOnly || hostFilters.length > 0) && (
+          <p className="text-xs text-muted-foreground mt-3" data-testid="musicians-filters-summary">
+            {searchMusicians.length} musicien{searchMusicians.length > 1 ? 's' : ''} correspondant à au moins un filtre ·{' '}
+            <button type="button" className="underline" onClick={() => { setGusoOnly(false); setHostFilters([]); }} data-testid="musicians-filters-reset">Tout afficher</button>
+          </p>
+        )}
       </div>
 
       {/* Filtres de localisation */}

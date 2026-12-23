@@ -186,7 +186,7 @@ const ProSubscriptionManager = ({ token, subscriptionData, onUpdate, role = 'mus
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Check className="w-4 h-4 text-green-400" />
-            <span>Badge GUSO visible</span>
+            <span>Assistant GUSO &amp; badge « Déclarable GUSO »</span>
           </div>
         </div>
 

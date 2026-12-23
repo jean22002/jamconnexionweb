@@ -42,7 +42,7 @@ const visibleFilters = (f) => ({
   genre: f.kind === "artist" && f.sub !== "musician",
   members: !f.kind || f.kind === "group",
 });
-export const EMPTY_BAND_FILTERS = { kind: "", sub: "", spectacleGenre: "", musicStyle: "", bandType: "", repertoireType: "", lookingForMembers: false, lookingForProfile: "", city: "" };
+export const EMPTY_BAND_FILTERS = { kind: "", sub: "", spectacleGenre: "", musicStyle: "", bandType: "", repertoireType: "", lookingForMembers: false, lookingForProfile: "", city: "", sharedOnly: false };
 
 const isSolo = (b) => b.band_type === "Solo";
 const subsOf = (b) => {
@@ -69,6 +69,7 @@ export const matchesBandFilters = (band, f) => {
   const v = visibleFilters(f);
   f = { ...f, musicStyle: v.style ? f.musicStyle : "", bandType: v.bandType ? f.bandType : "", repertoireType: v.repertoire ? f.repertoireType : "",
     spectacleGenre: v.genre ? f.spectacleGenre : "", lookingForMembers: v.members && f.lookingForMembers };
+  if (f.sharedOnly && !band.availability_shared) return false;
   if (f.kind && !bandKinds(band).has(f.kind)) return false;
   if (f.kind && f.sub && !subsOf(band).has(f.sub)) return false;
   if (f.spectacleGenre && !(band.spectacle_genres || []).includes(f.spectacleGenre)) return false;
@@ -109,7 +110,7 @@ const FilterSelect = ({ label, value, onChange, options, placeholder, testId }) 
 export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, repertoireTypes = [] }) => {
   const set = (patch) => onFiltersChange({ ...f, ...patch });
   // Changer de type repart de filtres vides (seule la ville est conservée)
-  const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, kind: f.kind === k ? "" : k });
+  const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, sharedOnly: f.sharedOnly, kind: f.kind === k ? "" : k });
   const count = (k) => bands.filter((b) => bandKinds(b).has(k)).length;
   const v = visibleFilters(f);
   const styles = f.kind === "dj" ? DJ_STYLES : MUSIC_STYLES_LIST;
@@ -122,6 +123,10 @@ export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, repe
             <span className="text-xs px-2 py-0.5 rounded-full bg-white/10" data-testid={`artist-kind-${k.key}-count`}>{count(k.key)}</span>
           </Chip>
         ))}
+        <Chip tone="amber" active={!!f.sharedOnly} onClick={() => set({ sharedOnly: !f.sharedOnly })} testId="filter-shared-availability">
+          <span className="text-base leading-none">📅</span>Disponibilités partagées
+          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10" data-testid="filter-shared-availability-count">{bands.filter((b) => b.availability_shared).length}</span>
+        </Chip>
       </div>
       {SUBS[f.kind] && (
         <div className="flex flex-wrap gap-2" data-testid="artist-sub-filters">

@@ -79,7 +79,7 @@ export default function Privacy() {
               "Données du compte : pendant la durée du compte, puis suppression, sauf obligation légale",
               "Données de facturation : selon les durées légales applicables",
               "Empreintes d'essai gratuit : 3 ans après le dernier essai",
-              "Informations GUSO transmises : accessibles à l'établissement 12 mois après le concert, puis seule une trace de la transmission est conservée",
+              "Informations GUSO transmises : accessibles à l'établissement 3 mois après le concert, puis seule une trace de la transmission est conservée",
               "Cookies : 13 mois maximum",
             ]} />
           </Section>

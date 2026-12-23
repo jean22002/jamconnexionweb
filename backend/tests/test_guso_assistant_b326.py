@@ -1,5 +1,7 @@
 # Build 326 — Assistant GUSO : coffre privé, demandes, transmissions individuelles, permissions, absence de fuite
+import sys
 import time
+sys.path.insert(0, "/app/backend")
 import pytest
 import requests
 
@@ -208,3 +210,9 @@ def test_no_leak_in_logs():
     import glob
     for f in glob.glob("/var/log/supervisor/backend.*.log"):
         assert FAKE_NUM not in open(f, errors="ignore").read()[-3_000_000:]
+
+
+def test_access_three_months():
+    from routes.guso import ACCESS_DAYS, _access_until
+    assert 89 <= ACCESS_DAYS <= 92
+    assert _access_until("2027-03-12").startswith("2027-06-12")

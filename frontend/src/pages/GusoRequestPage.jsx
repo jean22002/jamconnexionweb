@@ -84,7 +84,7 @@ export default function GusoRequestPage() {
             </div>
             <label className="flex gap-3 items-start rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm cursor-pointer">
               <Checkbox checked={ok} onCheckedChange={(v) => setOk(!!v)} data-testid="guso-request-consent" />
-              <span>J'accepte que ces informations soient transmises à <strong>{r.venue_name}</strong>, uniquement pour préparer ma déclaration GUSO de la prestation du {frDay(r.concert_date)}. Elles lui restent accessibles 12 mois après le concert. Elles seront aussi enregistrées dans ma rubrique privée.</span>
+              <span>J'accepte que ces informations soient transmises à <strong>{r.venue_name}</strong>, uniquement pour préparer ma déclaration GUSO de la prestation du {frDay(r.concert_date)}. Elles lui restent accessibles 3 mois après le concert. Elles seront aussi enregistrées dans ma rubrique privée.</span>
             </label>
             <Button onClick={transmit} disabled={busy || !ok} className="w-full rounded-full" data-testid="guso-request-transmit">Confirmer et transmettre mes informations</Button>
           </div>

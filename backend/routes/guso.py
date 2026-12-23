@@ -1,7 +1,7 @@
 """Assistant GUSO — aide à la collecte des informations administratives pour les déclarations GUSO.
 
 Jam Connexion ne déclare rien au GUSO : l'établissement reste responsable de ses déclarations et cotisations.
-Les données sont chiffrées, transmises individuellement par chaque musicien, accessibles 12 mois après le concert
+Les données sont chiffrées, transmises individuellement par chaque musicien, accessibles 3 mois après le concert
 au seul établissement employeur, jamais incluses dans un email, une notification ou un log.
 """
 import html
@@ -23,7 +23,7 @@ from utils import guso_vault as vault
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/guso", tags=["Assistant GUSO"])
 
-ACCESS_DAYS = 365
+ACCESS_DAYS = 92  # 3 mois
 MAX_REMINDERS = 3
 REMINDER_GAP = timedelta(hours=24)
 ACTIVE = ["not_sent", "pending", "incomplete", "transmitted"]
@@ -146,9 +146,15 @@ def _progress(reqs: list[dict]) -> dict:
             "complete": total > 0 and done == total and not unsent}
 
 
+def _access_until(concert_date) -> str:
+    return (date.fromisoformat(str(concert_date)[:10]) + timedelta(days=ACCESS_DAYS)).isoformat() + "T23:59:59+00:00"
+
+
 async def purge_expired() -> None:
-    """Accès retiré 12 mois après le concert : la trace (statut, dates) reste, les données chiffrées sont supprimées."""
-    await db.guso_requests.update_many({"access_until": {"$lt": _now()}, "snapshot_enc": {"$exists": True}},
+    """Accès retiré 3 mois après le concert : la trace (statut, dates) reste, les données chiffrées sont supprimées."""
+    # Calculé depuis la date du concert : un changement de durée s'applique aussi aux demandes existantes
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=ACCESS_DAYS)).isoformat()
+    await db.guso_requests.update_many({"concert_date": {"$lt": cutoff}, "snapshot_enc": {"$exists": True}},
                                        {"$unset": {"snapshot_enc": ""}, "$set": {"expired": True}})
 
 
@@ -189,7 +195,7 @@ async def _apply_selection(venue: dict, concert: dict, body: SelectionIn, user: 
     if wanted - set(cands):
         raise HTTPException(status_code=422, detail="Un musicien sélectionné ne fait pas partie de cette prestation")
     now = _now()
-    access_until = (date.fromisoformat(str(concert["date"])[:10]) + timedelta(days=ACCESS_DAYS)).isoformat() + "T23:59:59+00:00"
+    access_until = _access_until(concert["date"])
     existing = {r["musician_id"]: r async for r in db.guso_requests.find({"concert_id": cid, "external": {"$ne": True}}, {"_id": 0})}
     for mid in wanted:
         c, r = cands[mid], existing.get(mid)
@@ -357,7 +363,7 @@ async def view_data(rid: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Informations non transmises ou plus accessibles")
     await vault.audit(db, user["id"], "data_viewed", request_id=rid, concert_id=r["concert_id"])
     return {"id": rid, "display_name": r["display_name"], "band_name": r.get("band_name"), "transmitted_at": r.get("transmitted_at"),
-            "access_until": r.get("access_until"), "fields": _labeled(vault.decrypt(r["snapshot_enc"]))}
+            "access_until": _access_until(r["concert_date"]), "fields": _labeled(vault.decrypt(r["snapshot_enc"]))}
 
 
 @router.get("/concerts/{cid}/recap")

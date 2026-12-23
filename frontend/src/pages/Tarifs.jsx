@@ -70,6 +70,9 @@ export default function Tarifs() {
     "Annonces matos : vendez ou recherchez instruments, sono, lumière, pédales",
     "Plateaux : montez une soirée à plusieurs groupes",
     "Projet Solo : DJ, animateur de bœuf / karaoké ou artiste de spectacle",
+    "Disponibilités partagées (au choix, par groupe ou projet) : les établissements voient vos dates libres sans aucun détail et vous envoient des propositions de prestation",
+    "Fiche technique de projet (PDF, 5 Mo), envoyée seulement aux établissements dont vous acceptez la demande",
+    "Rubrique privée « Informations administratives GUSO » (la transmission en un clic à l'établissement est incluse dans Musicien PRO)",
     "Messagerie interne : échangez avec les autres musiciens, et avec un établissement dès qu'il vous a contacté en premier, sans donner votre numéro ni votre email",
     "« Près de chez moi » et email du jeudi des sorties du week-end",
     "Amis et notifications en temps réel"
@@ -96,7 +99,10 @@ export default function Tarifs() {
     "Jours de jam personnalisés et événements récurrents",
     "Réception et gestion des candidatures musiciens",
     "Messagerie interne : contactez directement musiciens et groupes",
-    "Musiciens GUSO déclarés",
+    "Disponibilités des groupes : calendrier anonymisé sur 12 mois et proposition de prestation en quelques clics",
+    "Demande de fiche technique d'un groupe ou projet, envoyée après accord de l'artiste",
+    "Assistant GUSO : demandez aux musiciens leurs informations de déclaration et suivez qui les a transmises (la déclaration reste faite par vous sur guso.fr)",
+    "Annuaire des musiciens PRO déclarables GUSO",
     "Système d'avis et notation par les musiciens",
     "Badge établissement vérifié pour plus de crédibilité",
     "Support prioritaire avec réponse rapide"

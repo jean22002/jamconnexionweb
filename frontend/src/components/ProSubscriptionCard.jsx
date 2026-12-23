@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Crown, Loader2, Sparkles, ChevronDown, ChevronUp, Search, Bell, Landmark, Mic, BadgeCheck, FileText, BarChart3, Filter } from 'lucide-react';
+import { Crown, Loader2, Sparkles, ChevronDown, ChevronUp, Search, Bell, Landmark, Mic, BadgeCheck, FileText, BarChart3, Filter, ClipboardList } from 'lucide-react';
 import { Button } from './ui/button';
 import { useAgeInfo } from "../hooks/useAgeInfo";
 import { handleCheckoutError } from "../utils/apiError";
@@ -20,6 +20,7 @@ export const PRO_FEATURES = [
   { icon: FileText, title: "Comptabilité & factures", text: "Suis tes cachets et tes concerts payés" },
   { icon: BarChart3, title: "Statistiques détaillées", text: "Tes concerts, candidatures et revenus en un coup d'œil" },
   { icon: Filter, title: "Filtres avancés sur la carte", text: "Trouve les lieux qui cherchent des artistes" },
+  { icon: ClipboardList, title: "Assistant GUSO", text: "Transmets en un clic et en toute confidentialité tes infos GUSO à l'établissement qui te déclare, avec le badge « Déclarable GUSO »" },
 ];
 
 import { useCgvConsent } from './CgvConsent';

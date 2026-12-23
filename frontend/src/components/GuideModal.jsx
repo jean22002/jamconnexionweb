@@ -120,7 +120,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                 <Award className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
                   <p className="font-semibold">Musicien PRO</p>
-                  <p className="text-sm text-muted-foreground">Planning automatique, comptabilité (cachets, factures, exports), statistiques et recherche de scènes. 2 mois offerts (3 en annuel), réservé aux majeurs.</p>
+                  <p className="text-sm text-muted-foreground">Planning automatique, comptabilité (cachets, factures, exports), statistiques, recherche de scènes et Assistant GUSO (transmission confidentielle de vos infos à l’établissement qui vous déclare). 2 mois offerts (3 en annuel), réservé aux majeurs.</p>
                 </div>
               </div>
             </div>
@@ -183,6 +183,24 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   <p className="font-semibold">Code d'invitation</p>
                   <p className="text-sm text-muted-foreground">
                     Chaque groupe génère automatiquement un code unique pour inviter des membres
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Disponibilités partagées</p>
+                  <p className="text-sm text-muted-foreground">
+                    Si vous le souhaitez, les établissements voient vos dates libres (sans aucun détail) et vous envoient une proposition de prestation
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Share2 className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Fiche technique</p>
+                  <p className="text-sm text-muted-foreground">
+                    Déposez la fiche technique du projet : elle n’est envoyée qu’aux établissements dont vous acceptez la demande
                   </p>
                 </div>
               </div>
@@ -403,6 +421,24 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   <p className="font-semibold">Messagerie directe</p>
                   <p className="text-sm text-muted-foreground">
                     Contactez les artistes pour discuter des détails
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Disponibilités des groupes</p>
+                  <p className="text-sm text-muted-foreground">
+                    Consultez les dates libres des groupes qui les partagent et envoyez une proposition de prestation
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <UserPlus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Assistant GUSO</p>
+                  <p className="text-sm text-muted-foreground">
+                    Sur un concert déclaré au GUSO, demandez aux musiciens leurs informations et suivez qui les a transmises
                   </p>
                 </div>
               </div>

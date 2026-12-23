@@ -55,6 +55,8 @@ export default function CGU() {
               <li>Système de notifications et d'alertes de proximité (désactivables)</li>
               <li>Email hebdomadaire du jeudi présentant les sorties du week-end (désactivable)</li>
               <li>Abonnement facultatif Musicien PRO (planning, comptabilité, statistiques)</li>
+              <li>Partage facultatif des disponibilités des groupes et projets, et propositions de prestation des établissements (sans réservation automatique)</li>
+              <li>Fiche technique de projet, transmise uniquement avec l'accord de l'artiste</li>
               <li>Assistant GUSO : aide à la collecte des informations nécessaires aux déclarations GUSO (sans déclaration automatique)</li>
               <li>Abonnement aux établissements</li>
             </ul>

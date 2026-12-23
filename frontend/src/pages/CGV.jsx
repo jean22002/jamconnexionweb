@@ -44,6 +44,8 @@ export default function CGV() {
               <li>Visibilité dans les recherches de musiciens</li>
               <li>Visibilité auprès des mélomanes et musiciens proches (carte, bloc « Près de chez moi », alertes et email hebdomadaire du jeudi)</li>
               <li>Comptabilité des événements (cachets, statut de paiement, factures)</li>
+              <li>Consultation des disponibilités partagées par les groupes et envoi de propositions de prestation (sans réservation automatique)</li>
+              <li>Assistant GUSO : collecte des informations transmises par les musiciens pour préparer les déclarations GUSO (aucune déclaration n'est effectuée par Jam Connexion)</li>
             </ul>
           </section>
 
@@ -87,7 +89,8 @@ export default function CGV() {
             <ul className="list-disc list-inside space-y-1 ml-4 mb-3">
               <li>la recherche avancée des créneaux ouverts et les alertes de nouvelles scènes ;</li>
               <li>le planning, la comptabilité des soirées (cachets, statut de paiement, dépôt et export des factures) et les statistiques détaillées ;</li>
-              <li>le badge PRO, le projet solo nommé, le filtre GUSO et les filtres avancés sur la carte.</li>
+              <li>le badge PRO, le projet solo nommé, le filtre GUSO et les filtres avancés sur la carte ;</li>
+              <li>l'Assistant GUSO : la transmission confidentielle de ses informations administratives à l'établissement qui le déclare, et le badge « Déclarable GUSO ».</li>
             </ul>
             <p className="mb-2"><strong>9.2 Majorité.</strong> La souscription de l'abonnement Musicien PRO est réservée aux personnes âgées de 18 ans ou plus. Jam Connexion peut refuser ou résilier un abonnement souscrit en violation de cette condition.</p>
             <p className="mb-2"><strong>9.3 Prix.</strong> L'abonnement est proposé au tarif en vigueur affiché sur la page Tarifs au moment de la souscription, à ce jour 4,99 € TTC par mois ou 49,90 € TTC par an. Toute modification de prix ne s'applique qu'aux nouveaux abonnements ou aux renouvellements suivants.</p>

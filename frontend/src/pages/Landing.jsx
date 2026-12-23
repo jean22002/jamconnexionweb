@@ -382,7 +382,9 @@ export default function Landing() {
                   "Concerts, bœufs, karaokés et spectacles, en date unique ou en série",
                   "DJ, animateurs et artistes de spectacle : confiez-leur vos soirées",
                   "Messagerie directe avec les musiciens et les groupes",
-                  "Planning des artistes, cachets, factures et musiciens GUSO",
+                  "Disponibilités des groupes et propositions de prestation",
+                  "Planning des artistes, cachets et factures",
+                  "Assistant GUSO : récupérez les infos de déclaration des musiciens",
                   "Alertes aux mélomanes proches et présence dans l'email du jeudi",
                   "Badge établissement vérifié"
                 ].map((item, index) => (
@@ -426,6 +428,8 @@ export default function Landing() {
                   "💬 Messagerie interne : échangez avec les autres musiciens, et avec un établissement dès qu'il vous a contacté en premier, sans donner votre numéro ni votre email",
                   "Amis et notifications en temps réel",
                   "Projet Solo : DJ, animateur ou artiste de spectacle",
+                  "📅 Disponibilités partagées si vous le souhaitez : recevez des propositions de prestation",
+                  "Fiche technique de projet, envoyée seulement avec votre accord",
                   "« Près de chez moi » et email du jeudi des sorties"
                 ].map((item, index) => (
                   <li key={`free-musician-${index}`} className="flex items-center gap-3">

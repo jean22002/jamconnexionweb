@@ -57,6 +57,18 @@ export default function FAQ() {
       answer: "Non. Jam Connexion n'intervient en aucun cas dans les accords conclus entre l'établissement et les musiciens (cachets, horaires, déclarations, matériel, etc.)."
     },
     {
+      question: "Comment voir les disponibilités d'un groupe et lui proposer une date ?",
+      answer: "Sur la fiche d'un groupe ou projet qui partage ses disponibilités, cliquez sur « Consulter les disponibilités » : un calendrier sur 12 mois indique les dates disponibles (vert), indisponibles (rouge) ou non communiquées (gris), sans aucun détail sur ses autres engagements. Les dates que vous avez déjà proposées apparaissent en orange. Cliquez sur une date verte pour envoyer une proposition avec un message. Une proposition n'est pas une réservation : aucun concert, contrat ni paiement n'est créé automatiquement. Réservé aux établissements en essai ou abonnés."
+    },
+    {
+      question: "Comment fonctionne l'Assistant GUSO ?",
+      answer: "Sur un concert confirmé déclaré au GUSO, cliquez sur « Préparer les déclarations GUSO », cochez les musiciens qui joueront réellement (et ajoutez si besoin des artistes externes), puis « Demander les informations GUSO ». Chaque musicien PRO confirme lui-même la transmission de ses informations ; vous suivez l'avancement, consultez les informations transmises et pouvez imprimer un récapitulatif privé. Jam Connexion ne fait aucune déclaration : vous restez responsable de vos déclarations et cotisations sur guso.fr."
+    },
+    {
+      question: "Puis-je obtenir la fiche technique d'un groupe ?",
+      answer: "Oui. Depuis la fiche du groupe ou de la soirée, demandez la fiche technique : l'artiste reçoit votre demande et décide de vous l'envoyer ou non."
+    },
+    {
       question: "Comment fonctionne la messagerie interne ?",
       answer: "La messagerie interne permet d'échanger directement avec les musiciens via la plateforme. Les échanges doivent rester professionnels, respectueux et conformes à la loi. Tout abus peut entraîner la suppression de messages ou du compte."
     },
@@ -106,6 +118,14 @@ export default function FAQ() {
     {
       question: "Jam Connexion intervient-il dans les accords avec les établissements ?",
       answer: "Non. Jam Connexion n'intervient en aucun cas dans les accords conclus entre le musicien et l'établissement (cachet, horaires, déclarations, matériel, etc.)."
+    },
+    {
+      question: "Puis-je montrer mes disponibilités aux établissements ?",
+      answer: "Oui, si vous le souhaitez. Dans le planning de chaque groupe ou projet, son administrateur peut activer « Partager mes disponibilités avec les établissements » (désactivé par défaut) et marquer des dates « indispo ». Les établissements voient seulement si une date est libre ou non, jamais vos concerts, lieux ou cachets. Ils peuvent alors vous envoyer une proposition de prestation, que vous acceptez ou déclinez ; rien n'est réservé automatiquement."
+    },
+    {
+      question: "Qu'est-ce que l'Assistant GUSO ?",
+      answer: "Dans votre profil, la rubrique privée « Informations administratives GUSO » (facultative) contient votre numéro GUSO salarié et les informations utiles à votre déclaration. Elle n'est jamais visible sur votre profil public. Lorsqu'un établissement vous déclare au GUSO, il peut vous demander ces informations : avec Musicien PRO, vous les vérifiez et confirmez vous-même leur transmission, pour cette seule prestation. Le numéro de Sécurité sociale et vos identifiants GUSO ne sont jamais demandés."
     },
     {
       question: "Suis-je obligé d'accepter toutes les demandes ?",

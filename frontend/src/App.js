@@ -48,6 +48,7 @@ const BadgesPage = lazy(() => import("./pages/BadgesPage"));
 const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage"));
 const NotificationSettingsPage = lazy(() => import("./pages/NotificationSettingsPage"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const ProposalPage = lazy(() => import("./pages/ProposalPage"));
 const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const UserHistoryPage = lazy(() => import("./pages/UserHistoryPage"));
@@ -81,7 +82,8 @@ const ProtectedRoute = ({ children, allowedRole }) => {
   }
   
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    const next = window.location.pathname + window.location.search;
+    return <Navigate to={next.startsWith("/propositions/") ? `/auth?next=${encodeURIComponent(next)}` : "/auth"} replace />;
   }
   
   if (allowedRole && user.role !== allowedRole) {
@@ -103,6 +105,8 @@ const PublicRoute = ({ children }) => {
   }
   
   if (user) {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) return <Navigate to={next} replace />;
     return <Navigate to={user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane"} replace />;
   }
   
@@ -198,6 +202,7 @@ function App() {
             path="/payment/cancel" 
             element={<PaymentCancel />} 
           />
+          <Route path="/propositions/:id" element={<ProtectedRoute><ProposalPage /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
           <Route path="/messages-improved" element={<ProtectedRoute><MessagesImproved /></ProtectedRoute>} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />

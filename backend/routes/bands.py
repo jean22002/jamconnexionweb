@@ -260,6 +260,8 @@ async def get_bands_directory(
     # Get all musicians with bands
     musicians = await db.musicians.find(await __import__("utils.visibility", fromlist=["x"]).public_musicians_filter(db), {"_id": 0}).to_list(2000)
     
+    from routes.performance_proposals import shared_band_keys  # Build 325
+    _shared = await shared_band_keys()
     # Extract all bands from all musicians
     all_bands = []
     for musician in musicians:
@@ -285,6 +287,7 @@ async def get_bands_directory(
                     
                     band_data = {
                         "id": f"{musician['id']}-{band.get('name', '')}",
+                        "availability_shared": bool({band.get("id"), band.get("band_id")} & _shared),
                         "musician_id": musician["id"],
                         "musician_user_id": musician["user_id"],
                         "musician_name": musician.get("pseudo", ""),

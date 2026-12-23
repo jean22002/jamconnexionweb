@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { VenueAvailabilityButton, VenueProposals } from '../../../components/availability/VenueAvailability';
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -297,6 +298,7 @@ function BandProfileModal({ band, open, onOpenChange, onContact }) {
               <X className="w-4 h-4 mr-2" />
               Fermer
             </Button>
+            <VenueAvailabilityButton band={band} />
             <Button
               className="flex-1 rounded-full bg-primary hover:bg-primary/90"
               onClick={() => {
@@ -397,7 +399,10 @@ export default function BandsTab({
     <div className="space-y-6">
       {/* En-tête et filtres communs */}
       <div className="glassmorphism rounded-2xl p-6">
-        <h2 className="font-heading font-semibold text-xl mb-4">🎸 Répertoire des Groupes</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="font-heading font-semibold text-xl">🎸 Répertoire des Groupes</h2>
+          <VenueProposals token={localStorage.getItem('token')} autoOpen={new URLSearchParams(window.location.search).get('proposals') === '1'} />
+        </div>
         <p className="text-sm text-muted-foreground mb-4">
           Découvrez les groupes de musique de votre région et contactez-les directement
         </p>

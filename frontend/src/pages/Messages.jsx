@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -27,6 +27,16 @@ export default function Messages() {
       fetchMessages();
     }
   }, [token]);
+
+  // Build 325 — ouverture directe d'un message (ex. « Contacter le groupe / projet »)
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    const to = searchParams.get("to");
+    if (to) {
+      setNewMessage({ recipient_id: to, subject: searchParams.get("subject") || "", content: "" });
+      setShowNewMessageDialog(true);
+    }
+  }, [searchParams]);
 
   const fetchMessages = async () => {
     setLoading(true);

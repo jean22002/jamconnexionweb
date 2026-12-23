@@ -1,0 +1,83 @@
+import { useEffect, useState, useCallback } from 'react';
+import axios from 'axios';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Button } from '../ui/button';
+
+const API = process.env.REACT_APP_BACKEND_URL;
+const WEEK = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export const STATUS = {
+  available: { label: 'Disponible', cls: 'bg-green-500/25 border-green-500/60 text-green-200 hover:bg-green-500/40', mark: '✓' },
+  unavailable: { label: 'Indisponible', cls: 'bg-red-500/25 border-red-500/50 text-red-200', mark: '✕' },
+  blocked: { label: 'Indisponible (marqué par vous)', cls: 'bg-red-500/25 border-red-400 border-dashed text-red-200', mark: '✕' },
+  past: { label: 'Date passée', cls: 'bg-white/5 border-white/10 text-muted-foreground/50', mark: '' },
+  unknown: { label: 'Non communiquée', cls: 'bg-white/5 border-white/10 text-muted-foreground/50', mark: '?' },
+};
+
+const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+const Legend = ({ withBlocked }) => (
+  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="availability-legend">
+    {['available', 'unavailable', ...(withBlocked ? ['blocked'] : []), 'unknown'].map((s) => (
+      <span key={s} className="flex items-center gap-1.5">
+        <span className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${STATUS[s].cls}`}>{STATUS[s].mark}</span>
+        {s === 'unknown' ? 'Passée / non communiquée' : STATUS[s].label}
+      </span>
+    ))}
+  </div>
+);
+
+// Build 325 — calendrier anonymisé : uniquement des dates et des statuts
+export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'], onDayClick, withBlocked = false, reloadKey = 0 }) => {
+  const now = new Date();
+  const [month, setMonth] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
+  const [days, setDays] = useState(null);
+  const [error, setError] = useState('');
+  const min = new Date(now.getFullYear(), now.getMonth(), 1);
+  const max = new Date(now.getFullYear() + 1, now.getMonth(), 1);
+
+  const load = useCallback(() => {
+    setDays(null); setError('');
+    axios.get(`${API}/api/bands/${encodeURIComponent(bandId)}/availability`, { params: { month: monthKey(month) }, headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status]))))
+      .catch((e) => setError(e?.response?.data?.detail?.toString() || 'Impossible de charger les disponibilités'));
+  }, [bandId, token, month]);
+  useEffect(() => { load(); }, [load, reloadKey]);
+
+  const first = (month.getDay() + 6) % 7;
+  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: count }, (_, i) => `${monthKey(month)}-${String(i + 1).padStart(2, '0')}`)];
+  const shift = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+
+  return (
+    <div className="space-y-3" data-testid="availability-calendar">
+      <div className="flex items-center justify-between">
+        <Button size="icon" variant="ghost" disabled={month <= min} onClick={() => shift(-1)} aria-label="Mois précédent" data-testid="availability-prev"><ChevronLeft className="w-5 h-5" /></Button>
+        <p className="font-heading font-semibold capitalize" data-testid="availability-month">{MONTHS[month.getMonth()]} {month.getFullYear()}</p>
+        <Button size="icon" variant="ghost" disabled={month >= max} onClick={() => shift(1)} aria-label="Mois suivant" data-testid="availability-next"><ChevronRight className="w-5 h-5" /></Button>
+      </div>
+      {error ? <p className="text-sm text-red-400 text-center py-8" data-testid="availability-error">{error}</p> : !days ? (
+        <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+      ) : (
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          {WEEK.map((w) => <div key={w} className="text-center text-[11px] text-muted-foreground pb-1">{w}</div>)}
+          {cells.map((d, i) => {
+            if (!d) return <div key={`e${i}`} />;
+            const s = days[d] || 'unknown';
+            const can = clickable.includes(s);
+            return (
+              <button key={d} type="button" disabled={!can} onClick={() => onDayClick?.(d, s)}
+                aria-label={`${Number(d.slice(8))} ${MONTHS[month.getMonth()]} : ${STATUS[s].label}`}
+                className={`aspect-square rounded-lg border text-xs sm:text-sm flex flex-col items-center justify-center transition-colors ${STATUS[s].cls} ${can ? 'cursor-pointer' : 'cursor-default'}`}
+                data-testid={`availability-day-${d}`} data-status={s}>
+                <span className="font-medium">{Number(d.slice(8))}</span>
+                <span className="text-[9px] leading-none opacity-80">{STATUS[s].mark}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <Legend withBlocked={withBlocked} />
+    </div>
+  );
+};

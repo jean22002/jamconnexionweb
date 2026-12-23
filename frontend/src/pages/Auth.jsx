@@ -63,6 +63,8 @@ export default function Auth() {
       if (mode === "login") {
         const user = await login(formData.email, formData.password);
         toast.success("Connexion réussie!");
+        const next = searchParams.get("next");
+        if (next && next.startsWith("/") && !next.startsWith("//")) { navigate(next); return; }
         navigate(user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane");
       } else {
         if (!role) {

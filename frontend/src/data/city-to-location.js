@@ -1,3 +1,4 @@
+import { DEPARTEMENTS_FRANCE, REGIONS_FRANCE } from "./france-locations";
 // Mapping des principales villes françaises vers (région, département)
 // Utilisé pour enrichir les profils musiciens / groupes qui n'ont pas de
 // région/département saisis explicitement.
@@ -197,24 +198,42 @@ const CITY_TO_LOCATION = {
  * Enrichit un objet groupe / musicien avec sa région et son département
  * en se basant sur sa ville quand ces champs sont manquants ou vides.
  */
+const _norm = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const _DEPT_BY_CODE = Object.fromEntries(DEPARTEMENTS_FRANCE.map((d) => [d.code, d]));
+const _DEPT_BY_NAME = Object.fromEntries(DEPARTEMENTS_FRANCE.map((d) => [_norm(d.nom), d]));
+const _REGION_BY_NAME = Object.fromEntries(REGIONS_FRANCE.map((r) => [_norm(r), r]));
+
+// Build 326k — accepte « 11 », « Aude », « Aude (11) », « 11 - Aude » ou le code postal
+const _deptOf = (item) => {
+  const raw = String(item.department || "").trim();
+  if (_DEPT_BY_CODE[raw.toUpperCase()]) return _DEPT_BY_CODE[raw.toUpperCase()];
+  if (/^\d$/.test(raw)) return _DEPT_BY_CODE["0" + raw];
+  const code = raw.match(/\b(2[AB]|97\d|\d{2})\b/i);
+  if (code && _DEPT_BY_CODE[code[1].toUpperCase()]) return _DEPT_BY_CODE[code[1].toUpperCase()];
+  const byName = _DEPT_BY_NAME[_norm(raw.replace(/\(.*\)/, ""))] || _DEPT_BY_NAME[_norm(item.department_name)];
+  if (byName) return byName;
+  const cp = String(item.postal_code || "").trim();
+  if (/^\d{5}$/.test(cp)) {
+    if (cp.startsWith("97")) return _DEPT_BY_CODE[cp.slice(0, 3)];
+    if (cp.startsWith("20")) return _DEPT_BY_CODE[Number(cp) < 20200 ? "2A" : "2B"];
+    return _DEPT_BY_CODE[cp.slice(0, 2)];
+  }
+  return null;
+};
+
 export function enrichWithLocation(item) {
   if (!item || typeof item !== "object") return item;
-
-  const hasRegion = !!(item.region && String(item.region).trim());
-  const hasDepartment = !!(item.department && String(item.department).trim());
-  if (hasRegion && hasDepartment) return item;
-
-  const city = item.city ? String(item.city).trim().toLowerCase() : "";
-  if (!city) return item;
-
-  const match = CITY_TO_LOCATION[city];
-  if (!match) return item;
-
-  return {
-    ...item,
-    region: hasRegion ? item.region : match.region,
-    department: hasDepartment ? item.department : match.department,
-  };
+  let dept = _deptOf(item);
+  let region = _REGION_BY_NAME[_norm(item.region)] || null;
+  if (!dept || !region) {
+    const match = CITY_TO_LOCATION[String(item.city || "").trim().toLowerCase()];
+    if (match) {
+      dept = dept || _DEPT_BY_CODE[match.department] || null;
+      region = region || match.region;
+    }
+  }
+  region = region || dept?.region || null;
+  return { ...item, department: dept ? dept.code : item.department, region: region || item.region };
 }
 
 export default CITY_TO_LOCATION;

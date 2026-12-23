@@ -1,3 +1,4 @@
+import { enrichWithLocation } from "../../data/city-to-location";
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
@@ -141,7 +142,7 @@ export default function MusiciansTab({
 
   // Filtrer le musicien connecté - Optimisé avec useMemo
   const otherMusicians = useMemo(() => 
-    musicians.filter(m => m.user_id !== currentUserId),
+    musicians.filter(m => m.user_id !== currentUserId).map(enrichWithLocation),
     [musicians, currentUserId]
   );
 

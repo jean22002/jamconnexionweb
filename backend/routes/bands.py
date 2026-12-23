@@ -885,6 +885,9 @@ async def create_band(payload: dict, current_user: dict = Depends(get_current_us
     band_payload = _build_band_payload(payload)
     if not band_payload["name"]:
         raise HTTPException(status_code=400, detail="Band name is required")
+    # Build 326l — localisation obligatoire à la création (ville choisie dans la liste : département renseigné)
+    if not str(band_payload.get("city") or "").strip() or not str(band_payload.get("department") or "").strip():
+        raise HTTPException(status_code=422, detail="Choisissez la ville du projet dans la liste proposée")
 
     # Prevent duplicate band name for the same musician
     for existing in musician.get("bands", []):

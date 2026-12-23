@@ -1037,6 +1037,10 @@ export default function MusicianDashboard() {
       toast.error("Choisissez le type de groupe (duo, trio, groupe de reprise…)");
       return;
     }
+    if (editingBandIndex === null && (!currentBand.city || !currentBand.department)) {
+      toast.error("Choisissez la ville du groupe dans la liste proposée");
+      return;
+    }
 
     // Si c'est une nouvelle création et que is_admin est activé, enregistrer l'admin_id
     if (editingBandIndex === null && currentBand.is_admin) {
@@ -1844,9 +1848,13 @@ export default function MusicianDashboard() {
                             region: cityData.region
                           });
                         }}
-                        label="Ville du groupe"
+                        label="Ville du groupe *"
                         placeholder="Ex: Narbonne"
+                        testId="band-city-input"
                       />
+                      {!currentBand.department && (
+                        <p className="text-xs text-amber-300" data-testid="band-city-hint">Obligatoire : tapez la ville puis choisissez-la dans la liste pour apparaître dans les recherches par région et département.</p>
+                      )}
 
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">

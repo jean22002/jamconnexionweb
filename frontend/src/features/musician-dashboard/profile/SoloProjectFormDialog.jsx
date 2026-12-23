@@ -220,6 +220,10 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
       toast.error("Le nom du projet est requis");
       return;
     }
+    if (!editingSolo && (!form.city || !form.department)) {
+      toast.error("Choisissez la ville du projet dans la liste proposée");
+      return;
+    }
     setSaving(true);
     try {
       const payload = buildPayload();
@@ -278,7 +282,7 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
         </DialogDescription>
       </DialogHeader>
 
-      <Accordion type="multiple" defaultValue={["base", "styles"]} className="w-full mt-2">
+      <Accordion type="multiple" defaultValue={editingSolo ? ["base", "styles"] : ["base", "styles", "location"]} className="w-full mt-2">
           {/* 1️⃣ Informations de base */}
           <AccordionItem value="base">
             <AccordionTrigger className="text-base">
@@ -366,9 +370,13 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
                     region: cityData.region,
                   });
                 }}
-                label="Ville"
+                label="Ville *"
                 placeholder="Ex: Lyon"
+                testId="solo-city-input"
               />
+              {!form.department && (
+                <p className="text-xs text-amber-300" data-testid="solo-city-hint">Obligatoire : tapez votre ville puis choisissez-la dans la liste pour apparaître dans les recherches par région et département.</p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Code postal</Label>

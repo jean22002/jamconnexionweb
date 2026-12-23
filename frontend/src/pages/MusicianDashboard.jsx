@@ -796,15 +796,7 @@ export default function MusicianDashboard() {
     try {
       const params = new URLSearchParams();
       
-      // Mode filtres classiques
-      if (bandSearchMode === "filters") {
-        if (bandFilters.department) params.append('department', bandFilters.department);
-        if (bandFilters.city) params.append('city', bandFilters.city);
-        if (bandFilters.musicStyle) params.append('music_style', bandFilters.musicStyle);
-        if (bandFilters.bandType) params.append('band_type', bandFilters.bandType);
-        if (bandFilters.repertoireType) params.append('repertoire_type', bandFilters.repertoireType);
-        if (bandFilters.lookingForMembers) params.append('looking_for_members', 'true');
-      }
+      // Build 326g — filtres appliqués côté écran (ville partielle, types d'artistes) : liste complète chargée une fois
       
       // Mode géolocalisation
       if (bandSearchMode === "geolocation" && geoPosition) {
@@ -859,7 +851,7 @@ export default function MusicianDashboard() {
       fetchBands();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, bandFilters, bandSearchMode, bandSearchRadius]); // FIXED: Don't add geoPosition as it causes loops
+  }, [activeTab, bandSearchMode, bandSearchRadius]); // FIXED: Don't add geoPosition as it causes loops
 
   useEffect(() => {
     if (activeTab === "my-applications" || activeTab === "find-stage") {
@@ -2692,7 +2684,7 @@ export default function MusicianDashboard() {
               )}
             </TabsTrigger>
             <TabsTrigger value="subscriptions" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[90px] sm:min-w-auto">Connexions</TabsTrigger>
-            <TabsTrigger value="bands" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[75px] sm:min-w-auto">Groupes</TabsTrigger>
+            <TabsTrigger value="bands" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[75px] sm:min-w-auto" data-testid="musician-tab-bands">Groupes &amp; artistes</TabsTrigger>
             {/* Build 217 — Nouvel onglet "Plateaux" (organiser des soirées multi-artistes) */}
             <TabsTrigger value="plateaus" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[80px] sm:min-w-auto" data-testid="musician-tab-plateaus">🎸 Plateaux</TabsTrigger>
             <TabsTrigger value="find-stage" className="rounded-full whitespace-nowrap flex-shrink-0 px-3 sm:px-4 text-xs sm:text-sm snap-center min-w-[120px] sm:min-w-auto" data-testid="musician-tab-find-stage">🔎 Trouver une scène</TabsTrigger>

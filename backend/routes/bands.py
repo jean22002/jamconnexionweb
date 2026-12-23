@@ -316,7 +316,13 @@ async def get_bands_directory(
                         "association_name": band.get("association_name"),
                         "has_label": band.get("has_label", False),
                         "label_name": band.get("label_name"),
-                        "label_city": band.get("label_city")
+                        "label_city": band.get("label_city"),
+                        # Build 326g — types d'artistes (onglet « Groupes & artistes »)
+                        "artist_type": band.get("artist_type"),
+                        "spectacle_genres": band.get("spectacle_genres", []),
+                        "jam_host": bool(band.get("jam_host")),
+                        "karaoke_host": bool(band.get("karaoke_host")),
+                        "spectacle_host": bool(band.get("spectacle_host")),
                     }
                     
                     # Calculate distance if geolocation mode

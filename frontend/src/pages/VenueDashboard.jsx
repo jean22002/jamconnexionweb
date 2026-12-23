@@ -1373,7 +1373,7 @@ export default function VenueDashboard() {
       fetchBands();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, bandFilters]); // FIXED: Don't need fetchBands as dependency
+  }, [activeTab]); // Build 326g — filtres côté écran, pas de rechargement à chaque frappe
 
   // ============= PROFITABILITY & HISTORY FUNCTIONS =============
   
@@ -3217,7 +3217,7 @@ export default function VenueDashboard() {
               disabled={isSubscriptionExpired}
               className={`rounded-full whitespace-nowrap flex-shrink-0 px-4 ${isSubscriptionExpired ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              Groupes {isSubscriptionExpired && '🔒'}
+              Groupes &amp; artistes {isSubscriptionExpired && '🔒'}
             </TabsTrigger>
             <TabsTrigger 
               value="gallery" 

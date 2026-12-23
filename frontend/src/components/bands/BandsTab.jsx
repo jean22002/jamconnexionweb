@@ -1,3 +1,4 @@
+import { ArtistTypeFilters, matchesBandFilters } from "./ArtistTypeFilters";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
@@ -102,197 +103,18 @@ export default function BandsTab({
   const [selectedDepartment, setSelectedDepartment] = useState(null);
 
   // Fonction pour filtrer les groupes selon les critères
-  const getFilteredBands = (bandsToFilter) => {
-    return bandsToFilter.filter(band => {
-      // Filtre : Cherche des membres
-      if (bandFilters.lookingForMembers && !band.looking_for_members) {
-        return false;
-      }
-
-      // Filtre : Profil recherché (uniquement si "Cherche des membres" activé)
-      if (bandFilters.lookingForMembers && bandFilters.lookingForProfile) {
-        const profiles = Array.isArray(band.looking_for_profiles) ? band.looking_for_profiles : [];
-        if (!profiles.includes(bandFilters.lookingForProfile)) {
-          return false;
-        }
-      }
-
-      // Filtre : Style musical
-      if (bandFilters.musicStyle && (!band.music_styles || !band.music_styles.includes(bandFilters.musicStyle))) {
-        return false;
-      }
-
-      // Filtre : Type de groupe (compat band_type / type, comparaison "starts with"
-      // pour matcher "Duo" avec "Duo electro acoustique", "Trio" avec "Trio Jazz", etc.)
-      if (bandFilters.bandType) {
-        const filter = String(bandFilters.bandType).toLowerCase().trim();
-        const bt1 = String(band.band_type || "").toLowerCase().trim();
-        const bt2 = String(band.type || "").toLowerCase().trim();
-        const matches = (bt) =>
-          bt === filter ||
-          bt.startsWith(filter + " ") ||
-          bt.startsWith(filter + "-") ||
-          bt.includes(" " + filter);
-        if (!matches(bt1) && !matches(bt2)) {
-          return false;
-        }
-      }
-
-      // Filtre : Type de répertoire (comparaison incluse insensible à la casse)
-      if (bandFilters.repertoireType) {
-        const rt = String(band.repertoire_type || "").toLowerCase();
-        if (!rt.includes(String(bandFilters.repertoireType).toLowerCase())) {
-          return false;
-        }
-      }
-
-      // Filtre : Ville
-      if (bandFilters.city && !band.city?.toLowerCase().includes(bandFilters.city.toLowerCase())) {
-        return false;
-      }
-
-      return true;
-    });
-  };
+  const getFilteredBands = (list) => list.filter((b) => matchesBandFilters(b, bandFilters));
 
   return (
     <div className="space-y-6">
       {/* En-tête et filtres communs */}
       <div className="glassmorphism rounded-2xl p-6">
-        <h2 className="font-heading font-semibold text-xl mb-4">🎸 Répertoire des Groupes</h2>
+        <h2 className="font-heading font-semibold text-xl mb-4">🎸 Répertoire des groupes & artistes</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          Découvrez les groupes de musique de votre région et contactez-les directement
+          Découvrez les groupes, artistes, animateurs et DJ de votre région et contactez-les directement
         </p>
 
-        {/* Filtres classiques (toujours visibles) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-          {/* Style musical */}
-          <div className="space-y-2">
-            <Label>Style musical</Label>
-            <Select 
-              value={bandFilters.musicStyle || undefined} 
-              onValueChange={(value) => onFiltersChange({ ...bandFilters, musicStyle: value })}
-            >
-              <SelectTrigger className="bg-black/20 border-white/10">
-                <SelectValue placeholder="Tous les styles" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border-white/10 max-h-[300px]">
-                {MUSIC_STYLES_LIST.map((style) => (
-                  <SelectItem key={style} value={style}>{style}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Type de groupe */}
-          <div className="space-y-2">
-            <Label>Type de groupe</Label>
-            <Select 
-              value={bandFilters.bandType || undefined} 
-              onValueChange={(value) => onFiltersChange({ ...bandFilters, bandType: value })}
-            >
-              <SelectTrigger className="bg-black/20 border-white/10">
-                <SelectValue placeholder="Tous les types" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border-white/10 max-h-[300px]">
-                {bandTypes.map((type) => (
-                  <SelectItem key={type} value={type}>{type}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Type de répertoire */}
-          <div className="space-y-2">
-            <Label>Type de répertoire</Label>
-            <Select 
-              value={bandFilters.repertoireType || undefined} 
-              onValueChange={(value) => onFiltersChange({ ...bandFilters, repertoireType: value })}
-            >
-              <SelectTrigger className="bg-black/20 border-white/10">
-                <SelectValue placeholder="Tous" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border-white/10">
-                {repertoireTypes.map((type) => (
-                  <SelectItem key={type} value={type}>{type}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Toggle Cherche membres + Recherche ville */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          {/* Cherche membres */}
-          <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
-            <Switch 
-              checked={bandFilters.lookingForMembers} 
-              onCheckedChange={(checked) => onFiltersChange({ 
-                ...bandFilters, 
-                lookingForMembers: checked,
-                lookingForProfile: checked ? bandFilters.lookingForProfile : ""
-              })}
-            />
-            <Label className="cursor-pointer text-sm">Cherche des membres</Label>
-          </div>
-
-          {/* Recherche par ville */}
-          <div className="space-y-2">
-            <Input
-              placeholder="Rechercher par ville..."
-              value={bandFilters.city || ''}
-              onChange={(e) => onFiltersChange({ ...bandFilters, city: e.target.value })}
-              className="bg-black/20 border-white/10"
-            />
-          </div>
-        </div>
-
-        {/* Profil recherché (apparaît quand "Cherche des membres" est activé) */}
-        {bandFilters.lookingForMembers && (
-          <div className="mb-4 p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg space-y-2">
-            <Label className="text-sm flex items-center gap-2 text-orange-400">
-              🎯 Profil recherché par le groupe
-            </Label>
-            <Select
-              value={bandFilters.lookingForProfile || undefined}
-              onValueChange={(value) => onFiltersChange({ ...bandFilters, lookingForProfile: value })}
-            >
-              <SelectTrigger className="bg-black/20 border-white/10" data-testid="filter-looking-for-profile">
-                <SelectValue placeholder="Tous les profils" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border-white/10 max-h-[300px]">
-                {BAND_MEMBER_PROFILES.map((profile) => (
-                  <SelectItem key={profile} value={profile}>{profile}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {bandFilters.lookingForProfile && (
-              <button
-                onClick={() => onFiltersChange({ ...bandFilters, lookingForProfile: "" })}
-                className="text-xs text-orange-400 hover:text-orange-300 underline"
-              >
-                Effacer ce critère
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Bouton Réinitialiser */}
-        <Button 
-          variant="outline" 
-          onClick={() => onFiltersChange({ 
-            musicStyle: "", 
-            bandType: "",
-            repertoireType: "",
-            lookingForMembers: false,
-            lookingForProfile: "",
-            city: ""
-          })}
-          className="rounded-full gap-2"
-        >
-          <X className="w-4 h-4" />
-          Réinitialiser les filtres
-        </Button>
+        <ArtistTypeFilters bands={bands} bandFilters={bandFilters} onFiltersChange={onFiltersChange} bandTypes={bandTypes} repertoireTypes={repertoireTypes} />
       </div>
 
       {/* Onglets de localisation */}

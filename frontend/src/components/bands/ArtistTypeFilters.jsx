@@ -1,0 +1,132 @@
+import { Label } from "../ui/label";
+import { Input } from "../ui/input";
+import { Switch } from "../ui/switch";
+import { Button } from "../ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { X, Check } from "lucide-react";
+import { MUSIC_STYLES_LIST } from "../../data/music-styles";
+import { BAND_MEMBER_PROFILES } from "../../data/musician-constants";
+
+// Build 326g — 4 types d'artistes avec filtres adaptés (onglet « Groupes & artistes », musicien + établissement)
+export const ARTIST_KINDS = [
+  { key: "group", label: "Groupes", icon: "🎸" },
+  { key: "artist", label: "Artistes", icon: "🎭" },
+  { key: "host", label: "Animateurs", icon: "🎤" },
+  { key: "dj", label: "DJ", icon: "🎧" },
+];
+const SUBS = {
+  artist: [{ key: "musician", label: "Musiciens solo" }, { key: "spectacle", label: "Artistes de spectacle" }],
+  host: [{ key: "jam", label: "Animateurs de bœuf" }, { key: "karaoke", label: "Animateurs karaoké" }],
+};
+const SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / impro", "Cirque / jonglerie / feu", "Danse / cabaret"];
+const SPECIAL_TYPES = ["Solo", "DJ", "Animateur karaoké", "Artiste spectacle"];
+export const EMPTY_BAND_FILTERS = { kind: "", sub: "", spectacleGenre: "", musicStyle: "", bandType: "", repertoireType: "", lookingForMembers: false, lookingForProfile: "", city: "" };
+
+const isSolo = (b) => b.band_type === "Solo";
+const subsOf = (b) => {
+  const t = b.artist_type || "Musicien";
+  const out = new Set();
+  if (!isSolo(b)) return out;
+  if (b.jam_host) out.add("jam");
+  if (b.karaoke_host || t === "Animateur karaoké") out.add("karaoke");
+  if (t === "Artiste spectacle" || b.spectacle_host) out.add("spectacle");
+  if (t === "Musicien") out.add("musician");
+  return out;
+};
+// Un projet peut appartenir à plusieurs types (ex. musicien solo qui anime aussi des bœufs)
+export const bandKinds = (b) => {
+  if (!isSolo(b)) return new Set(["group"]);
+  const s = subsOf(b), k = new Set();
+  if ((b.artist_type || "Musicien") === "DJ") k.add("dj");
+  if (s.has("jam") || s.has("karaoke")) k.add("host");
+  if (s.has("musician") || s.has("spectacle")) k.add("artist");
+  return k;
+};
+
+export const matchesBandFilters = (band, f) => {
+  if (f.kind && !bandKinds(band).has(f.kind)) return false;
+  if (f.kind && f.sub && !subsOf(band).has(f.sub)) return false;
+  if (f.spectacleGenre && !(band.spectacle_genres || []).includes(f.spectacleGenre)) return false;
+  if (f.lookingForMembers && !band.looking_for_members) return false;
+  if (f.lookingForMembers && f.lookingForProfile && !(band.looking_for_profiles || []).includes(f.lookingForProfile)) return false;
+  if (f.musicStyle && !(band.music_styles || []).includes(f.musicStyle)) return false;
+  if (f.bandType) {
+    const filter = String(f.bandType).toLowerCase().trim();
+    const ok = (bt) => bt === filter || bt.startsWith(filter + " ") || bt.startsWith(filter + "-") || bt.includes(" " + filter);
+    if (!ok(String(band.band_type || "").toLowerCase().trim()) && !ok(String(band.type || "").toLowerCase().trim())) return false;
+  }
+  if (f.repertoireType && !String(band.repertoire_type || "").toLowerCase().includes(String(f.repertoireType).toLowerCase())) return false;
+  if (f.city && !band.city?.toLowerCase().includes(f.city.toLowerCase())) return false;
+  return true;
+};
+
+const Chip = ({ active, onClick, children, testId, tone = "primary" }) => (
+  <button type="button" onClick={onClick} aria-pressed={active} data-testid={testId}
+    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors border ${active
+      ? (tone === "amber" ? "bg-amber-500/25 border-amber-500/60 text-amber-200" : "bg-primary/25 border-primary/60 text-white")
+      : "bg-black/20 border-white/10 text-muted-foreground hover:border-primary/40 hover:text-white"}`}>
+    {children}{active && <Check className="w-3.5 h-3.5" />}
+  </button>
+);
+
+const FilterSelect = ({ label, value, onChange, options, placeholder, testId }) => (
+  <div className="space-y-2">
+    <Label>{label}</Label>
+    <Select value={value || undefined} onValueChange={onChange}>
+      <SelectTrigger className="bg-black/20 border-white/10" data-testid={testId}><SelectValue placeholder={placeholder} /></SelectTrigger>
+      <SelectContent className="bg-background border-white/10 max-h-[300px]">
+        {options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  </div>
+);
+
+export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, bandTypes = [], repertoireTypes = [] }) => {
+  const set = (patch) => onFiltersChange({ ...f, ...patch });
+  const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, musicStyle: f.musicStyle, kind: f.kind === k ? "" : k });
+  const count = (k) => bands.filter((b) => bandKinds(b).has(k)).length;
+  const groupTypes = bandTypes.filter((t) => !SPECIAL_TYPES.includes(t));
+  const showStyle = f.kind !== "artist" || f.sub !== "spectacle";
+  return (
+    <div className="space-y-4" data-testid="artist-type-filters">
+      <div className="flex flex-wrap gap-2">
+        {ARTIST_KINDS.map((k) => (
+          <Chip key={k.key} active={f.kind === k.key} onClick={() => pickKind(k.key)} testId={`artist-kind-${k.key}`}>
+            <span className="text-base leading-none">{k.icon}</span>{k.label}
+            <span className="text-xs px-2 py-0.5 rounded-full bg-white/10" data-testid={`artist-kind-${k.key}-count`}>{count(k.key)}</span>
+          </Chip>
+        ))}
+      </div>
+      {SUBS[f.kind] && (
+        <div className="flex flex-wrap gap-2" data-testid="artist-sub-filters">
+          {SUBS[f.kind].map((s) => (
+            <Chip key={s.key} tone="amber" active={f.sub === s.key} onClick={() => set({ sub: f.sub === s.key ? "" : s.key, spectacleGenre: "" })} testId={`artist-sub-${s.key}`}>{s.label}</Chip>
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {showStyle && <FilterSelect label="Style musical" value={f.musicStyle} onChange={(v) => set({ musicStyle: v })} options={MUSIC_STYLES_LIST} placeholder="Tous les styles" testId="filter-music-style" />}
+        {(!f.kind || f.kind === "group") && <FilterSelect label="Type de groupe" value={f.bandType} onChange={(v) => set({ bandType: v })} options={f.kind === "group" ? groupTypes : bandTypes} placeholder="Tous les types" testId="filter-band-type" />}
+        {(!f.kind || f.kind === "group" || (f.kind === "artist" && f.sub !== "spectacle")) && <FilterSelect label="Type de répertoire" value={f.repertoireType} onChange={(v) => set({ repertoireType: v })} options={repertoireTypes} placeholder="Tous" testId="filter-repertoire" />}
+        {f.kind === "artist" && f.sub !== "musician" && <FilterSelect label="Genre de spectacle" value={f.spectacleGenre} onChange={(v) => set({ spectacleGenre: v, sub: "spectacle" })} options={SPECTACLE_GENRES} placeholder="Tous les genres" testId="filter-spectacle-genre" />}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {(!f.kind || f.kind === "group") && (
+          <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
+            <Switch checked={f.lookingForMembers} onCheckedChange={(c) => set({ lookingForMembers: c, lookingForProfile: c ? f.lookingForProfile : "" })} data-testid="filter-looking-for-members" />
+            <Label className="cursor-pointer text-sm">Cherche des membres</Label>
+          </div>
+        )}
+        <Input placeholder="Rechercher par ville..." value={f.city || ""} onChange={(e) => set({ city: e.target.value })} className="bg-black/20 border-white/10" data-testid="filter-city" />
+      </div>
+      {f.lookingForMembers && (
+        <div className="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+          <FilterSelect label="🎯 Profil recherché par le groupe" value={f.lookingForProfile} onChange={(v) => set({ lookingForProfile: v })} options={BAND_MEMBER_PROFILES} placeholder="Tous les profils" testId="filter-looking-for-profile" />
+        </div>
+      )}
+      <Button variant="outline" onClick={() => onFiltersChange({ ...EMPTY_BAND_FILTERS })} className="rounded-full gap-2" data-testid="filter-reset">
+        <X className="w-4 h-4" />Réinitialiser les filtres
+      </Button>
+    </div>
+  );
+};

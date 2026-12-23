@@ -1,17 +1,12 @@
 import { ArtistTypeFilters, matchesBandFilters } from "./ArtistTypeFilters";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { enrichWithLocation } from "../../data/city-to-location";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { Switch } from "../ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { MapPin, ArrowLeft, MapPinOff, Music, Users, X, Send } from "lucide-react";
 import LazyImage from "../LazyImage";
 import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../data/france-locations";
-import { MUSIC_STYLES_LIST } from "../../data/music-styles";
-import { BAND_MEMBER_PROFILES } from "../../data/musician-constants";
 
 // Composant pour afficher une carte de groupe
 function BandCard({ band, onViewDetails }) {
@@ -83,14 +78,14 @@ function BandCard({ band, onViewDetails }) {
         className="w-full rounded-full"
       >
         <Send className="w-4 h-4 mr-2" />
-        Voir le groupe
+        Voir le profil
       </Button>
     </div>
   );
 }
 
 export default function BandsTab({ 
-  bands,
+  bands: rawBands,
   bandsLoading,
   bandTypes,
   repertoireTypes,
@@ -100,6 +95,8 @@ export default function BandsTab({
   onFiltersChange
 }) {
   const [selectedRegion, setSelectedRegion] = useState(null);
+  // Région / département déduits de la ville quand ils manquent (comme côté établissement)
+  const bands = useMemo(() => (Array.isArray(rawBands) ? rawBands.map(enrichWithLocation) : []), [rawBands]);
   const [selectedDepartment, setSelectedDepartment] = useState(null);
 
   // Fonction pour filtrer les groupes selon les critères
@@ -114,7 +111,7 @@ export default function BandsTab({
           Découvrez les groupes, artistes, animateurs et DJ de votre région et contactez-les directement
         </p>
 
-        <ArtistTypeFilters bands={bands} bandFilters={bandFilters} onFiltersChange={onFiltersChange} bandTypes={bandTypes} repertoireTypes={repertoireTypes} />
+        <ArtistTypeFilters bands={bands} bandFilters={bandFilters} onFiltersChange={onFiltersChange} repertoireTypes={repertoireTypes} />
       </div>
 
       {/* Onglets de localisation */}
@@ -142,12 +139,12 @@ export default function BandsTab({
           {bandsLoading ? (
             <div className="text-center py-12">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" />
-              <p className="text-muted-foreground">Chargement des groupes...</p>
+              <p className="text-muted-foreground">Chargement des artistes...</p>
             </div>
           ) : getFilteredBands(bands).length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>Aucun groupe trouvé</p>
+              <p>Aucun artiste trouvé</p>
               <p className="text-sm mt-2">Essayez avec d'autres filtres</p>
             </div>
           ) : (
@@ -164,12 +161,12 @@ export default function BandsTab({
           {bandsLoading ? (
             <div className="text-center py-12">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" />
-              <p className="text-muted-foreground">Chargement des groupes...</p>
+              <p className="text-muted-foreground">Chargement des artistes...</p>
             </div>
           ) : getFilteredBands(bands.filter(b => !b.country || b.country === 'France')).length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>Aucun groupe trouvé en France</p>
+              <p>Aucun artiste trouvé en France</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -202,7 +199,7 @@ export default function BandsTab({
                   </Button>
                   <h3 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2">
                     <MapPin className="w-6 h-6 text-primary" />
-                    {selectedRegion} ({bandsByRegion[selectedRegion]?.length || 0} groupe{(bandsByRegion[selectedRegion]?.length || 0) > 1 ? 's' : ''})
+                    {selectedRegion} ({bandsByRegion[selectedRegion]?.length || 0} projet{(bandsByRegion[selectedRegion]?.length || 0) > 1 ? 's' : ''})
                   </h3>
                   {bandsByRegion[selectedRegion]?.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -238,7 +235,7 @@ export default function BandsTab({
                         <div className="text-center">
                           <div className="font-semibold text-sm">{region}</div>
                           <div className={`text-xs mt-1 ${count > 0 ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>
-                            {count} groupe{count > 1 ? 's' : ''}
+                            {count} projet{count > 1 ? 's' : ''}
                           </div>
                         </div>
                       </Button>
@@ -276,7 +273,7 @@ export default function BandsTab({
                   </Button>
                   <h3 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2">
                     <MapPin className="w-6 h-6 text-secondary" />
-                    {selectedDepartment} - {deptData?.nom} ({deptData?.bands.length || 0} groupe{(deptData?.bands.length || 0) > 1 ? 's' : ''})
+                    {selectedDepartment} - {deptData?.nom} ({deptData?.bands.length || 0} projet{(deptData?.bands.length || 0) > 1 ? 's' : ''})
                   </h3>
                   {deptData?.bands.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -314,7 +311,7 @@ export default function BandsTab({
                         <div className="text-center">
                           <div className="font-semibold text-xs leading-tight">{dept.nom}</div>
                           <div className={`text-xs mt-1 ${count > 0 ? 'text-secondary font-semibold' : 'text-muted-foreground'}`}>
-                            {count} groupe{count > 1 ? 's' : ''}
+                            {count} projet{count > 1 ? 's' : ''}
                           </div>
                         </div>
                       </Button>

@@ -1,17 +1,11 @@
-import { ArtistTypeFilters, matchesBandFilters } from "../../../components/bands/ArtistTypeFilters";
+import { ArtistTypeFilters, matchesBandFilters, kindLabel } from "../../../components/bands/ArtistTypeFilters";
 import { useState, useMemo } from "react";
 import { VenueAvailabilityButton, VenueProposals } from '../../../components/availability/VenueAvailability';
 import { Button } from "../../../components/ui/button";
-import { Input } from "../../../components/ui/input";
-import { Label } from "../../../components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
-import { Switch } from "../../../components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import { Music, Users, MapPin, ArrowLeft, MapPinOff, X, Send, Eye, Facebook, Instagram, Youtube, Globe, Calendar } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../../data/france-locations";
-import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
-import { BAND_MEMBER_PROFILES } from "../../../data/musician-constants";
 import { enrichWithLocation } from "../../../data/city-to-location";
 
 // Composant pour afficher une carte de groupe
@@ -28,7 +22,7 @@ function BandCard({ band, onContact, onViewProfile }) {
         )}
         <div className="flex-1">
           <h3 className="font-semibold text-lg">{band.name}</h3>
-          <p className="text-sm text-muted-foreground">{band.type || 'Groupe'}</p>
+          <p className="text-sm text-muted-foreground">{kindLabel(band)}</p>
         </div>
       </div>
       
@@ -308,7 +302,7 @@ function BandProfileModal({ band, open, onOpenChange, onContact }) {
               }}
             >
               <Send className="w-4 h-4 mr-2" />
-              Contacter le groupe
+              Contacter
             </Button>
           </div>
         </div>
@@ -357,7 +351,7 @@ export default function BandsTab({
           Découvrez les groupes, artistes, animateurs et DJ de votre région et contactez-les directement
         </p>
 
-        <ArtistTypeFilters bands={enrichedBands} bandFilters={bandFilters} onFiltersChange={onFiltersChange} bandTypes={bandTypes} repertoireTypes={repertoireTypes} />
+        <ArtistTypeFilters bands={enrichedBands} bandFilters={bandFilters} onFiltersChange={onFiltersChange} repertoireTypes={repertoireTypes} />
       </div>
 
       {/* Onglets de localisation */}
@@ -385,14 +379,14 @@ export default function BandsTab({
           {bandsLoading ? (
             <div className="text-center py-12">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" />
-              <p className="text-muted-foreground">Chargement des groupes...</p>
+              <p className="text-muted-foreground">Chargement des artistes...</p>
             </div>
           ) : getFilteredBands(enrichedBands).length === 0 ? (
             <div className="glassmorphism rounded-2xl p-12 text-center">
               <Music className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h3 className="text-lg font-semibold mb-2">Aucun groupe trouvé</h3>
+              <h3 className="text-lg font-semibold mb-2">Aucun artiste trouvé</h3>
               <p className="text-muted-foreground">
-                Essayez avec d'autres filtres ou attendez que des groupes rejoignent la plateforme
+                Essayez avec d'autres filtres ou attendez que des artistes rejoignent la plateforme
               </p>
             </div>
           ) : (
@@ -409,12 +403,12 @@ export default function BandsTab({
           {bandsLoading ? (
             <div className="text-center py-12">
               <Music className="w-12 h-12 mx-auto mb-4 opacity-50 text-primary animate-pulse" />
-              <p className="text-muted-foreground">Chargement des groupes...</p>
+              <p className="text-muted-foreground">Chargement des artistes...</p>
             </div>
           ) : getFilteredBands(enrichedBands.filter(b => !b.country || b.country === 'France')).length === 0 ? (
             <div className="glassmorphism rounded-2xl p-12 text-center">
               <Music className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h3 className="text-lg font-semibold mb-2">Aucun groupe trouvé en France</h3>
+              <h3 className="text-lg font-semibold mb-2">Aucun artiste trouvé en France</h3>
               <p className="text-muted-foreground">
                 Essayez avec d'autres filtres
               </p>
@@ -450,7 +444,7 @@ export default function BandsTab({
                   </Button>
                   <h3 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2">
                     <MapPin className="w-6 h-6 text-primary" />
-                    {selectedRegion} ({bandsByRegion[selectedRegion]?.length || 0} groupe{(bandsByRegion[selectedRegion]?.length || 0) > 1 ? 's' : ''})
+                    {selectedRegion} ({bandsByRegion[selectedRegion]?.length || 0} projet{(bandsByRegion[selectedRegion]?.length || 0) > 1 ? 's' : ''})
                   </h3>
                   {bandsByRegion[selectedRegion]?.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -486,7 +480,7 @@ export default function BandsTab({
                         <div className="text-center">
                           <div className="font-semibold text-sm">{region}</div>
                           <div className={`text-xs mt-1 ${count > 0 ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>
-                            {count} groupe{count > 1 ? 's' : ''}
+                            {count} projet{count > 1 ? 's' : ''}
                           </div>
                         </div>
                       </Button>
@@ -524,7 +518,7 @@ export default function BandsTab({
                   </Button>
                   <h3 className="font-heading font-semibold text-xl mb-4 flex items-center gap-2">
                     <MapPin className="w-6 h-6 text-secondary" />
-                    {selectedDepartment} - {deptData?.nom} ({deptData?.bands.length || 0} groupe{(deptData?.bands.length || 0) > 1 ? 's' : ''})
+                    {selectedDepartment} - {deptData?.nom} ({deptData?.bands.length || 0} projet{(deptData?.bands.length || 0) > 1 ? 's' : ''})
                   </h3>
                   {deptData?.bands.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -562,7 +556,7 @@ export default function BandsTab({
                         <div className="text-center">
                           <div className="font-semibold text-xs leading-tight">{dept.nom}</div>
                           <div className={`text-xs mt-1 ${count > 0 ? 'text-secondary font-semibold' : 'text-muted-foreground'}`}>
-                            {count} groupe{count > 1 ? 's' : ''}
+                            {count} projet{count > 1 ? 's' : ''}
                           </div>
                         </div>
                       </Button>

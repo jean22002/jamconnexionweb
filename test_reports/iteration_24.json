@@ -1,0 +1,38 @@
+{
+  "summary": "Frontend testing of the 'Groupes & artistes' tab (Build 326g) on the venue dashboard (/venue?tab=bands) and the musician dashboard (/musician, musician-tab-bands). I added 4 temporary TEST_ bands with musicien.test through POST /api/bands (a DJ, a show artist doing magic, a karaoke host, and a group looking for members), so 6 bands in total with the 2 that already existed. I deleted them by id at the end, and GET /api/bands lists only the original 2 again. What works: the tab label and heading. The chip counts are correct (Groupes 2, Artistes 2, Animateurs 2, DJ 1). Clicking a chip turns aria-pressed on and clicking it again turns it off. Each type shows the right filters. The Groupes type-of-band list leaves out Solo, DJ, Animateur karaoké and Artiste spectacle. The sub-chips work (Musiciens solo 1, Artistes de spectacle 2, Magie 1, bœuf 1, karaoké 2). Searching 'narb' or 'NARBONNE' gives 3 and makes no extra request to the server (the musician list no longer gets emptied). Reset clears everything. The Tous and France counts match the number of cards shown. The Région and Département counts follow the filters. On the venue side, the profile window and both Contacter buttons open the message window. On the musician side, 'Voir le groupe' opens the details. At 390px the chips wrap with no horizontal overflow. There were no page errors. One real bug: a filter that is no longer shown can still be applied.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ArtistTypeFilters (both dashboards)", "issue": "Filters that are hidden are still applied. Steps: Artistes → Style musical 'Rock' → 'Artistes de spectacle'. The Style select disappears but musicStyle is still used to filter, so only 1 of the 2 show artists appears (TEST_Magicien was dropped). The user can't see or clear that filter. repertoireType has the same problem (its select is hidden once the spectacle sub-type is picked), and so does a style kept by pickKind. Fix: in matchesBandFilters or set(), ignore or clear musicStyle and repertoireType when kind==='artist' && sub==='spectacle', and clear any filter the selected type doesn't show.", "selector": "[data-testid=artist-sub-spectacle], [data-testid=filter-music-style]", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Musician dashboard Par Région / Par Département", "issue": "Counts differ between the two dashboards. The venue tab runs enrichWithLocation; components/bands/BandsTab.jsx does not. A band with only a city (DJ Jam Test, Narbonne, no department/region) is counted in Occitanie and Aude on the venue side but not on the musician side (Occitanie 5 vs 4, Aude 3 vs 2). The musician details window also shows 'Narbonne, -'.", "affected_selectors": ["Par Région tab", "Par Département tab"]}
+    ],
+    "design_issues": [
+      {"screen": "Venue band card / profile window", "issues": ["The card subtitle is band.type || 'Groupe', so DJ, karaoke and solo artists are all labelled 'Groupe'. Show the artist type (DJ / Animateur karaoké / Artiste spectacle / Musicien solo) instead.", "Several labels still say 'groupe' only: 'Contacter le groupe', 'Voir le groupe', 'Contacter ce groupe', 'Aucun groupe trouvé', 'N groupes' on the region and department buttons, 'Chargement des groupes...'. Use 'artiste(s)' or neutral wording."]},
+      {"screen": "Dashboard tab bar (venue)", "issues": ["When /venue?tab=bands opens, the active 'Groupes & artistes' tab is cut off at the right edge ('Grou'). It should scroll into view."]},
+      {"screen": "Filters", "issues": ["The Type de groupe options on the venue side (Groupe, Duo, Trio, Quartet, Orchestre) don't match the real project categories (Duo acoustique, Groupe de reprise, Quatuor…). 'Quartet' never matches 'Quatuor acoustique'.", "The DJ type shows the generic MUSIC_STYLES_LIST, while DJ projects use DJ_STYLES (House, Techno, Années 80…) on the backend, so DJ style filtering may never match.", "The request mentions a tab named 'Autres pays', but neither dashboard has one (only Tous / France / Par Région / Par Département).", "Mobile: the 4 chips take 3 rows. A 2x2 grid would be tidier (optional)."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/bands_seed_tmp.py"],
+  "action_items": [
+    "Fix the hidden filters that are still applied in ArtistTypeFilters: musicStyle and repertoireType when Artistes + Artistes de spectacle is selected.",
+    "Run enrichWithLocation in components/bands/BandsTab.jsx (musician) so the region and department counts match the venue dashboard.",
+    "Show the artist type on cards instead of the 'Groupe' fallback, and change the labels that only say 'groupe'.",
+    "Optional: scroll the active dashboard tab into view, make the Type de groupe options match ARTIST_CATEGORIES, add DJ styles to the DJ filter, and add data-testid to the musician BandCard and its 'Voir le groupe' button."
+  ],
+  "critical_code_review_comments": [
+    "In ArtistTypeFilters.jsx, matchesBandFilters checks every filter whether or not its control is shown. Tie each filter to the type that shows it.",
+    "Both BandsTab files still import Input, Label, Select, Switch, MUSIC_STYLES_LIST and BAND_MEMBER_PROFILES without using them, and their location-tab/region/department code (~300 lines) is duplicated. Extract a shared component.",
+    "getFilteredBands runs several times per render (tab counts plus lists) with no useMemo. That is fine at today's sizes but worth memoising.",
+    "The initial bandFilters state in both dashboards lacks kind/sub/spectacleGenre (it works because undefined counts as falsy). Use EMPTY_BAND_FILTERS for consistency.",
+    "No band has availability_shared=true in the test DB, so I could not test the 'Consulter les disponibilités' button. The code only renders it when band.availability_shared is true. There is no tech sheet request button in the BandProfileModal code at all, and git history shows none was ever removed."
+  ],
+  "updated_files": ["/app/tests/bands_seed_tmp.py"],
+  "success_rate": {"backend": "N/A", "frontend": "90%"},
+  "seed_data_creation": "4 TEST_ bands were created on musicien.test through POST /api/bands and deleted by id through DELETE /api/musicians/bands/{id}. Cleanup is checked: GET /api/bands returns only DJ Jam Test and Double Clic UI Test.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login works by POSTing /api/auth/login with fetch, putting the token in localStorage, then navigating; press Escape to close the modals. Run /app/tests/bands_seed_tmp.py create|delete (with REACT_APP_BACKEND_URL exported) to add or remove the 4 TEST_ bands. Expected with the seed: Tous 6, group 2, artist 2 (musician 1, spectacle 2, Magie 1), host 2 (jam 1, karaoke 2), dj 1, 'narb' 3. Venue cards use data-testid view-band-profile-*/contact-band-*; musician cards have no testid (use 'Voir le groupe').",
+  "rca of the issue": "ArtistTypeFilters only stops rendering the Style and Répertoire selects (showStyle and the repertoire condition). pickKind keeps musicStyle, and set({sub}) keeps musicStyle and repertoireType, while matchesBandFilters applies them no matter what. Repro: Artistes → Style 'Rock' → Artistes de spectacle → a style-less show artist disappears. Fix: when sub==='spectacle', clear these fields in the sub onClick, or skip them in matchesBandFilters."
+}

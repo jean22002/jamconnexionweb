@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { X, Check } from "lucide-react";
 import { MUSIC_STYLES_LIST } from "../../data/music-styles";
+import { DJ_STYLES } from "../../features/venue-dashboard/tabs/SpecialKindFields";
 import { BAND_MEMBER_PROFILES } from "../../data/musician-constants";
 
 // Build 326g — 4 types d'artistes avec filtres adaptés (onglet « Groupes & artistes », musicien + établissement)
@@ -19,7 +20,28 @@ const SUBS = {
   host: [{ key: "jam", label: "Animateurs de bœuf" }, { key: "karaoke", label: "Animateurs karaoké" }],
 };
 const SPECTACLE_GENRES = ["One man show / humour", "Magie / mentalisme", "Théâtre / impro", "Cirque / jonglerie / feu", "Danse / cabaret"];
-const SPECIAL_TYPES = ["Solo", "DJ", "Animateur karaoké", "Artiste spectacle"];
+const GROUP_TYPES = ["Duo acoustique", "Trio acoustique", "Quatuor acoustique", "Duo electro acoustique", "Trio electro acoustique",
+  "Quatuor électro acoustique", "Groupe de reprise", "Groupe tribute", "Groupe de compos", "Autre"];
+const KIND_LABEL = { dj: "DJ", host: "Animateur", artist: "Artiste" };
+
+// Libellé court affiché sur les cartes (au lieu de « Groupe » pour tout le monde)
+export const kindLabel = (b) => {
+  if (b.band_type !== "Solo") return b.band_type || b.type || "Groupe";
+  const t = b.artist_type || "Musicien";
+  if (t === "DJ") return "DJ";
+  if (t === "Animateur karaoké") return "Animateur karaoké";
+  if (t === "Artiste spectacle") return "Artiste de spectacle";
+  return b.jam_host ? "Musicien solo · animateur de bœuf" : "Musicien solo";
+};
+
+// Quels filtres sont visibles pour le type choisi : un filtre masqué n'est jamais appliqué
+const visibleFilters = (f) => ({
+  style: f.kind !== "artist" || f.sub !== "spectacle",
+  bandType: !f.kind || f.kind === "group",
+  repertoire: !f.kind || f.kind === "group" || (f.kind === "artist" && f.sub !== "spectacle"),
+  genre: f.kind === "artist" && f.sub !== "musician",
+  members: !f.kind || f.kind === "group",
+});
 export const EMPTY_BAND_FILTERS = { kind: "", sub: "", spectacleGenre: "", musicStyle: "", bandType: "", repertoireType: "", lookingForMembers: false, lookingForProfile: "", city: "" };
 
 const isSolo = (b) => b.band_type === "Solo";
@@ -44,6 +66,9 @@ export const bandKinds = (b) => {
 };
 
 export const matchesBandFilters = (band, f) => {
+  const v = visibleFilters(f);
+  f = { ...f, musicStyle: v.style ? f.musicStyle : "", bandType: v.bandType ? f.bandType : "", repertoireType: v.repertoire ? f.repertoireType : "",
+    spectacleGenre: v.genre ? f.spectacleGenre : "", lookingForMembers: v.members && f.lookingForMembers };
   if (f.kind && !bandKinds(band).has(f.kind)) return false;
   if (f.kind && f.sub && !subsOf(band).has(f.sub)) return false;
   if (f.spectacleGenre && !(band.spectacle_genres || []).includes(f.spectacleGenre)) return false;
@@ -81,12 +106,13 @@ const FilterSelect = ({ label, value, onChange, options, placeholder, testId }) 
   </div>
 );
 
-export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, bandTypes = [], repertoireTypes = [] }) => {
+export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, repertoireTypes = [] }) => {
   const set = (patch) => onFiltersChange({ ...f, ...patch });
-  const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, musicStyle: f.musicStyle, kind: f.kind === k ? "" : k });
+  // Changer de type repart de filtres vides (seule la ville est conservée)
+  const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, kind: f.kind === k ? "" : k });
   const count = (k) => bands.filter((b) => bandKinds(b).has(k)).length;
-  const groupTypes = bandTypes.filter((t) => !SPECIAL_TYPES.includes(t));
-  const showStyle = f.kind !== "artist" || f.sub !== "spectacle";
+  const v = visibleFilters(f);
+  const styles = f.kind === "dj" ? DJ_STYLES : MUSIC_STYLES_LIST;
   return (
     <div className="space-y-4" data-testid="artist-type-filters">
       <div className="flex flex-wrap gap-2">
@@ -100,18 +126,18 @@ export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, band
       {SUBS[f.kind] && (
         <div className="flex flex-wrap gap-2" data-testid="artist-sub-filters">
           {SUBS[f.kind].map((s) => (
-            <Chip key={s.key} tone="amber" active={f.sub === s.key} onClick={() => set({ sub: f.sub === s.key ? "" : s.key, spectacleGenre: "" })} testId={`artist-sub-${s.key}`}>{s.label}</Chip>
+            <Chip key={s.key} tone="amber" active={f.sub === s.key} onClick={() => set({ sub: f.sub === s.key ? "" : s.key, spectacleGenre: "", musicStyle: "", repertoireType: "" })} testId={`artist-sub-${s.key}`}>{s.label}</Chip>
           ))}
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {showStyle && <FilterSelect label="Style musical" value={f.musicStyle} onChange={(v) => set({ musicStyle: v })} options={MUSIC_STYLES_LIST} placeholder="Tous les styles" testId="filter-music-style" />}
-        {(!f.kind || f.kind === "group") && <FilterSelect label="Type de groupe" value={f.bandType} onChange={(v) => set({ bandType: v })} options={f.kind === "group" ? groupTypes : bandTypes} placeholder="Tous les types" testId="filter-band-type" />}
-        {(!f.kind || f.kind === "group" || (f.kind === "artist" && f.sub !== "spectacle")) && <FilterSelect label="Type de répertoire" value={f.repertoireType} onChange={(v) => set({ repertoireType: v })} options={repertoireTypes} placeholder="Tous" testId="filter-repertoire" />}
-        {f.kind === "artist" && f.sub !== "musician" && <FilterSelect label="Genre de spectacle" value={f.spectacleGenre} onChange={(v) => set({ spectacleGenre: v, sub: "spectacle" })} options={SPECTACLE_GENRES} placeholder="Tous les genres" testId="filter-spectacle-genre" />}
+        {v.style && <FilterSelect label={f.kind === "dj" ? "Style DJ" : "Style musical"} value={f.musicStyle} onChange={(x) => set({ musicStyle: x })} options={styles} placeholder="Tous les styles" testId="filter-music-style" />}
+        {v.bandType && <FilterSelect label="Type de groupe" value={f.bandType} onChange={(x) => set({ bandType: x })} options={GROUP_TYPES} placeholder="Tous les types" testId="filter-band-type" />}
+        {v.repertoire && <FilterSelect label="Type de répertoire" value={f.repertoireType} onChange={(x) => set({ repertoireType: x })} options={repertoireTypes} placeholder="Tous" testId="filter-repertoire" />}
+        {v.genre && <FilterSelect label="Genre de spectacle" value={f.spectacleGenre} onChange={(x) => set({ spectacleGenre: x, sub: "spectacle", musicStyle: "", repertoireType: "" })} options={SPECTACLE_GENRES} placeholder="Tous les genres" testId="filter-spectacle-genre" />}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {(!f.kind || f.kind === "group") && (
+        {v.members && (
           <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
             <Switch checked={f.lookingForMembers} onCheckedChange={(c) => set({ lookingForMembers: c, lookingForProfile: c ? f.lookingForProfile : "" })} data-testid="filter-looking-for-members" />
             <Label className="cursor-pointer text-sm">Cherche des membres</Label>

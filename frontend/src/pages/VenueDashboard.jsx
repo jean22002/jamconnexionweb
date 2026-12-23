@@ -1369,9 +1369,18 @@ export default function VenueDashboard() {
   };
 
   useEffect(() => {
+    // L'onglet actif reste visible dans la barre d'onglets défilante
+    let tries = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector('[role="tablist"] [role="tab"][data-state="active"]');
+      const bar = el?.parentElement;
+      if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
+      if (el || ++tries > 20) clearInterval(t);
+    }, 500);
     if (activeTab === "bands") {
       fetchBands();
     }
+    return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]); // Build 326g — filtres côté écran, pas de rechargement à chaque frappe
 

@@ -132,6 +132,9 @@ export default function BandsTab({
           <TabsTrigger value="department" className="rounded-full">
             Par Département
           </TabsTrigger>
+          <TabsTrigger value="country" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="bands-tab-country">
+            Autres pays ({getFilteredBands(bands.filter(b => b.country && b.country !== 'France')).length})
+          </TabsTrigger>
         </TabsList>
 
         {/* Tous les groupes */}
@@ -320,6 +323,29 @@ export default function BandsTab({
                 </div>
               </div>
             );
+          })()}
+        </TabsContent>
+        {/* Autres pays */}
+        <TabsContent value="country" className="mt-6">
+          {(() => {
+            const list = getFilteredBands(bands.filter(b => b.country && b.country !== 'France'));
+            if (!list.length) return (
+              <div className="text-center py-12 text-muted-foreground" data-testid="bands-country-empty">
+                <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun artiste hors de France pour le moment</p>
+              </div>
+            );
+            const byCountry = list.reduce((acc, b) => ({ ...acc, [b.country]: [...(acc[b.country] || []), b] }), {});
+            return Object.keys(byCountry).sort().map((c) => (
+              <div key={c} className="mb-6" data-testid={`bands-country-${c}`}>
+                <h3 className="font-heading font-semibold text-lg mb-3">{c} ({byCountry[c].length})</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {byCountry[c].map((band) => (
+                    <BandCard key={band.id} band={band} onViewDetails={onViewDetails} />
+                  ))}
+                </div>
+              </div>
+            ));
           })()}
         </TabsContent>
       </Tabs>

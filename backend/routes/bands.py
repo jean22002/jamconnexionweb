@@ -318,6 +318,7 @@ async def get_bands_directory(
                         "label_name": band.get("label_name"),
                         "label_city": band.get("label_city"),
                         # Build 326g — types d'artistes (onglet « Groupes & artistes »)
+                        "country": band.get("country") or musician.get("country"),
                         "artist_type": band.get("artist_type"),
                         "spectacle_genres": band.get("spectacle_genres", []),
                         "jam_host": bool(band.get("jam_host")),

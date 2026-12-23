@@ -64,7 +64,7 @@ export default function Auth() {
         const user = await login(formData.email, formData.password);
         toast.success("Connexion réussie!");
         const next = searchParams.get("next");
-        if (next && next.startsWith("/") && !next.startsWith("//")) { navigate(next); return; }
+        if (next && next.startsWith("/") && !next.startsWith("//")) return; // PublicRoute redirige vers next
         navigate(user.role === "admin" ? "/admin/reports" : user.role === "musician" ? "/musician" : user.role === "venue" ? "/venue" : "/melomane");
       } else {
         if (!role) {

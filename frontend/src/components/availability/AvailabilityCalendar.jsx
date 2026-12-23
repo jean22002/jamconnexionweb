@@ -36,13 +36,18 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
   const min = new Date(now.getFullYear(), now.getMonth(), 1);
   const max = new Date(now.getFullYear() + 1, now.getMonth(), 1);
 
-  const load = useCallback(() => {
-    setDays(null); setError('');
+  const load = useCallback((isLive) => {
+    setError('');
     axios.get(`${API}/api/bands/${encodeURIComponent(bandId)}/availability`, { params: { month: monthKey(month) }, headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status]))))
-      .catch((e) => setError(e?.response?.data?.detail?.toString() || 'Impossible de charger les disponibilités'));
+      .then((r) => isLive() && setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status]))))
+      .catch((e) => isLive() && setError(e?.response?.data?.detail?.toString() || 'Impossible de charger les disponibilités'));
   }, [bandId, token, month]);
-  useEffect(() => { load(); }, [load, reloadKey]);
+  useEffect(() => { setDays(null); }, [month]);
+  useEffect(() => {
+    let live = true;
+    load(() => live);
+    return () => { live = false; };
+  }, [load, reloadKey]);
 
   const first = (month.getDay() + 6) % 7;
   const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();

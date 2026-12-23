@@ -158,7 +158,7 @@ class DateIn(BaseModel):
 async def get_settings(band_id: str, user: dict = Depends(get_current_user)):
     _, band = await _require_admin(band_id, user)
     s = await _settings(_keys(band))
-    return {"share": bool(s.get("share")), "blocked_dates": sorted(s.get("blocked_dates") or [])}
+    return {"share": bool(s.get("share")), "blocked_dates": sorted(s.get("blocked_dates") or []), "is_public": band.get("is_public", True) is not False}
 
 
 @router.put("/bands/{band_id}/availability-settings")
@@ -286,8 +286,14 @@ async def create_proposal(request: Request, band_id: str, body: ProposalIn, user
         "admin_user_id": musician["user_id"], "admin_musician_id": musician["id"],
         "venue_id": venue["id"], "venue_user_id": user["id"], "venue_name": venue.get("name"), "venue_city": venue.get("city"),
         "date": body.date, "message": message, "status": "pending", "created_at": now, "seen_by_admin": False,
+        "dedupe_key": f"{venue['id']}|{sorted(keys)[0]}|{body.date}",
     }
-    await db.performance_proposals.insert_one(dict(p))
+    from pymongo.errors import DuplicateKeyError
+    await db.performance_proposals.create_index("dedupe_key", unique=True, sparse=True)
+    try:
+        await db.performance_proposals.insert_one(dict(p))
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Vous avez déjà envoyé une proposition à ce groupe pour cette date")
     await create_notification(musician["user_id"], "performance_proposal", f"🎤 Nouvelle proposition pour {band_name}",
                               f"{venue.get('name')} vous propose une prestation le {_fr(body.date)}.", f"/propositions/{p['id']}",
                               data={"proposal_id": p["id"], "band_id": band_id})
@@ -348,7 +354,8 @@ async def respond(pid: str, body: RespondIn, user: dict = Depends(get_current_us
             raise HTTPException(status_code=409, detail="Cette date n'est plus disponible dans votre planning : vous pouvez seulement décliner")
     now = datetime.now(timezone.utc).isoformat()
     res = await db.performance_proposals.update_one({"id": pid, "status": "pending"},
-                                                    {"$set": {"status": body.action, "responded_at": now, "seen_by_admin": True}})
+                                                    {"$set": {"status": body.action, "responded_at": now, "seen_by_admin": True},
+                                                     **({"$unset": {"dedupe_key": ""}} if body.action == "declined" else {})})
     if not res.modified_count:  # réponse déjà donnée ou proposition annulée : aucune notification en double
         cur = await db.performance_proposals.find_one({"id": pid}, {"_id": 0})
         raise HTTPException(status_code=409, detail=f"Cette proposition est déjà « {STATUS_FR.get(cur['status'], cur['status'])} »")
@@ -372,7 +379,8 @@ async def cancel(pid: str, user: dict = Depends(get_current_user)):
     if not p or p["venue_user_id"] != user["id"]:
         raise HTTPException(status_code=404, detail="Proposition introuvable")
     res = await db.performance_proposals.update_one({"id": pid, "status": {"$in": ["pending", "interested"]}},
-                                                    {"$set": {"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()}})
+                                                    {"$set": {"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()},
+                                                     "$unset": {"dedupe_key": ""}})
     if not res.modified_count:
         raise HTTPException(status_code=409, detail="Cette proposition ne peut plus être annulée")
     await create_notification(p["admin_user_id"], "performance_proposal_cancelled", "Proposition annulée",

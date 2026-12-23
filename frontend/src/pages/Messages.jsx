@@ -21,6 +21,7 @@ export default function Messages() {
   const [loading, setLoading] = useState(true);
   const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
   const [newMessage, setNewMessage] = useState({ recipient_id: "", subject: "", content: "" });
+  const [recipientName, setRecipientName] = useState("");
 
   useEffect(() => {
     if (token) {
@@ -34,6 +35,7 @@ export default function Messages() {
     const to = searchParams.get("to");
     if (to) {
       setNewMessage({ recipient_id: to, subject: searchParams.get("subject") || "", content: "" });
+      setRecipientName(searchParams.get("name") || "");
       setShowNewMessageDialog(true);
     }
   }, [searchParams]);
@@ -115,6 +117,9 @@ export default function Messages() {
                   <DialogTitle>Nouveau message</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
+                  {recipientName ? (
+                    <p className="text-sm" data-testid="message-recipient-name">À : <strong>{recipientName}</strong></p>
+                  ) : (
                   <div className="space-y-2">
                     <Label>ID Destinataire</Label>
                     <Input
@@ -125,6 +130,7 @@ export default function Messages() {
                     />
                     <p className="text-xs text-muted-foreground">Trouvez l'ID sur le profil du musicien/établissement</p>
                   </div>
+                  )}
                   <div className="space-y-2">
                     <Label>Sujet</Label>
                     <Input

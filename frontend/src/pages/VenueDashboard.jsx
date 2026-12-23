@@ -199,6 +199,8 @@ export default function VenueDashboard() {
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [activeTab, setActiveTab] = useState(() => {
     // Restaurer le dernier onglet depuis localStorage
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    if (urlTab) return urlTab;
     const savedTab = localStorage.getItem('venue_activeTab');
     return savedTab || "profile";
   });

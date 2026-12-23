@@ -21,8 +21,10 @@ export default function ProposalPage() {
   const wanted = params.get('action');
 
   useEffect(() => {
-    axios.get(`${API}/api/proposals/${id}`, { headers }).then((r) => setP(r.data))
-      .catch((e) => setError(e?.response?.data?.detail?.toString() || 'Proposition introuvable'));
+    let live = true;
+    axios.get(`${API}/api/proposals/${id}`, { headers }).then((r) => live && setP((cur) => (cur && cur.status !== 'pending' ? cur : r.data)))
+      .catch((e) => live && setError(e?.response?.data?.detail?.toString() || 'Proposition introuvable'));
+    return () => { live = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const respond = async (action) => {
@@ -42,7 +44,7 @@ export default function ProposalPage() {
   return (
     <div className="min-h-screen bg-background px-4 py-10">
       <div className="max-w-xl mx-auto space-y-6" data-testid="proposal-page">
-        <Button variant="ghost" onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4 mr-2" />Retour</Button>
+        <Button variant="ghost" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(isAdmin ? '/musician' : '/venue'))} data-testid="proposal-back-btn"><ArrowLeft className="w-4 h-4 mr-2" />Retour</Button>
         <div className="glassmorphism rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-heading font-bold text-2xl flex-1">Proposition de prestation</h1>

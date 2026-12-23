@@ -16,7 +16,7 @@ export const STATUS_STYLE = {
   declined: 'bg-red-500/20 text-red-300', cancelled: 'bg-white/10 text-muted-foreground',
 };
 
-export const contactUrl = (userId, p) => `/messages?to=${encodeURIComponent(userId)}&subject=${encodeURIComponent(`Proposition de prestation du ${frDate(p.date)} — ${p.band_name}`)}`;
+export const contactUrl = (userId, p) => `/messages?to=${encodeURIComponent(userId)}&name=${encodeURIComponent(p.band_name || '')}&subject=${encodeURIComponent(`Proposition de prestation du ${frDate(p.date)} — ${p.band_name}`)}`;
 
 const ProposeDialog = ({ bandId, date, token, onClose, onSent }) => {
   const [msg, setMsg] = useState('');

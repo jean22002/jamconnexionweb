@@ -13,8 +13,10 @@ const API = process.env.REACT_APP_BACKEND_URL;
 const ReceivedProposals = ({ bandId, token }) => {
   const [items, setItems] = useState(null);
   useEffect(() => {
+    let live = true;
     axios.get(`${API}/api/bands/${encodeURIComponent(bandId)}/proposals`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setItems(r.data)).catch(() => setItems([]));
+      .then((r) => live && setItems(r.data)).catch(() => live && setItems([]));
+    return () => { live = false; };
   }, [bandId, token]);
   const pending = (items || []).filter((p) => p.status === 'pending').length;
   return (
@@ -46,10 +48,14 @@ const ReceivedProposals = ({ bandId, token }) => {
 export const BandAvailabilityAdmin = ({ bandId, token }) => {
   const headers = { Authorization: `Bearer ${token}` };
   const [share, setShare] = useState(null);
+  const [isPublic, setIsPublic] = useState(true);
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    let live = true;
     axios.get(`${API}/api/bands/${encodeURIComponent(bandId)}/availability-settings`, { headers })
-      .then((r) => setShare(r.data.share)).catch(() => setShare(false));
+      .then((r) => { if (live) { setShare(r.data.share); setIsPublic(r.data.is_public !== false); } })
+      .catch(() => live && setShare(false));
+    return () => { live = false; };
   }, [bandId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleShare = async (v) => {
@@ -73,6 +79,7 @@ export const BandAvailabilityAdmin = ({ bandId, token }) => {
             <span className="text-sm text-muted-foreground">Autorisez les établissements à consulter vos dates disponibles et à vous proposer des prestations. Les détails et lieux de vos concerts restent strictement confidentiels.</span>
           </span>
         </label>
+        {share && !isPublic && <p className="text-xs text-amber-300" data-testid="availability-not-public">Ce projet n'est pas public : les établissements ne le voient pas dans le répertoire des groupes. Rendez-le public dans ses paramètres pour recevoir des propositions.</p>}
       </div>
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">Vos dates sont calculées à partir du planning du groupe. Touchez une date verte pour la marquer indisponible, touchez-la à nouveau pour la libérer. {share ? '' : '(Visible par les établissements uniquement si le partage est activé.)'}</p>

@@ -651,7 +651,7 @@ export default function Landing() {
 
             <JamSocialLinks />
             
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
               <Link to="/pricing" className="text-muted-foreground hover:text-white text-sm transition-colors">
                 Tarifs
               </Link>
@@ -666,6 +666,9 @@ export default function Landing() {
               </Link>
               <Link to="/cookies" className="text-muted-foreground hover:text-white text-sm transition-colors" data-testid="footer-cookies-link">
                 Cookies
+              </Link>
+              <Link to="/confidentialite" className="text-muted-foreground hover:text-white text-sm transition-colors" data-testid="footer-privacy-link">
+                Confidentialité
               </Link>
               <Link to="/contact" className="text-muted-foreground hover:text-white text-sm transition-colors" data-testid="footer-contact-link">
                 Contact

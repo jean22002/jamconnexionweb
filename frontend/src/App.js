@@ -40,6 +40,7 @@ const TrialExpired = lazy(() => import("./pages/TrialExpired"));
 const CGU = lazy(() => import("./pages/CGU"));
 const CGV = lazy(() => import("./pages/CGV"));
 const Cookies = lazy(() => import("./pages/Cookies"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const About = lazy(() => import("./pages/About"));
@@ -160,6 +161,7 @@ function App() {
             <Route path="/cgu" element={<CGU />} />
             <Route path="/cgv" element={<CGV />} />
             <Route path="/cookies" element={<Cookies />} />
+            <Route path="/confidentialite" element={<Privacy />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/a-propos" element={<About />} />

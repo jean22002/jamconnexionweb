@@ -315,6 +315,7 @@ export default function MusicianRegister() {
                             <p>Nom, prénom ou nom de scène, email, mot de passe (chiffré), informations du profil, données de connexion.</p>
                           </div>
                           <GusoLegalText testId="musician-privacy-guso" />
+                          <p>Version complète : <Link to="/confidentialite" target="_blank" className="text-primary underline" data-testid="musician-privacy-page-link">Politique de confidentialité</Link></p>
                           <div>
                             <p className="font-semibold">Droits RGPD</p>
                             <p>Droits d'accès, rectification, suppression, opposition. Contact : contactjamconnexion@gmail.com</p>

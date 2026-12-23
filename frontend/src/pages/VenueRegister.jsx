@@ -1,3 +1,4 @@
+import { GusoLegalText } from "../components/legal/GusoLegalText";
 import { useState, useEffect } from 'react';
 import { PasswordInput } from "../components/ui/password-input";
 import { useNavigate, Link } from 'react-router-dom';
@@ -386,6 +387,8 @@ export default function VenueRegister() {
                       <p className="font-semibold">Traitement des données d'événements</p>
                       <p>Dans le cadre de l'outil d'analyse, Jam Connexion peut traiter des informations relatives aux événements organisés par l'établissement (date, type, style, rentabilité estimée, données historiques).</p>
                       <p>Ces données sont utilisées exclusivement pour le fonctionnement de l'outil d'analyse et ne sont ni vendues, ni transmises à des tiers.</p>
+
+                      <GusoLegalText testId="venue-privacy-guso" />
 
                       <p className="font-semibold">Droits</p>
                       <p>Conformément au RGPD, l'établissement dispose de droits d'accès, rectification, suppression et opposition.</p>

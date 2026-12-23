@@ -1,3 +1,4 @@
+import { GusoLegalText } from "../components/legal/GusoLegalText";
 import { ArtistTypePicker } from '../components/ArtistTypePicker';
 import { PasswordInput } from "../components/ui/password-input";
 import { useState, useEffect } from 'react';
@@ -313,6 +314,7 @@ export default function MusicianRegister() {
                             <p className="font-semibold">Données collectées</p>
                             <p>Nom, prénom ou nom de scène, email, mot de passe (chiffré), informations du profil, données de connexion.</p>
                           </div>
+                          <GusoLegalText testId="musician-privacy-guso" />
                           <div>
                             <p className="font-semibold">Droits RGPD</p>
                             <p>Droits d'accès, rectification, suppression, opposition. Contact : contactjamconnexion@gmail.com</p>

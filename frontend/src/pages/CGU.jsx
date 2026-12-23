@@ -1,3 +1,4 @@
+import { GusoLegalText } from "../components/legal/GusoLegalText";
 import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { ArrowLeft, Music } from "lucide-react";
@@ -54,6 +55,7 @@ export default function CGU() {
               <li>Système de notifications et d'alertes de proximité (désactivables)</li>
               <li>Email hebdomadaire du jeudi présentant les sorties du week-end (désactivable)</li>
               <li>Abonnement facultatif Musicien PRO (planning, comptabilité, statistiques)</li>
+              <li>Assistant GUSO : aide à la collecte des informations nécessaires aux déclarations GUSO (sans déclaration automatique)</li>
               <li>Abonnement aux établissements</li>
             </ul>
           </section>
@@ -84,6 +86,7 @@ export default function CGU() {
             <p className="mt-3" data-testid="cgu-birthdate">
               <strong>Date de naissance et coordonnées.</strong> La date de naissance demandée à l'inscription sert uniquement à vérifier l'âge minimum et l'accès aux abonnements. Elle est strictement confidentielle : elle n'est jamais affichée sur les profils ni communiquée à d'autres utilisateurs. Elle ne peut être saisie qu'une fois ; pour la corriger, contactez le support. Le numéro de téléphone est masqué par défaut et n'est visible des autres utilisateurs que si un utilisateur majeur choisit de l'afficher ; l'adresse email d'un compte n'est jamais affichée.
             </p>
+            <div className="mt-3"><GusoLegalText testId="cgu-guso" titleClass="font-bold text-white" /></div>
           </section>
 
           <section>

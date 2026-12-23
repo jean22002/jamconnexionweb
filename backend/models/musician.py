@@ -185,9 +185,11 @@ class MusicianProfileResponse(BaseModel):
     is_pro: bool = False
     billing_cycle: Optional[str] = None
     subscription_trial_end: Optional[str] = None
-    # GUSO
+    # GUSO — le numéro n'est renvoyé qu'au musicien lui-même (coffre chiffré) ; public : badge neutre seulement
     guso_number: Optional[str] = None
     is_guso_member: bool = False
+    guso_number_set: bool = False
+    guso_ready: bool = False
     # Build 215 (sync mobile) — Champs additionnels acceptés en PATCH partial.
     banner_image: Optional[str] = None
 
@@ -195,6 +197,8 @@ class MusicianProfileResponse(BaseModel):
     def _compute_is_pro(self):
         # Build 271 — is_pro toujours cohérent avec l'abonnement Stripe synchronisé
         self.is_pro = self.subscription_tier == "pro" and self.subscription_status in ("trialing", "active")
+        self.guso_ready = bool(self.guso_number_set) and self.is_pro
+        self.is_guso_member = self.guso_ready
         return self
 
 

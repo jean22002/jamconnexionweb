@@ -1,6 +1,7 @@
 import { ArtistSpecialtyFields } from "../../../components/ArtistSpecialtyFields";
 import { PhonePublicToggle } from "../../../components/PhonePublicToggle";
 import { ArtistTypePicker } from '../../../components/ArtistTypePicker';
+import { GusoAdminProfile } from "../../../components/guso/GusoAdminProfile";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
@@ -126,27 +127,7 @@ export default function InfoTab({
       </div>
       <PhonePublicToggle />
 
-      {isPro && (
-        <div className="space-y-2" data-testid="guso-number-field">
-          <Label className="flex items-center gap-2">
-            🎫 Numéro GUSO
-            <span className="text-[10px] font-bold bg-gradient-to-r from-cyan-500 to-blue-500 text-white px-2 py-0.5 rounded-full">PRO</span>
-          </Label>
-          <Input
-            type="text"
-            inputMode="numeric"
-            value={profileForm.guso_number || ""}
-            onChange={(e) => setProfileForm({ ...profileForm, guso_number: e.target.value.replace(/[^\d]/g, "").slice(0, 12) })}
-            placeholder="12 chiffres — ex : 123456789012"
-            maxLength={12}
-            className="bg-black/20 border-white/10"
-            data-testid="guso-number-input"
-          />
-          <p className="text-xs text-muted-foreground">
-            Utilisé pour les déclarations GUSO automatiques par les établissements.
-          </p>
-        </div>
-      )}
+      <GusoAdminProfile />
       
       <div className="space-y-2" data-testid="musician-city-field">
         <CityAutocomplete

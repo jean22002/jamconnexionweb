@@ -338,6 +338,8 @@ from routes import visits as visits_routes  # Build 324w
 api_router.include_router(visits_routes.router)
 from routes import performance_proposals as proposals_routes  # Build 325
 api_router.include_router(proposals_routes.router)
+from routes import guso as guso_routes  # Build 326 — Assistant GUSO
+api_router.include_router(guso_routes.router)
 from routes import tech_sheets as tech_sheets_routes  # Build 324y
 api_router.include_router(tech_sheets_routes.router)
 from routes import waitlist as waitlist_routes  # Build 324b
@@ -430,6 +432,12 @@ def api_health_check():
 @app.on_event("startup")
 async def startup_db_client():
     logger.info("Connected to MongoDB")
+    try:
+        from utils.guso_vault import migrate_public_guso_numbers
+        from utils.db import db as _gdb
+        logger.info(f"[guso] numéros migrés vers le coffre : {await migrate_public_guso_numbers(_gdb)}")
+    except Exception as e:
+        logger.error(f"[guso] migration échouée : {type(e).__name__}")
     
     # Initialize object storage
     try:

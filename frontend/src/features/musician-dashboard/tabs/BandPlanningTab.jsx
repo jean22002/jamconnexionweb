@@ -7,6 +7,7 @@ import Calendar from "../../../components/Calendar";
 import { formatEventDate } from "../../../utils/dateFormatting";
 import axios from 'axios';
 import { BandAvailabilityAdmin } from '../../../components/availability/BandAvailabilityAdmin';
+import { BandGusoProgress } from '../../../components/guso/BandGusoProgress';
 import { toast } from 'sonner';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -333,6 +334,7 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
           </Dialog>
 
           {isAdmin && <BandAvailabilityAdmin bandId={bandId} token={token} />}
+          {isAdmin && <BandGusoProgress bandId={bandId} />}
 
           {form && <BandManualEventForm initial={form} onClose={() => setForm(null)} onSubmit={saveManual} />}
 

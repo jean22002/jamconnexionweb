@@ -858,6 +858,8 @@ async def delete_concert(concert_id: str, request: Request, current_user: dict =
     # Build 237 — copies dans musician.concerts[] / upcoming_concerts[] (band_ids partent avec le doc)
     from routes.plateaus import purge_concert_copies
     await purge_concert_copies([concert_id])
+    from routes.guso import on_concert_cancelled
+    await on_concert_cancelled(concert_id)  # Assistant GUSO — accès retirés
     
     return {"message": "Concert deleted"}
 
@@ -941,6 +943,8 @@ async def update_concert(concert_id: str, data: ConcertEvent, request: Request, 
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, concert_id, updated)  # Build 320d
+    from routes.guso import on_concert_changed
+    await on_concert_changed(updated)  # Assistant GUSO — annulation / changement d'artistes
     participants_count = await db.event_participations.count_documents({
         "event_id": concert_id,
         "event_type": "concert",
@@ -1008,6 +1012,8 @@ async def patch_concert(concert_id: str, payload: dict, request: Request, curren
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies
     await sync_concert_copies(db, concert_id, updated)  # Build 320d
+    from routes.guso import on_concert_changed
+    await on_concert_changed(updated)  # Assistant GUSO — annulation / changement d'artistes
     if plateau:
         from routes.plateaus import book_plateau_concert
         await book_plateau_concert(updated, venue, plateau)

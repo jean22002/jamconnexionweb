@@ -45,13 +45,13 @@ function MusicianCard({ musician, onSendFriendRequest, onCancelRequest, sentRequ
               </span>
             )}
             {/* Badge GUSO déclaré (Build 152) — signale aux venues les musiciens PRO prêts à être déclarés */}
-            {musician.guso_number && (
+            {musician.guso_ready && (
               <span
                 data-testid="guso-declared-badge-compact"
-                title="Musicien PRO avec numéro GUSO déclaré"
+                title="Musicien PRO déclarable GUSO"
                 className="inline-flex items-center gap-1 px-2 py-0.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/40 text-emerald-300 text-xs rounded-full font-medium"
               >
-                🎫 GUSO ✓
+                🎫 Déclarable GUSO
               </span>
             )}
           </div>
@@ -149,7 +149,7 @@ export default function MusiciansTab({
 
     // Filtre GUSO déclaré uniquement (Build 152.2)
     if (gusoOnly) {
-      list = list.filter(m => !!m.guso_number);
+      list = list.filter(m => !!m.guso_ready);
     }
     if (hostFilter) {
       list = list.filter(m => hasHostRole(m, hostFilter));
@@ -169,7 +169,7 @@ export default function MusiciansTab({
 
   // Compteur toujours calculé sur otherMusicians (avant filtre GUSO) pour label du toggle
   const gusoCount = useMemo(
-    () => otherMusicians.filter(m => !!m.guso_number).length,
+    () => otherMusicians.filter(m => !!m.guso_ready).length,
     [otherMusicians]
   );
 

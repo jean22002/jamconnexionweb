@@ -86,7 +86,7 @@ export const hasProBadge = (musician) => {
  * @returns {boolean}
  */
 export const isGusoMember = (musician) => {
-  return musician?.is_guso_member && musician?.guso_number;
+  return !!musician?.guso_ready;
 };
 
 /**

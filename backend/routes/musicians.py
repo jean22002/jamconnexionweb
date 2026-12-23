@@ -241,8 +241,13 @@ async def create_musician_profile(data: MusicianProfile, request: Request, curre
         "concerts": concerts_with_ids,
         "created_at": now
     }
-    
+    guso_num = musician_doc.pop("guso_number", None)
+    musician_doc.pop("is_guso_member", None)
     await db.musicians.insert_one(musician_doc)
+    musician_doc.pop("_id", None)
+    if guso_num:
+        from utils.guso_vault import intercept_profile_write
+        await intercept_profile_write(db, musician_doc, current_user, {"guso_number": guso_num})
 
     # 🎵 Auto-création du Solo band (idempotent) — garantit que toute candidature solo
     # produira un concert visible dans /api/bands/{band_id}/events après acceptation.
@@ -295,6 +300,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     # Cela corrige le bug : un ancien build mobile qui envoie un PUT contenant `solo_profile`
     # mais sans `bands` → bands[] WIPE complet en BDD.
     update_data = {k: v for k, v in update_data_dict.items() if k in raw_body}
+    from utils.guso_vault import intercept_profile_write
+    await intercept_profile_write(db, musician, current_user, update_data)  # Assistant GUSO — coffre privé
     if "artist_type" in update_data:
         from utils.artist_categories import normalize_artist_type
         update_data["artist_type"] = normalize_artist_type(update_data["artist_type"])
@@ -512,6 +519,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
     from utils.age import age_info
     from utils.band_admin import annotate_bands
     await annotate_bands(db, updated, current_user["id"])
+    from utils.guso_vault import own_guso_number
+    updated["guso_number"] = await own_guso_number(db, current_user["id"])
     return MusicianProfileResponse(**{**updated, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
@@ -534,6 +543,8 @@ async def get_my_musician_profile(request: Request, current_user: dict = Depends
     await annotate_bands(db, musician, current_user["id"])
     from utils.concert_sync import enrich_all
     musician["concerts"] = enrich_all(musician.get("concerts"), musician)  # Build 323b — event_kind / role / cachet comme calendar-events
+    from utils.guso_vault import own_guso_number
+    musician["guso_number"] = await own_guso_number(db, current_user["id"])
     return MusicianProfileResponse(**{**musician, "friends_count": friends_count, **await age_info(db, current_user["id"])})
 
 
@@ -758,8 +769,7 @@ async def list_musicians(
         # Build 152 — champs nécessaires aux badges PRO / GUSO côté liste
         "subscription_tier": 1,
         "subscription_status": 1,
-        "guso_number": 1,
-        "is_guso_member": 1,
+        "guso_number_set": 1,
     }
     
     # Get paginated musicians
@@ -869,6 +879,7 @@ async def get_musician(musician_id: str):
         "status": "accepted"
     })
     
+    musician.pop("guso_number", None)
     return MusicianProfileResponse(**{**musician, "friends_count": friends_count})
 
 
@@ -2722,8 +2733,8 @@ async def get_guso_summary(
         "hours_remaining": round(hours_remaining, 2),
         "progress_percentage": round(progress_percentage, 2),
         "status": status,
-        "guso_number": musician.get("guso_number"),
-        "is_guso_member": musician.get("is_guso_member", False),
+        "guso_number": await __import__("utils.guso_vault", fromlist=["x"]).own_guso_number(db, current_user["id"]),
+        "is_guso_member": bool(musician.get("guso_number_set")),
         "manual_hours": musician.get(f"guso_manual_hours_{year}"),
         "manual_cachet": musician.get(f"guso_manual_cachet_{year}"),
         # Official intermittence breakdown
@@ -3534,6 +3545,9 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
         raise HTTPException(status_code=404, detail="Musician profile not found")
 
     updates = {k: v for k, v in (payload or {}).items() if k in _MUSICIAN_PATCH_WHITELIST}
+    gusotouched = "guso_number" in updates
+    from utils.guso_vault import intercept_profile_write, own_guso_number
+    await intercept_profile_write(db, musician, current_user, updates)  # Assistant GUSO — coffre privé
     member_band_ids = set()
     if isinstance(updates.get("bands"), list):
         from utils.band_admin import protect_member_bands
@@ -3546,7 +3560,7 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     if "spectacle_genres" in updates:
         from utils.artist_categories import normalize_spectacle_genres
         updates["spectacle_genres"] = normalize_spectacle_genres(updates["spectacle_genres"])
-    if not updates and not touched:
+    if not updates and not touched and not gusotouched:
         raise HTTPException(status_code=400, detail="No updatable field provided")
 
     # Normalisation légère des URL d'images (mêmes conventions que le PUT)
@@ -3583,4 +3597,5 @@ async def patch_my_musician_profile(payload: dict, current_user: dict = Depends(
     updated.setdefault("upcoming_concerts", [])
     from utils.band_admin import annotate_bands
     await annotate_bands(db, updated, current_user["id"])
+    updated["guso_number"] = await own_guso_number(db, current_user["id"])
     return MusicianProfileResponse(**{**updated, **await age_info(db, current_user["id"])})

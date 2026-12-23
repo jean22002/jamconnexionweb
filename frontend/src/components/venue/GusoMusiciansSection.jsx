@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import LazyImage from "../LazyImage";
-import { ChevronDown, ChevronRight, Copy, Eye, MapPin, Search, User, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, MapPin, Search, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 
@@ -66,15 +66,6 @@ export default function GusoMusiciansSection() {
     setPage(1);
   }, [search, maxRadius]);
 
-  const copyGuso = async (number, pseudo) => {
-    try {
-      await navigator.clipboard.writeText(number);
-      toast.success(`Numéro GUSO de ${pseudo} copié`);
-    } catch {
-      toast.error("Impossible de copier — copiez manuellement");
-    }
-  };
-
   const total = pagination.total || 0;
   const showPagination = useMemo(() => (pagination.total_pages || 1) > 1, [pagination.total_pages]);
 
@@ -95,10 +86,10 @@ export default function GusoMusiciansSection() {
           <span className="text-2xl leading-none">🎫</span>
           <div>
             <h3 className="font-heading font-semibold text-emerald-200 text-lg">
-              Musiciens GUSO déclarés
+              Musiciens déclarables GUSO
             </h3>
             <p className="text-xs text-emerald-300/70 mt-0.5">
-              Musiciens PRO prêts à être déclarés GUSO — préparez vos déclarations en 1 clic
+              Musiciens PRO pouvant vous transmettre leurs informations GUSO via l’Assistant GUSO
             </p>
           </div>
         </div>
@@ -189,10 +180,10 @@ export default function GusoMusiciansSection() {
           {!loading && total === 0 && !search && maxRadius === null && (
             <div className="text-center py-6 space-y-2">
               <p className="text-sm text-emerald-300/80">
-                Aucun musicien n&apos;a encore déclaré son numéro GUSO.
+                Aucun musicien déclarable GUSO pour le moment.
               </p>
               <p className="text-xs text-muted-foreground italic">
-                Le badge <span className="text-emerald-300">🎫 GUSO ✓</span> apparaîtra ici dès qu&apos;un musicien PRO renseignera son n°.
+                Le badge <span className="text-emerald-300">🎫 Déclarable GUSO</span> apparaîtra ici dès qu&apos;un musicien PRO complétera sa rubrique privée.
               </p>
             </div>
           )}
@@ -254,26 +245,10 @@ export default function GusoMusiciansSection() {
                         {m.department && <span>· {m.department}</span>}
                       </p>
                     )}
-                    <p
-                      className="text-xs font-mono text-emerald-300 mt-0.5 truncate"
-                      title={m.guso_number}
-                    >
-                      🎫 {m.guso_number}
-                    </p>
+                    <p className="text-xs text-emerald-300 mt-0.5">🎫 Déclarable GUSO</p>
                   </div>
 
                   <div className="flex flex-col gap-1 flex-shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => copyGuso(m.guso_number, m.pseudo || "musicien")}
-                      title="Copier le n° GUSO"
-                      data-testid="venue-guso-copy-btn"
-                      className="w-8 h-8 rounded-full border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </Button>
                     <Link to={`/musician/${m.id}`}>
                       <Button
                         type="button"

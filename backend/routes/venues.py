@@ -779,7 +779,8 @@ async def list_guso_musicians_for_venue(
 
     # Base Mongo query: only PRO musicians with a non-empty guso_number
     query = {
-        "guso_number": {"$exists": True, "$nin": [None, ""]},
+        "guso_number_set": True,
+        "subscription_tier": "pro", "subscription_status": {"$in": ["trialing", "active"]},
         "pseudo": {"$exists": True, "$ne": ""},
     }
 
@@ -804,8 +805,7 @@ async def list_guso_musicians_for_venue(
         "longitude": 1,
         "instruments": 1,
         "music_styles": 1,
-        "guso_number": 1,
-        "is_guso_member": 1,
+        "guso_number_set": 1,
         "subscription_tier": 1,
         "subscription_status": 1,
     }

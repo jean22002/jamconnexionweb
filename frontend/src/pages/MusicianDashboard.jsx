@@ -400,7 +400,6 @@ export default function MusicianDashboard() {
     band: { name: "", photo: "", facebook: "", instagram: "", youtube: "", website: "", bandcamp: "" },
     bands: [], // Multiple bands support
     concerts: [],
-    guso_number: "",
   });
 
   const [newConcert, setNewConcert] = useState({ date: "", venue_id: "", venue_name: "", city: "", description: "" });
@@ -575,7 +574,6 @@ export default function MusicianDashboard() {
         band: profileData.band || { name: "", photo: "", facebook: "", instagram: "", youtube: "", website: "", bandcamp: "" },
         bands: bandsArray,
         concerts: profileData.concerts || [],
-        guso_number: profileData.guso_number || "",
       });
       
       // Charger le profil solo s'il existe

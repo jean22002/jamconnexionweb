@@ -1,3 +1,4 @@
+import { GusoAssistant } from '../../../components/guso/GusoAssistant';
 import { useState, useEffect } from "react";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import axios from "axios";
@@ -566,6 +567,7 @@ export default function ConcertsTab({
                         <TechSheetRequestButton kind="concert" eventId={concert.id} performerRef={b.id || b.band_id} name={(b.name || '').trim()} />
                       </div>
                     ))}
+                    <GusoAssistant concert={concert} />
                   </div>
                 </div>
               </div>

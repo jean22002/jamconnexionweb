@@ -204,6 +204,91 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   </p>
                 </div>
               </div>
+              <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Dates « indispo » & propositions</p>
+                  <p className="text-sm text-muted-foreground">Dans le planning du groupe, l'administrateur bloque des dates et répond aux propositions (« Intéressé » ou « Décliner »). Rien n'est réservé automatiquement : la suite se fait par messagerie.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🔎 Musiciens, groupes & artistes",
+        icon: <Search className="w-12 h-12 text-cyan-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Trouvez les bons partenaires grâce aux filtres.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Onglet Musiciens</p>
+                  <p className="text-sm text-muted-foreground">Les filtres s'additionnent : « Musiciens GUSO », « Animateurs de bœuf », « karaoké » ou « spectacle » affichent tous les profils correspondant à au moins un filtre. « Tout afficher » remet la liste complète.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Users className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Onglet Groupes & artistes</p>
+                  <p className="text-sm text-muted-foreground">4 boutons : Groupes, Artistes (musiciens solo ou spectacle), Animateurs (bœuf ou karaoké) et DJ, chacun avec ses filtres (style, type de groupe, répertoire, genre de spectacle, styles DJ, ville).</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">📅 Disponibilités partagées</p>
+                  <p className="text-sm text-muted-foreground">N'affiche que les groupes et projets qui montrent leurs dates libres aux établissements.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Où chercher</p>
+                  <p className="text-sm text-muted-foreground">Résultats rangés par onglets : Tous, France, Par Région, Par Département et Autres pays.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🧾 GUSO & confidentialité",
+        icon: <Award className="w-12 h-12 text-emerald-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Préparez sereinement vos déclarations GUSO.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
+                <Award className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Rubrique privée</p>
+                  <p className="text-sm text-muted-foreground">Dans Mon profil › Infos : « Informations administratives GUSO » (numéro GUSO salarié, identité, adresse, emploi). Facultative, chiffrée, jamais visible publiquement. Le numéro de Sécurité sociale n'est jamais demandé.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Demande d'un établissement</p>
+                  <p className="text-sm text-muted-foreground">Vous recevez un email et une notification « Transmettre mes informations GUSO » : vérifiez, complétez puis confirmez vous-même la transmission, pour ce seul concert.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Star className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Musicien PRO</p>
+                  <p className="text-sm text-muted-foreground">La transmission en un clic et le badge « Déclarable GUSO » sont inclus dans Musicien PRO. Les informations restent accessibles à l'établissement 3 mois après le concert.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Share2 className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Politique de confidentialité</p>
+                  <p className="text-sm text-muted-foreground">Retrouvez tous les détails sur vos données dans le lien « Confidentialité » en bas de page.</p>
+                </div>
+              </div>
             </div>
           </div>
         )
@@ -257,8 +342,11 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                 <li>• Rappels d'événements (J-3 et Jour J à 13h)</li>
                 <li>• Nouveaux badges débloqués</li>
                 <li>• Messages reçus</li>
+                <li>• Propositions de prestation reçues par vos groupes et projets</li>
+                <li>• Demandes de fiche technique et demandes d'informations GUSO</li>
               </ul>
             </div>
+            <p className="text-xs text-muted-foreground" data-testid="guide-badge-note">🔴 La pastille rouge disparaît dès que vous ouvrez vos notifications et revient seulement à la prochaine nouvelle notification.</p>
           </div>
         )
       }
@@ -330,7 +418,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                 <Search className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
                   <p className="font-semibold">Trouver un artiste</p>
-                  <p className="text-sm text-muted-foreground">Onglet Musiciens : filtres DJ, Animateurs de bœuf / karaoké, Artistes de spectacle.</p>
+                  <p className="text-sm text-muted-foreground">Onglets Musiciens et Groupes & artistes : boutons Groupes, Artistes, Animateurs, DJ et filtres adaptés.</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -424,22 +512,82 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                   </p>
                 </div>
               </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🎸 Groupes & artistes",
+        icon: <Users className="w-12 h-12 text-cyan-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Trouvez l'artiste idéal et proposez-lui une date.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
               <div className="flex items-start gap-3">
-                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <Filter className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
-                  <p className="font-semibold">Disponibilités des groupes</p>
-                  <p className="text-sm text-muted-foreground">
-                    Consultez les dates libres des groupes qui les partagent et envoyez une proposition de prestation
-                  </p>
+                  <p className="font-semibold">4 boutons de type</p>
+                  <p className="text-sm text-muted-foreground">Groupes, Artistes (musiciens solo ou spectacle), Animateurs (bœuf ou karaoké) et DJ, chacun avec ses filtres, plus la recherche par ville et les onglets France, Région, Département et Autres pays.</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
+                <Calendar className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">📅 Disponibilités partagées</p>
+                  <p className="text-sm text-muted-foreground">Ce bouton n'affiche que les artistes qui montrent leurs dates. « Consulter les disponibilités » ouvre 12 mois : vert disponible, rouge indisponible, gris non communiqué, orange déjà proposé par vous.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <MessageSquare className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Proposer une prestation</p>
+                  <p className="text-sm text-muted-foreground">Cliquez sur une date verte, écrivez un message (50 caractères minimum) et envoyez. Suivi dans « Mes propositions de prestations ». Ce n'est pas une réservation : aucun contrat ni paiement automatique.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Share2 className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Fiche technique</p>
+                  <p className="text-sm text-muted-foreground">Demandez la fiche technique d'un projet : l'artiste décide de vous l'envoyer.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      {
+        title: "🧾 Assistant GUSO",
+        icon: <Award className="w-12 h-12 text-emerald-500" />,
+        content: (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">Récupérez facilement les informations de déclaration de vos artistes.</p>
+            <div className="space-y-3 text-left max-w-md mx-auto">
+              <div className="flex items-start gap-3">
                 <UserPlus className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                 <div>
-                  <p className="font-semibold">Assistant GUSO</p>
-                  <p className="text-sm text-muted-foreground">
-                    Sur un concert déclaré au GUSO, demandez aux musiciens leurs informations et suivez qui les a transmises
-                  </p>
+                  <p className="font-semibold">Préparer</p>
+                  <p className="text-sm text-muted-foreground">Sur un concert confirmé en mode GUSO : « Préparer les déclarations GUSO », cochez les musiciens qui jouent réellement et ajoutez si besoin des artistes externes.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Bell className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Demander & suivre</p>
+                  <p className="text-sm text-muted-foreground">« Demander les informations GUSO » prévient chaque musicien. Suivez les statuts et le compteur, relancez (3 fois maximum, 24 h d'écart) et signalez « À compléter ».</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Search className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Consulter & imprimer</p>
+                  <p className="text-sm text-muted-foreground">Consultez les informations transmises et imprimez un récapitulatif privé (non officiel), accessibles 3 mois après le concert.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Star className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <p className="font-semibold">Déclarer</p>
+                  <p className="text-sm text-muted-foreground">Le bouton « Accéder au GUSO » ouvre guso.fr : vous restez responsable de la déclaration et des cotisations. Jam Connexion ne déclare rien à votre place.</p>
                 </div>
               </div>
             </div>
@@ -462,8 +610,11 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                 <li>• Réponse des musiciens à qui vous confiez une animation</li>
                 <li>• Rappels d'événements (J-3 et Jour J à 13h)</li>
                 <li>• Messages reçus</li>
+                <li>• Réponses à vos propositions de prestation</li>
+                <li>• Informations GUSO transmises par les musiciens</li>
               </ul>
             </div>
+            <p className="text-xs text-muted-foreground" data-testid="guide-badge-note">🔴 La pastille rouge disparaît dès que vous ouvrez vos notifications et revient seulement à la prochaine nouvelle notification.</p>
           </div>
         )
       }
@@ -618,6 +769,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
                 <li>• Messages reçus</li>
               </ul>
             </div>
+            <p className="text-xs text-muted-foreground" data-testid="guide-badge-note">🔴 La pastille rouge disparaît dès que vous ouvrez vos notifications et revient seulement à la prochaine nouvelle notification.</p>
           </div>
         )
       }

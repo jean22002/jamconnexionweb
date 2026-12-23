@@ -407,6 +407,7 @@ export default function MelomaneDashboard() {
   };
 
   const markAllRead = async () => {
+    setUnreadCount(0); // pastille retirée dès l'ouverture
     try {
       await axios.put(`${API}/notifications/read-all`, {}, { 
         headers: { Authorization: `Bearer ${token}` } 

@@ -2771,12 +2771,14 @@ export default function VenueDashboard() {
               {/* Notifications */}
               <Dialog open={showNotificationsDialog} onOpenChange={(open) => {
                 setShowNotificationsDialog(open);
-                if (open && unreadCount > 0) {
-                  // Marquer toutes les notifications comme lues quand on ouvre le panneau
+                if (open && (hookUnreadCount || unreadCount) > 0) {
+                  // Marquer toutes les notifications comme lues quand on ouvre le panneau : pastille retirée tout de suite
+                  setUnreadCount(0); resetUnreadCount();
                   (async () => {
                     try {
                       await axios.put(`${API}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
                       fetchNotifications();
+                      window.dispatchEvent(new Event('refresh-notifications'));
                     } catch (error) {
                       console.error("Error marking notifications as read:", error);
                     }
@@ -2831,11 +2833,13 @@ export default function VenueDashboard() {
               {/* Notifications visible on mobile — Build 279 : état séparé (sinon les 2 fenêtres s'ouvraient l'une sur l'autre) */}
               <Dialog open={showNotificationsMobile} onOpenChange={(open) => {
                 setShowNotificationsMobile(open);
-                if (open && unreadCount > 0) {
+                if (open && (hookUnreadCount || unreadCount) > 0) {
+                  setUnreadCount(0); resetUnreadCount();
                   (async () => {
                     try {
                       await axios.put(`${API}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
                       fetchNotifications();
+                      window.dispatchEvent(new Event('refresh-notifications'));
                     } catch (error) {
                       console.error("Error marking notifications as read:", error);
                     }
@@ -2845,9 +2849,9 @@ export default function VenueDashboard() {
                 <DialogTrigger asChild>
                   <Button variant="ghost" size="sm" className="relative">
                     <Bell className="w-5 h-5" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-xs flex items-center justify-center">
-                        {unreadCount > 9 ? '9+' : unreadCount}
+                    {(hookUnreadCount || unreadCount) > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-xs flex items-center justify-center" data-testid="notifications-badge-mobile">
+                        {(hookUnreadCount || unreadCount) > 9 ? '9+' : (hookUnreadCount || unreadCount)}
                       </span>
                     )}
                   </Button>

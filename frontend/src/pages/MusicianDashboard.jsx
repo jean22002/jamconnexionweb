@@ -1578,9 +1578,12 @@ export default function MusicianDashboard() {
   };
 
   const markAllRead = async () => {
+    // Pastille retirée dès l'ouverture, elle revient seulement avec une nouvelle notification
+    setUnreadCount(0); resetHookUnreadCount();
     try {
       await axios.put(`${API}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
       fetchNotifications();
+      window.dispatchEvent(new Event('refresh-notifications'));
     } catch (error) {
       console.error(error);
     }
@@ -2421,16 +2424,16 @@ export default function MusicianDashboard() {
             <div className="flex md:hidden items-center gap-2">
               {/* Notifications visible on mobile */}
               <Dialog onOpenChange={(open) => {
-                if (open && unreadCount > 0) {
+                if (open && (hookUnreadCount || unreadCount) > 0) {
                   markAllRead();
                 }
               }}>
                 <DialogTrigger asChild>
                   <Button variant="ghost" size="sm" className="relative">
                     <Bell className="w-5 h-5" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive rounded-full text-xs flex items-center justify-center">
-                        {unreadCount > 9 ? '9+' : unreadCount}
+                    {(hookUnreadCount || unreadCount) > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive rounded-full text-xs flex items-center justify-center" data-testid="notifications-badge-mobile">
+                        {(hookUnreadCount || unreadCount) > 9 ? '9+' : (hookUnreadCount || unreadCount)}
                       </span>
                     )}
                   </Button>

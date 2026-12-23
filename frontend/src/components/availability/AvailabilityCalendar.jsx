@@ -12,13 +12,16 @@ export const STATUS = {
   blocked: { label: 'Indisponible (marqué par vous)', cls: 'bg-red-500/25 border-red-400 border-dashed text-red-200', mark: '✕' },
   past: { label: 'Date passée', cls: 'bg-white/5 border-white/10 text-muted-foreground/50', mark: '' },
   unknown: { label: 'Non communiquée', cls: 'bg-white/5 border-white/10 text-muted-foreground/50', mark: '?' },
+  proposed: { label: 'Déjà proposée par vous', cls: 'bg-amber-500/25 border-amber-400 text-amber-100 ring-1 ring-amber-400/60', mark: '✉' },
 };
+const PROPOSAL_FR = { pending: 'proposition en attente de réponse', interested: 'le groupe est intéressé', declined: 'proposition déclinée' };
+const ACTIVE = ['pending', 'interested'];
 
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-const Legend = ({ withBlocked }) => (
+const Legend = ({ withBlocked, withProposed }) => (
   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="availability-legend">
-    {['available', 'unavailable', ...(withBlocked ? ['blocked'] : []), 'unknown'].map((s) => (
+    {['available', 'unavailable', ...(withBlocked ? ['blocked'] : []), ...(withProposed ? ['proposed'] : []), 'unknown'].map((s) => (
       <span key={s} className="flex items-center gap-1.5">
         <span className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${STATUS[s].cls}`}>{STATUS[s].mark}</span>
         {s === 'unknown' ? 'Passée / non communiquée' : STATUS[s].label}
@@ -28,10 +31,11 @@ const Legend = ({ withBlocked }) => (
 );
 
 // Build 325 — calendrier anonymisé : uniquement des dates et des statuts
-export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'], onDayClick, withBlocked = false, reloadKey = 0 }) => {
+export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'], onDayClick, withBlocked = false, withProposed = false, reloadKey = 0 }) => {
   const now = new Date();
   const [month, setMonth] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
   const [days, setDays] = useState(null);
+  const [proposals, setProposals] = useState({});
   const [error, setError] = useState('');
   const min = new Date(now.getFullYear(), now.getMonth(), 1);
   const max = new Date(now.getFullYear() + 1, now.getMonth(), 1);
@@ -39,7 +43,11 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
   const load = useCallback((isLive) => {
     setError('');
     axios.get(`${API}/api/bands/${encodeURIComponent(bandId)}/availability`, { params: { month: monthKey(month) }, headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => isLive() && setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status]))))
+      .then((r) => {
+        if (!isLive()) return;
+        setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status])));
+        setProposals(Object.fromEntries(r.data.days.filter((d) => d.proposal).map((d) => [d.date, d.proposal])));
+      })
       .catch((e) => isLive() && setError(e?.response?.data?.detail?.toString() || 'Impossible de charger les disponibilités'));
   }, [bandId, token, month]);
   useEffect(() => { setDays(null); }, [month]);
@@ -68,21 +76,25 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
           {WEEK.map((w) => <div key={w} className="text-center text-[11px] text-muted-foreground pb-1">{w}</div>)}
           {cells.map((d, i) => {
             if (!d) return <div key={`e${i}`} />;
-            const s = days[d] || 'unknown';
+            const base = days[d] || 'unknown';
+            const prop = proposals[d];
+            const s = prop && ACTIVE.includes(prop) && base !== 'past' ? 'proposed' : base;
             const can = clickable.includes(s);
+            const label = `${STATUS[s].label}${prop ? ` (${PROPOSAL_FR[prop]})` : ''}`;
             return (
               <button key={d} type="button" disabled={!can} onClick={() => onDayClick?.(d, s)}
-                aria-label={`${Number(d.slice(8))} ${MONTHS[month.getMonth()]} : ${STATUS[s].label}`}
+                aria-label={`${Number(d.slice(8))} ${MONTHS[month.getMonth()]} : ${label}`} title={label}
                 className={`aspect-square rounded-lg border text-xs sm:text-sm flex flex-col items-center justify-center transition-colors ${STATUS[s].cls} ${can ? 'cursor-pointer' : 'cursor-default'}`}
-                data-testid={`availability-day-${d}`} data-status={s}>
+                data-testid={`availability-day-${d}`} data-status={s} data-proposal={prop || undefined}>
                 <span className="font-medium">{Number(d.slice(8))}</span>
-                <span className="text-[9px] leading-none opacity-80">{STATUS[s].mark}</span>
+                <span className="text-[9px] leading-none opacity-80">{prop === 'interested' ? '★' : STATUS[s].mark}</span>
+                {prop === 'declined' && <span className="text-[8px] leading-none text-red-300" data-testid={`availability-declined-${d}`}>déclinée</span>}
               </button>
             );
           })}
         </div>
       )}
-      <Legend withBlocked={withBlocked} />
+      <Legend withBlocked={withBlocked} withProposed={withProposed} />
     </div>
   );
 };

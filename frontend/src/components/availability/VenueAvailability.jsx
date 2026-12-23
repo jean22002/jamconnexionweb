@@ -72,12 +72,12 @@ export const VenueAvailabilityButton = ({ band }) => {
         <DialogContent className="glassmorphism border-white/10 max-w-lg" data-testid="venue-availability-dialog">
           <DialogHeader>
             <DialogTitle>Disponibilités — {band.name}</DialogTitle>
-            <DialogDescription>Cliquez sur une date disponible (verte) pour proposer une prestation.</DialogDescription>
+            <DialogDescription>Cliquez sur une date disponible (verte) pour proposer une prestation. Les dates en orange sont celles que vous avez déjà proposées à ce groupe (★ : le groupe est intéressé).</DialogDescription>
           </DialogHeader>
-          <AvailabilityCalendar bandId={band.id} token={token} onDayClick={(d) => setDate(d)} reloadKey={reload} />
+          <AvailabilityCalendar bandId={band.id} token={token} onDayClick={(d) => setDate(d)} reloadKey={reload} withProposed />
         </DialogContent>
       </Dialog>
-      {date && <ProposeDialog bandId={band.id} date={date} token={token} onClose={() => setDate(null)} onSent={() => { setDate(null); setOpen(false); setReload((r) => r + 1); }} />}
+      {date && <ProposeDialog bandId={band.id} date={date} token={token} onClose={() => setDate(null)} onSent={() => { setDate(null); setReload((r) => r + 1); }} />}
     </>
   );
 };

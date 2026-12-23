@@ -198,6 +198,17 @@ def test_declined_and_cancel(mus, ven, db):
     assert p3.status_code == 201
     CREATED.append(p3.json()["id"])
 
+    # dates déjà proposées : marquées pour CET établissement seulement
+    vd = {d["date"]: d for d in _avail(ven).json()["days"]}
+    assert vd[D_OK]["proposal"] == "interested"
+    assert vd[D_DECL]["proposal"] == "declined"
+    assert vd[D_CANCEL]["proposal"] == "pending"
+    assert "proposal" not in vd["2027-01-27"]
+    assert all(set(d.keys()) <= {"date", "status", "proposal"} for d in vd.values())
+    ad = _avail(mus).json()["days"]
+    assert all("proposal" not in d for d in ad)
+
+
 
 # --- Annuaire : availability_shared ---
 def test_directory_flag(mus, ven, db):

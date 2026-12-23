@@ -206,7 +206,17 @@ async def availability(band_id: str, month: str, user: dict = Depends(get_curren
     days = res["days"]
     if not is_admin:  # l'établissement ne distingue pas un blocage manuel d'un événement
         days = {d: ("unavailable" if s == "blocked" else s) for d, s in days.items()}
-    return {"month": month, "days": [{"date": d, "status": s} for d, s in sorted(days.items())]}
+    mine: dict = {}
+    if not is_admin:  # uniquement les propositions de CET établissement
+        venue = await db.venues.find_one({"user_id": user["id"]}, {"_id": 0, "id": 1})
+        if venue:
+            async for p in db.performance_proposals.find(
+                    {"venue_id": venue["id"], "band_keys": {"$in": _keys(band)}, "date": {"$regex": f"^{month}-"},
+                     "status": {"$in": ["pending", "interested", "declined"]}},
+                    {"_id": 0, "date": 1, "status": 1, "created_at": 1}).sort("created_at", 1):
+                mine[p["date"]] = p["status"]
+    return {"month": month, "days": [{"date": d, "status": s, **({"proposal": mine[d]} if d in mine else {})}
+                                     for d, s in sorted(days.items())]}
 
 
 # ---------- Propositions ----------

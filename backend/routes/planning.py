@@ -127,9 +127,17 @@ def _email_application(user_id, status, venue, slot, app_id, plateau_title=None)
     """Email au candidat en arrière-plan (ne bloque jamais la réponse)."""
     import asyncio
     from utils.email import send_application_response_email
-    asyncio.create_task(send_application_response_email(
-        user_id, status, venue.get("name", "l'établissement"), fr_date(slot.get("date")),
-        slot.get("title"), slot.get("time") or slot.get("start_time"), app_id, plateau_title))
+
+    async def _run():
+        # Build 327b — festival / association : nom de l'événement dans l'email
+        from routes.organizer_events import where_label
+        from utils.organizers import is_organizer
+        where, label = await where_label(slot, venue)
+        await send_application_response_email(
+            user_id, status, venue.get("name", "l'établissement"), fr_date(slot.get("date")),
+            slot.get("title"), slot.get("time") or slot.get("start_time"), app_id, plateau_title,
+            where=where, display_name=label, organizer=is_organizer(venue), stage=slot.get("stage"))
+    asyncio.create_task(_run())
 
 
 async def _email_plateau_members(app, status, venue, slot):
@@ -271,6 +279,11 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     )
     
     return PlanningSlotResponse(**slot_doc, applications_count=0, accepted_bands_count=0)
+
+
+async def _wl(slot: dict, venue: dict) -> tuple:
+    from routes.organizer_events import where_label
+    return await where_label(slot, venue)
 
 
 async def _check_event_link(event_id, venue: dict) -> None:
@@ -1658,11 +1671,12 @@ async def _accept_application_impl(app_id: str, request: Request, current_user: 
                 await notify_application_status(other_musician["user_id"], "rejected", f"Créneau du {fr_date(slot.get('date'))}", venue.get("name", "un établissement"))
             except Exception as e:
                 logger.warning(f"Could not send WebSocket notification: {e}")
+            from routes.organizer_events import where_label
             await create_notification(
                 other_musician["user_id"],
                 "application_rejected",
                 "Créneau pourvu",
-                f"Le créneau du {fr_date(slot.get('date'))} chez {venue.get('name', 'l’établissement')} a été pourvu : votre candidature n'a pas été retenue",
+                f"Le créneau du {fr_date(slot.get('date'))} {(await where_label(slot, venue))[0]} a été pourvu : votre candidature n'a pas été retenue",
                 None,
                 data=application_notif_data(other["id"], slot),
             )
@@ -1726,7 +1740,7 @@ async def _accept_application_impl(app_id: str, request: Request, current_user: 
                 musician["user_id"],
                 "application_accepted",
                 "Candidature acceptée!",
-                f"Votre candidature pour le {fr_date(slot.get('date'))} chez {venue['name']} a été acceptée!",
+                f"Votre candidature pour le {fr_date(slot.get('date'))} {(await _wl(slot, venue))[0]} a été acceptée!",
                 f"/venue/{venue['id']}",
                 data=application_notif_data(app_id, slot),
                 push=False,
@@ -1737,7 +1751,7 @@ async def _accept_application_impl(app_id: str, request: Request, current_user: 
                     recipients=[musician["user_id"]],
                     data={
                         "title": "🎉 Candidature acceptée !",
-                        "message": f"{venue['name']} a accepté votre candidature du {fr_date(slot.get('date'))}",
+                        "message": f"{(await _wl(slot, venue))[1]} a accepté votre candidature du {fr_date(slot.get('date'))}",
                         "action_url": "/(tabs)/applications",
                         # Build 152.18 — deeplink explicite pour SuprSend (route liste mobile)
                         "deeplink": "jamconnexion:///(tabs)/applications",
@@ -1899,7 +1913,7 @@ async def reject_application(app_id: str, request: Request, current_user: dict =
                 musician["user_id"], 
                 "application_rejected",
                 "Candidature non retenue",
-                f"Votre candidature pour le {fr_date(slot.get('date'))} n'a pas été retenue",
+                f"Votre candidature pour le {fr_date(slot.get('date'))} {(await _wl(slot, venue))[0]} n'a pas été retenue",
                 None,
                 data=application_notif_data(app_id, slot),
             )

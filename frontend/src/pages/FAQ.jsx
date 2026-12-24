@@ -65,6 +65,18 @@ export default function FAQ() {
       answer: "Sur un concert confirmé déclaré au GUSO, cliquez sur « Préparer les déclarations GUSO », cochez les musiciens qui joueront réellement (et ajoutez si besoin des artistes externes), puis « Demander les informations GUSO ». Chaque musicien PRO confirme lui-même la transmission de ses informations ; vous suivez l'avancement, consultez les informations transmises et pouvez imprimer un récapitulatif privé. Jam Connexion ne fait aucune déclaration : vous restez responsable de vos déclarations et cotisations sur guso.fr."
     },
     {
+      question: "Je suis un festival, une association ou un organisateur d'événements : puis-je utiliser Jam Connexion ?",
+      answer: "Oui. À l'inscription, cochez « Je suis un festival, une association ou un organisateur d'événements » et choisissez votre catégorie : votre espace et votre guide de démarrage sont adaptés. L'essai et l'abonnement sont les mêmes que pour un établissement. Vous n'avez pas besoin d'un lieu fixe : l'adresse de votre organisation reste masquée sauf si vous choisissez de l'afficher."
+    },
+    {
+      question: "Comment préparer la programmation de mon festival ?",
+      answer: "Dans l'onglet 🎪, créez la fiche de votre événement (nom, dates, lieu réel, scènes, styles), puis rattachez-y autant d'appels à candidatures que nécessaire : par journée, par scène ou par style, même plusieurs le même jour. Indiquez le nombre de places : vous pouvez accepter plusieurs artistes par appel, qui reste ouvert tant qu'il reste des places. La vue « Programmation » distingue les appels ouverts, les candidatures en cours de sélection et les prestations confirmées."
+    },
+    {
+      question: "Quand ma programmation devient-elle publique ?",
+      answer: "Uniquement quand vous cliquez sur « Publier la programmation ». Avant, les artistes retenus voient leur prestation dans leur planning mais rien n'apparaît publiquement. Après publication, elle figure dans l'agenda, les alertes locales des mélomanes et le mail du jeudi, au lieu réel de l'événement. Vous pouvez la masquer à nouveau à tout moment."
+    },
+    {
       question: "Puis-je obtenir la fiche technique d'un groupe ?",
       answer: "Oui. Depuis la fiche du groupe ou de la soirée, demandez la fiche technique : l'artiste reçoit votre demande et décide de vous l'envoyer ou non."
     },
@@ -122,6 +134,10 @@ export default function FAQ() {
     {
       question: "Puis-je montrer mes disponibilités aux établissements ?",
       answer: "Oui, si vous le souhaitez. Dans le planning de chaque groupe ou projet, son administrateur peut activer « Partager mes disponibilités avec les établissements » (désactivé par défaut) et marquer des dates « indispo ». Les établissements voient seulement si une date est libre ou non, jamais vos concerts, lieux ou cachets. Ils peuvent alors vous envoyer une proposition de prestation, que vous acceptez ou déclinez ; rien n'est réservé automatiquement."
+    },
+    {
+      question: "Puis-je candidater aux festivals et associations ?",
+      answer: "Oui. Dans « Trouver une scène », filtrez par organisateur (Festivals, Associations, Organisateurs d'événements) et par dates. Les fiches indiquent l'étiquette « Festival » ou « Association », l'événement, la scène, la durée, le nombre de places et la date limite. Vous candidatez comme pour un établissement, en votre nom ou au nom d'un groupe dont vous êtes l'administrateur. Les festivals peuvent aussi être affichés sur la carte avec Musicien PRO."
     },
     {
       question: "Qu'est-ce que l'Assistant GUSO ?",

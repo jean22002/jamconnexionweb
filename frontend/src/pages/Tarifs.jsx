@@ -103,6 +103,7 @@ export default function Tarifs() {
     "Demande de fiche technique d'un groupe ou projet, envoyée après accord de l'artiste",
     "Assistant GUSO : demandez aux musiciens leurs informations de déclaration et suivez qui les a transmises (la déclaration reste faite par vous sur guso.fr)",
     "Annuaire des musiciens PRO déclarables GUSO",
+    "Festivals, associations et organisateurs d'événements : fiches Événement (lieu réel, dates, scènes), plusieurs appels par événement, sélection de plusieurs artistes et programmation publiée quand vous le décidez",
     "Système d'avis et notation par les musiciens",
     "Badge établissement vérifié pour plus de crédibilité",
     "Support prioritaire avec réponse rapide"
@@ -337,6 +338,7 @@ export default function Tarifs() {
               </div>
               <div className="min-w-0">
                 <h2 className="font-heading font-bold text-2xl lg:text-xl xl:text-2xl min-w-0">Établissement</h2>
+                <p className="text-xs text-muted-foreground" data-testid="venue-plan-organizers">Bars, restaurants, salles, festivals, associations et organisateurs d'événements</p>
                 {billingCycle === "monthly" ? (
                   <p className="text-2xl font-bold text-primary" data-testid="venue-price">
                     9,99€ <span className="text-base text-muted-foreground">/mois</span>

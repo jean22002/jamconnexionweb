@@ -8,7 +8,61 @@ import {
   Radio, Filter, Share2, Star, UserPlus, Music2, Plus
 } from 'lucide-react';
 
-const GuideModal = ({ isOpen, onClose, userRole }) => {
+// Build 327b — guide des festivals / associations / organisateurs
+const GStep = ({ intro, items }) => (
+  <div className="space-y-4">
+    <p className="text-muted-foreground">{intro}</p>
+    <div className="space-y-3 text-left max-w-md mx-auto">
+      {items.map(([Icon, t, x]) => (
+        <div key={t} className="flex items-start gap-3">
+          <Icon className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
+          <div><p className="font-semibold">{t}</p><p className="text-sm text-muted-foreground">{x}</p></div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const organizerSteps = (word) => [
+  { title: `🎪 Bienvenue sur Jam Connexion !`, icon: <Building2 className="w-12 h-12 text-primary" />, content: (
+    <GStep intro={`Préparez la programmation de votre ${word}, recevez des candidatures ciblées et sélectionnez vos artistes.`} items={[
+      [Star, "Mêmes conditions qu'un établissement", "Essai gratuit et abonnement identiques, détaillés sur la page Tarifs."],
+      [Users, "Groupes, solistes, DJ, animateurs", "Recrutez tous les types d'artistes inscrits sur Jam Connexion."],
+    ]} />) },
+  { title: `🏷️ Le profil de votre ${word}`, icon: <Building2 className="w-12 h-12 text-cyan-500" />, content: (
+    <GStep intro="Une fiche attractive, sans lieu fixe obligatoire." items={[
+      [Share2, "Présentation", "Logo, galerie, présentation, styles recherchés, site et réseaux sociaux."],
+      [MapPin, "Adresse de l'organisation", "Masquée par défaut : seule la ville apparaît. Vous pouvez choisir de l'afficher dans votre profil."],
+    ]} />) },
+  { title: "📅 Vos événements", icon: <Calendar className="w-12 h-12 text-purple-500" />, content: (
+    <GStep intro="Onglet 🎪 : créez chaque événement une seule fois." items={[
+      [Calendar, "Dates et scènes", "Nom, période (du… au…), scènes et styles recherchés."],
+      [MapPin, "Lieu réel", "C'est le lieu de l'événement qui sert à la carte, aux recherches par région et aux alertes, jamais l'adresse administrative."],
+    ]} />) },
+  { title: "📣 Appels à candidatures", icon: <Plus className="w-12 h-12 text-green-500" />, content: (
+    <GStep intro="« Appel à candidatures » sur la fiche de l'événement pré-remplit le formulaire." items={[
+      [Plus, "Plusieurs appels", "Une journée, une scène ou un style par appel, même plusieurs le même jour."],
+      [Filter, "Précisions", "Type d'artiste, styles, nombre de places, durée de prestation, conditions de rémunération et date limite facultative."],
+    ]} />) },
+  { title: "✅ Sélection des artistes", icon: <UserPlus className="w-12 h-12 text-amber-500" />, content: (
+    <GStep intro="Onglet Candidatures : consultez profils, vidéos et liens, puis choisissez." items={[
+      [MessageSquare, "Échanger", "Contactez les candidats par la messagerie interne."],
+      [Users, "Plusieurs places", "Acceptez jusqu'au nombre de places : l'appel reste ouvert tant qu'il en reste, les non-retenus sont prévenus ensuite."],
+    ]} />) },
+  { title: "🎶 Programmation & publication", icon: <Radio className="w-12 h-12 text-pink-500" />, content: (
+    <GStep intro="« Programmation » montre les appels ouverts, les candidatures en cours et les prestations confirmées." items={[
+      [Calendar, "Privée par défaut", "Rien n'est public tant que vous n'avez pas cliqué sur « Publier la programmation »."],
+      [Bell, "Après publication", "Votre programmation apparaît dans l'agenda, les alertes locales des mélomanes et le mail du jeudi."],
+    ]} />) },
+  { title: "🔎 Groupes & artistes", icon: <Search className="w-12 h-12 text-cyan-500" />, content: (
+    <GStep intro="Allez aussi chercher les artistes vous-même." items={[
+      [Filter, "4 types", "Groupes, Artistes, Animateurs et DJ, avec filtres par style, région et département."],
+      [Calendar, "Disponibilités partagées", "Consultez les dates libres et envoyez une proposition de prestation."],
+      [Award, "Assistant GUSO", "Disponible seulement pour une prestation déclarée au GUSO, si ce dispositif vous concerne."],
+    ]} />) },
+];
+
+const GuideModal = ({ isOpen, onClose, userRole, venueType }) => {
   const [currentStep, setCurrentStep] = useState(0);
 
   // Guides adaptés selon le profil
@@ -776,6 +830,8 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
     ]
   };
 
+  const ORG_WORD = { "Festival": "festival", "Association culturelle ou musicale": "association" };
+  guides.organizer = [...organizerSteps(ORG_WORD[venueType] || "événement"), guides.venue[guides.venue.length - 1]];
   const currentGuide = guides[userRole] || guides.musician;
   const totalSteps = currentGuide.length;
 

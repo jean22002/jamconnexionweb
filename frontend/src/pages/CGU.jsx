@@ -58,6 +58,7 @@ export default function CGU() {
               <li>Partage facultatif des disponibilités des groupes et projets, et propositions de prestation des établissements (sans réservation automatique)</li>
               <li>Fiche technique de projet, transmise uniquement avec l'accord de l'artiste</li>
               <li>Assistant GUSO : aide à la collecte des informations nécessaires aux déclarations GUSO (sans déclaration automatique)</li>
+              <li>Espace dédié aux festivals, associations et organisateurs d'événements : fiches Événement, appels à candidatures et programmation publiée à leur initiative</li>
               <li>Abonnement aux établissements</li>
             </ul>
           </section>

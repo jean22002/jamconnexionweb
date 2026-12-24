@@ -218,3 +218,16 @@ async def event_label(slot: dict, venue: dict) -> str:
         ev = await db.organizer_events.find_one({"id": slot["organizer_event_id"]}, {"_id": 0, "name": 1})
         name = (ev or {}).get("name")
     return f" pour votre {org_word(venue)} {name or venue.get('name') or ''}".rstrip()
+
+
+async def where_label(slot: dict, venue: dict) -> tuple:
+    """Build 327b — (« chez Le Bar » | « pour le festival « Jazz en Vignes » », nom affiché) pour les réponses aux candidatures."""
+    from utils.organizers import is_organizer as _is_org, category_key
+    name = (venue or {}).get("name") or "l'établissement"
+    if not _is_org(venue):
+        return f"chez {name}", name
+    if slot.get("organizer_event_id"):
+        ev = await db.organizer_events.find_one({"id": slot["organizer_event_id"]}, {"_id": 0, "name": 1})
+        name = (ev or {}).get("name") or name
+    art = {"festival": "le festival", "association": "l'association", "organisateur": "l'événement"}[category_key(venue)]
+    return f"pour {art} « {name} »", name

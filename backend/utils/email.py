@@ -678,8 +678,9 @@ async def send_password_reset_email(name: str, email: str, reset_token: str) -> 
 
 async def send_application_response_email(user_id: str, status: str, venue_name: str, date_label: str,
                                           slot_title: str = None, time: str = None, app_id: str = None,
-                                          plateau_title: str = None) -> bool:
-    """Build 320y — email au musicien : candidature acceptée, refusée ou créneau pourvu."""
+                                          plateau_title: str = None, where: str = None, display_name: str = None,
+                                          organizer: bool = False, stage: str = None) -> bool:
+    """Build 320y — email au musicien : candidature acceptée, refusée ou créneau pourvu (327b : festivals / associations)."""
     try:
         from utils import get_db
         from utils.notification_preferences import should_send_notification
@@ -694,20 +695,28 @@ async def send_application_response_email(user_id: str, status: str, venue_name:
         if plateau_title:
             title_line += f"<p style='margin:0 0 8px;color:#fbbf24'>🎸 Plateau « {plateau_title} »</p>"
         who = f"du plateau « {plateau_title} »" if plateau_title else ""
+        where = where or f"chez {venue_name}"
+        shown = display_name or venue_name
+        where_html = where.replace(shown, f"<strong>{shown}</strong>", 1)
+        if stage:
+            title_line += f"<p style='margin:0 0 8px;color:#cbd5e1'>🎪 Scène : {stage}</p>"
+        if organizer and display_name and display_name != venue_name:
+            title_line += f"<p style='margin:0 0 8px;color:#cbd5e1'>Organisé par {venue_name}</p>"
+        partner = "l'organisateur" if organizer else "l'établissement"
         if status == "accepted":
-            subject = f"🎉 {'Plateau accepté' if plateau_title else 'Candidature acceptée'} chez {venue_name}"
+            subject = f"🎉 {'Plateau accepté' if plateau_title else 'Candidature acceptée'} {where}"
             headline = "Votre candidature est acceptée !"
-            body = f"<strong>{venue_name}</strong> a retenu votre candidature {who} pour le <strong>{when}</strong>. Le concert est ajouté à votre planning et vous pouvez maintenant échanger avec l'établissement."
+            body = f"<strong>{shown}</strong> a retenu votre candidature {who} pour le <strong>{when}</strong>. La prestation est ajoutée à votre planning et vous pouvez maintenant échanger avec {partner}."
             color = "#22c55e"
         elif status == "slot_filled":
-            subject = f"Créneau pourvu chez {venue_name}"
+            subject = f"Créneau pourvu {where}"
             headline = "Créneau pourvu"
-            body = f"Le créneau du <strong>{when}</strong> chez <strong>{venue_name}</strong> a été pourvu : votre candidature {who} n'a pas été retenue. D'autres créneaux vous attendent sur Jam Connexion !"
+            body = f"Le créneau du <strong>{when}</strong> {where_html} a été pourvu : votre candidature {who} n'a pas été retenue. D'autres appels à candidatures vous attendent sur Jam Connexion !"
             color = "#f59e0b"
         else:
-            subject = f"{'Plateau non retenu' if plateau_title else 'Candidature non retenue'} chez {venue_name}"
+            subject = f"{'Plateau non retenu' if plateau_title else 'Candidature non retenue'} {where}"
             headline = "Candidature non retenue"
-            body = f"Votre candidature {who} pour le <strong>{when}</strong> chez <strong>{venue_name}</strong> n'a pas été retenue cette fois-ci. D'autres créneaux vous attendent sur Jam Connexion !"
+            body = f"Votre candidature {who} pour le <strong>{when}</strong> {where_html} n'a pas été retenue cette fois-ci. D'autres appels à candidatures vous attendent sur Jam Connexion !"
             color = "#ef4444"
         html = f"""<div style="background:#0f172a;padding:32px 16px;font-family:Arial,sans-serif">
   <div style="max-width:560px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;color:#e2e8f0">

@@ -2956,7 +2956,7 @@ export default function VenueDashboard() {
           <h1 className="font-heading font-bold text-3xl mb-2">
             Bienvenue, <span className="text-gradient">{profile?.name || user?.name}</span>!
           </h1>
-          <p className="text-muted-foreground">Gérez votre établissement et vos événements</p>
+          <p className="text-muted-foreground">{isOrganizerType(profile?.venue_type) ? `Gérez votre ${organizerLabels(profile?.venue_type).word}, vos appels à candidatures et votre programmation` : "Gérez votre établissement et vos événements"}</p>
         </div>
 
         {/* Profile Completion Alert - Masqué si profil complet */}
@@ -4582,7 +4582,8 @@ export default function VenueDashboard() {
         <GuideModal 
           isOpen={showGuideModal} 
           onClose={() => setShowGuideModal(false)} 
-          userRole="venue" 
+          userRole={isOrganizerType(profile?.venue_type) ? "organizer" : "venue"} 
+          venueType={profile?.venue_type}
         />
 
       </main>

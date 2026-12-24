@@ -2391,3 +2391,28 @@ async def get_invoice_file(
         filename=filename
     )
 
+
+
+# Build 327d — changement rapide du statut de paiement depuis les cartes (sans la fenêtre de modification)
+class PaymentStatusBody(BaseModel):
+    payment_status: str
+
+
+_PAY_COLLECTIONS = {"concert": "concerts", "jam": "jams", "karaoke": "karaoke", "spectacle": "spectacle"}
+
+
+@router.patch("/events/{kind}/{event_id}/payment-status")
+async def quick_payment_status(kind: str, event_id: str, body: PaymentStatusBody, current_user: dict = Depends(get_current_user)):
+    col = _PAY_COLLECTIONS.get(kind)
+    if not col or body.payment_status not in ("pending", "paid", "cancelled"):
+        raise HTTPException(status_code=400, detail="Statut de paiement invalide")
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    if current_user.get("role") != "venue" or not venue:
+        raise HTTPException(status_code=403, detail="Réservé à l'établissement")
+    now = datetime.now(timezone.utc).isoformat()
+    res = await db[col].update_one({"id": event_id, "venue_id": venue["id"]},
+                                   {"$set": {"payment_status": body.payment_status, "payment_status_updated_at": now,
+                                             **({"paid_at": now} if body.payment_status == "paid" else {})}})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+    return {"payment_status": body.payment_status}

@@ -26,7 +26,12 @@ export default function GusoMusiciansSection() {
   const [pagination, setPagination] = useState({ page: 1, total: 0, total_pages: 1, has_next: false, has_prev: false });
   const [venueLocation, setVenueLocation] = useState({ has_geo: false });
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  // Build 327d — boutons « Artistes GUSO » / « Profils inscrits sur Jam » (l'un, l'autre ou les deux)
+  const [showGuso, setShowGuso] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+  const scope = showAll ? "all" : "guso";
+  const none = !showGuso && !showAll;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [maxRadius, setMaxRadius] = useState(null); // null = illimité
@@ -41,7 +46,8 @@ export default function GusoMusiciansSection() {
     (async () => {
       setLoading(true);
       try {
-        const params = { page, limit: PAGE_SIZE };
+        if (none) { setMusicians([]); setPagination({ total: 0, total_pages: 1 }); return; }
+        const params = { page, limit: PAGE_SIZE, scope };
         if (search) params.search = search;
         if (maxRadius !== null) params.max_radius_km = maxRadius;
         if (region) params.region = region;
@@ -64,12 +70,12 @@ export default function GusoMusiciansSection() {
     return () => {
       cancelled = true;
     };
-  }, [token, page, search, maxRadius, region, department]);
+  }, [token, page, search, maxRadius, region, department, scope, none]);
 
   // Reset to page 1 when search or radius changes
   useEffect(() => {
     setPage(1);
-  }, [search, maxRadius, region, department]);
+  }, [search, maxRadius, region, department, scope]);
 
   const total = pagination.total || 0;
   const showPagination = useMemo(() => (pagination.total_pages || 1) > 1, [pagination.total_pages]);
@@ -91,10 +97,10 @@ export default function GusoMusiciansSection() {
           <span className="text-2xl leading-none">🎫</span>
           <div>
             <h3 className="font-heading font-semibold text-emerald-200 text-lg">
-              Musiciens déclarables GUSO
+              {showAll && showGuso ? "Profils inscrits & artistes GUSO" : showAll ? "Profils inscrits sur Jam" : "Musiciens déclarables GUSO"}
             </h3>
             <p className="text-xs text-emerald-300/70 mt-0.5">
-              Musiciens PRO pouvant vous transmettre leurs informations GUSO via l’Assistant GUSO
+              {showAll ? "Tous les musiciens inscrits ; le badge 🎫 signale ceux déclarables GUSO" : "Musiciens PRO pouvant vous transmettre leurs informations GUSO via l’Assistant GUSO"}
             </p>
           </div>
         </div>
@@ -135,6 +141,15 @@ export default function GusoMusiciansSection() {
             )}
           </div>
 
+          <div className="flex flex-wrap gap-2" data-testid="venue-profiles-scope">
+            {[["guso", "🎫 Artistes GUSO", showGuso, setShowGuso], ["all", "👥 Profils inscrits sur Jam", showAll, setShowAll]].map(([k, l, on, set]) => (
+              <button key={k} type="button" onClick={() => set(!on)} aria-pressed={on} data-testid={`venue-scope-${k}`}
+                className={`px-4 py-2 rounded-full text-sm border transition-colors ${on ? "bg-emerald-500/25 border-emerald-500/60 text-white" : "border-white/10 text-muted-foreground hover:border-emerald-500/40"}`}>
+                {l}{on ? " ✓" : ""}
+              </button>
+            ))}
+          </div>
+          {none && <p className="text-sm text-muted-foreground" data-testid="venue-scope-none">Activez au moins un des deux boutons pour afficher des profils.</p>}
           <div className="flex flex-col sm:flex-row gap-2" data-testid="venue-guso-location-filter">
             <select value={region} onChange={(e) => { setRegion(e.target.value); setDepartment(""); }} data-testid="venue-guso-region"
               className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm">
@@ -262,7 +277,8 @@ export default function GusoMusiciansSection() {
                         {m.department && <span>· {m.department}</span>}
                       </p>
                     )}
-                    <p className="text-xs text-emerald-300 mt-0.5">🎫 Déclarable GUSO</p>
+                    {m.region && <p className="text-xs text-muted-foreground">{m.region}</p>}
+                    {m.guso_ready && <p className="text-xs text-emerald-300 mt-0.5">🎫 Déclarable GUSO</p>}
                   </div>
 
                   <div className="flex flex-col gap-1 flex-shrink-0">

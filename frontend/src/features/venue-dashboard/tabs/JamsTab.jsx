@@ -1,3 +1,4 @@
+import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { Button } from "../../../components/ui/button";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { Plus, Edit, Trash2, Calendar, Clock, Music, Users } from "lucide-react";
@@ -145,7 +146,8 @@ export default function JamsTab({
                   </span>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <PaymentQuickButton event={jam} kind="jam" />
                 <Button
                   variant="outline"
                   size="sm"

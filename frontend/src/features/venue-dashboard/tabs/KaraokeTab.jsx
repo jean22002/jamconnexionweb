@@ -1,3 +1,4 @@
+import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { Button } from "../../../components/ui/button";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { JamOrganizerField, RepeatWeeklyField, HOST_STATUS } from "./JamOrganizerField";
@@ -188,7 +189,8 @@ export default function KaraokeTab({
                   </div>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <PaymentQuickButton event={karaoke} kind="karaoke" />
                 <Button
                   variant="outline"
                   size="sm"

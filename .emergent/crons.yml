@@ -32,7 +32,7 @@ crons:
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
   - name: winback-relances
-    description: "Chaque jour à 11h : suspend les établissements dont l'essai est fini et relance par email (2 fois max, à 2 mois d'intervalle) les établissements et musiciens PRO non abonnés"
+    description: "Chaque jour à 11h : suspend les établissements dont l'essai est fini et relance par email (2 fois max, à 2 mois d'intervalle) les établissements et musiciens PRO non abonnés ; rappelle aussi aux établissements les prestations passées depuis 7 jours encore « Paiement en attente »"
     cron: "0 11 * * *"
     timezone: "Europe/Paris"
     endpoint: "{{BASE_URL}}/api/cron/winback"

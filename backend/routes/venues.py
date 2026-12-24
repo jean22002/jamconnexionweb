@@ -767,6 +767,7 @@ async def list_guso_musicians_for_venue(
     max_radius_km: Optional[float] = Query(None, ge=0, description="Optional radius filter (km)"),
     region: Optional[str] = Query(None, max_length=60),
     department: Optional[str] = Query(None, max_length=3),
+    scope: str = Query("guso", pattern="^(guso|all)$"),
     current_user: dict = Depends(get_current_user),
 ):
     """
@@ -791,6 +792,8 @@ async def list_guso_musicians_for_venue(
         "subscription_tier": "pro", "subscription_status": {"$in": ["trialing", "active"]},
         "pseudo": {"$exists": True, "$ne": ""},
     }
+    if scope == "all":  # Build 327d — tous les profils musiciens inscrits (badge GUSO conservé)
+        query = {"pseudo": {"$exists": True, "$ne": ""}}
 
     # Build 327c — filtres Région / Département (code, nom ou code postal)
     loc = []
@@ -820,6 +823,7 @@ async def list_guso_musicians_for_venue(
         "profile_image": 1,
         "city": 1,
         "department": 1,
+        "region": 1,
         "postal_code": 1,
         "latitude": 1,
         "longitude": 1,
@@ -867,6 +871,8 @@ async def list_guso_musicians_for_venue(
     start = (page - 1) * limit
     end = start + limit
     page_items = all_musicians[start:end]
+    for m in page_items:
+        m["guso_ready"] = bool(m.get("guso_number_set")) and m.get("subscription_tier") == "pro" and m.get("subscription_status") in ("trialing", "active")
 
     return {
         "musicians": page_items,

@@ -1,3 +1,4 @@
+import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { GusoAssistant } from '../../../components/guso/GusoAssistant';
 import { useState, useEffect } from "react";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
@@ -571,7 +572,8 @@ export default function ConcertsTab({
                   </div>
                 </div>
               </div>
-              <div className="flex gap-2 mt-3">
+              <div className="flex flex-wrap gap-2 mt-3">
+                <PaymentQuickButton event={concert} kind="concert" />
                 <Button
                   variant="outline"
                   size="sm"

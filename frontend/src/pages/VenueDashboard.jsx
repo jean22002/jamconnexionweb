@@ -49,6 +49,7 @@ import SocialLinks from "../components/SocialLinks";
 import { StarRating } from "../components/StarRating";
 import { toast } from "sonner";
 import GuideModal from "../components/GuideModal";
+import { PaymentQuickButton } from "../features/venue-dashboard/components/PaymentQuickButton";
 import OrganizerEventsTab from "../features/venue-dashboard/tabs/OrganizerEventsTab";
 import { isOrganizerType, organizerLabels } from "../data/organizers";
 import { useCgvConsent } from '../components/CgvConsent';
@@ -2449,6 +2450,13 @@ export default function VenueDashboard() {
     }
   };
 
+  // Build 327d — rafraîchir après « Marquer payé » sur une carte
+  useEffect(() => {
+    const h = () => fetchEvents();
+    window.addEventListener("venue-events-refresh", h);
+    return () => window.removeEventListener("venue-events-refresh", h);
+  });
+
   // Fonctions pour éditer les événements
   const handleEditEvent = (event, type) => {
     setSelectedEvent(event);
@@ -3237,7 +3245,7 @@ export default function VenueDashboard() {
               className={`rounded-full whitespace-nowrap flex-shrink-0 px-4 ${isSubscriptionExpired ? 'opacity-50 cursor-not-allowed' : ''}`}
               data-testid="venue-tab-guso"
             >
-              🎫 Artistes GUSO {isSubscriptionExpired && '🔒'}
+              👥 Profils inscrits sur Jam {isSubscriptionExpired && '🔒'}
             </TabsTrigger>
             <TabsTrigger 
               value="reviews" 
@@ -3632,6 +3640,7 @@ export default function VenueDashboard() {
                       {spectacle.description && (
                         <p className="text-muted-foreground text-sm mt-3">{spectacle.description}</p>
                       )}
+                      <div className="mt-3"><PaymentQuickButton event={spectacle} kind="spectacle" /></div>
                     </div>
                     );
                   })}
@@ -3722,9 +3731,9 @@ export default function VenueDashboard() {
           {/* Build 216 — Onglet dédié "Artistes GUSO" (déplacé depuis Candidatures pour accès rapide) */}
           <TabsContent value="guso" data-testid="venue-content-guso">
             <div className="mb-4">
-              <h2 className="text-2xl font-heading font-bold mb-1">🎫 Artistes déclarables GUSO</h2>
+              <h2 className="text-2xl font-heading font-bold mb-1">👥 Profils inscrits sur Jam</h2>
               <p className="text-sm text-muted-foreground">
-                Musiciens PRO pouvant vous transmettre leurs informations via l’Assistant GUSO. Vous restez responsable de vos déclarations sur guso.fr.
+                Choisissez « Artistes GUSO », « Profils inscrits sur Jam » ou les deux, puis affinez par région et département. Pour le GUSO, vous restez responsable de vos déclarations sur guso.fr.
               </p>
             </div>
             <GusoMusiciansSection />

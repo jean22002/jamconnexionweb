@@ -402,6 +402,11 @@ async def cron_winback(request: Request, authorization: str | None = Header(None
             await send_winbacks(planning.db)
         except Exception as e:
             logger.error(f"Winback failed: {e}")
+        try:
+            from utils.payment_reminders import send_payment_reminders  # Build 327d
+            await send_payment_reminders(planning.db)
+        except Exception as e:
+            logger.error(f"Payment reminders failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
 

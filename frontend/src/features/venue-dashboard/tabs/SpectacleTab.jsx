@@ -1,3 +1,4 @@
+import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { Button } from "../../../components/ui/button";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { HOST_STATUS } from "./JamOrganizerField";
@@ -70,7 +71,8 @@ export default function SpectacleTab({
                   </span>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <PaymentQuickButton event={spectacle} kind="spectacle" />
                 <Button
                   variant="outline"
                   size="sm"

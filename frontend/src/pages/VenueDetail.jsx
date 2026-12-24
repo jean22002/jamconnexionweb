@@ -903,6 +903,9 @@ export default function VenueDetail() {
               <div className="space-y-6">
                 <div className="glassmorphism rounded-2xl p-6 space-y-4">
                   <h2 className="font-heading font-semibold text-lg">Contact</h2>
+                  {!venue.phone && !venue.website && !venue.facebook && !venue.instagram && (
+                    <p className="text-sm text-muted-foreground" data-testid="venue-contact-messaging">Contact via la messagerie Jam Connexion</p>
+                  )}
                   {venue.phone && (
                     <a href={`tel:${venue.phone}`} className="flex items-center gap-3 text-muted-foreground hover:text-white transition-colors">
                       <Phone className="w-5 h-5 text-primary" /><span>{venue.phone}</span>

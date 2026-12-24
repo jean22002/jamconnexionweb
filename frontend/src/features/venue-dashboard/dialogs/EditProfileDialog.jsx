@@ -1,4 +1,4 @@
-import { VENUE_TYPES, LEGACY_VENUE_TYPES, isOrganizerType } from "../../../data/organizers";
+import { VENUE_TYPES, LEGACY_VENUE_TYPES, isOrganizerType, organizerLabels } from "../../../data/organizers";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { AddressAutocomplete } from '../../../components/AddressAutocomplete';
@@ -89,7 +89,7 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
       <DialogContent className="glassmorphism border-white/10 max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">
-            Éditer le profil de l'établissement
+            {isOrganizerType(formData.venue_type) ? `Éditer le profil — ${organizerLabels(formData.venue_type).mine}` : "Éditer le profil de l'établissement"}
           </DialogTitle>
         </DialogHeader>
 
@@ -128,7 +128,7 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Nom de l'établissement *</Label>
+                <Label>{organizerLabels(formData.venue_type).name} *</Label>
                 <Input 
                   value={formData.name || ""} 
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })} 

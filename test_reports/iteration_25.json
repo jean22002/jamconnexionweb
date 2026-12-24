@@ -1,0 +1,47 @@
+{
+  "summary": "Build 327 frontend E2E for festivals / associations / organisateurs (preview, db jamconnexion_test). Tested at 1920px and 390px: signup category picker, edit-profile category, organizer tabs, event CRUD, 2 calls on the same day, programme dialog, publish/hide, musician PRO find-stage filters and apply, 2-place acceptance limit, public festival page (badge, admin address hidden then shown, lineup after publish), map organizers toggle (FREE vs PRO), and the bar-venue regression. Everything works after 2 small frontend fixes made by the tester: (1) the edit dialog did not show the saved category or admin-address value, (2) the 409 'places full' message was replaced by a generic 'Erreur' toast. Some UX issues remain for the main agent.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/organizer-events/mine, /program, /auth/me", "issue": "Each call takes about 1.2-1.6 s, while /api/health takes about 0.13 s. The slowness is shared by all logged-in calls, not specific to Build 327. Combined with no optimistic UI update, the event list and publish status refresh about 1.5-2 s after the success toast (create also geocodes, about 1.8 s), so users may click twice."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VenueDashboard fetchProfile -> EditProfileDialog", "issue": "FIXED BY TESTER: setFormData did not include venue_type or show_admin_address. After a reload, 'Catégorie' showed 'Sélectionner une catégorie' for a Festival, and the admin-address switch was hidden until the category was picked again. The backend kept the stored values, so no data was lost.", "selector": "[data-testid='edit-venue-type']", "priority": "HIGH"},
+      {"component": "VenueDashboard handleApplication", "issue": "FIXED BY TESTER: the catch block showed a generic 'Erreur', so the 409 'Toutes les places de cet appel sont déjà attribuées (2/2)' was never shown. It now shows the backend detail.", "selector": "[data-testid^='accept-application-']", "priority": "HIGH"},
+      {"component": "ApplicationsModal", "issue": "Rows have no status badge, and 'Accepter seul' / 'Refuser' stay visible for applications that are already accepted or that were auto-rejected when the call filled up (the 3rd one was auto-set to 'rejected' after the 2nd acceptance). The organizer cannot tell who is confirmed.", "selector": "[data-testid^='application-row-']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "FindStageTab at 390px", "issues": ["The 'Dates de prestation' row (two date inputs in a flex gap-2 row) goes past the card's right edge (input ends at about x=378 while the card ends at about x=374). Add min-w-0 / flex-1 or stack the inputs on mobile."]},
+      {"screen": "OrganizerEventsTab card (desktop, 2 columns)", "issues": ["The edit and delete icons wrap onto a lone second row under the 3 buttons; the actions look unbalanced."]},
+      {"screen": "French wording / labels not adapted for organizers", "issues": ["EditProfileDialog title still says 'Éditer le profil de l'établissement' and the label says 'Nom de l'établissement *' for a Festival (VenueRegister adapts this label).", "VenueRegister heading 'Créez votre compte établissement' / 'Inscription Établissement' does not change with the category.", "FestivalSlotFields empty-state hint mentions the « Événements & programmation » tab, but for Festival the tab is « Éditions & programmation ». Use organizerLabels(venueType).events.", "Venue onboarding guide says 'Bienvenue Établissement ! ... animer vos soirées' for festivals.", "MapTab: in organizer mode the header still reads 'Carte des établissements · N établissement(s) disponible(s)' (it showed 0 for the PRO user) while bars are hidden. The toggle is an exclusive mode (bars hidden when 'Actif'); consider saying so or renaming the button to 'Masquer'.", "The same-day refusal toast for bars shows an ISO date ('le 2027-03-09'); this predates Build 327."]},
+      {"screen": "Public venue page /venue/<id>", "issues": ["When the admin address is hidden, the 'Contact' card on the right is empty. Hide the card or say 'Contact via la messagerie'.", "At 390px the long venue name is cut off in the hero ('TEST Établiss…')."]},
+      {"screen": "Testability", "issues": ["Venue-type test ids have broken accents: 'venue-type-bar-caf-concert', 'venue-type-organisateur-d-v-nements'. Normalize (NFD) before slugifying. The container id 'venue-type-picker' also matches the 'venue-type-*' prefix.", "No data-testid on: the register inputs (name/email/password), EditProfileDialog 'Sauvegarder', PlanningTab 'Créer le créneau', the Candidatures tab trigger, the musician 'Carte' tab trigger, and the places input."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Review the 2 tester fixes in frontend/src/pages/VenueDashboard.jsx (fetchProfile setFormData now includes venue_type and show_admin_address; handleApplication shows the backend error detail).",
+    "ApplicationsModal: show each application's status (acceptée / refusée / en attente) and hide the accept/reject buttons for non-pending applications.",
+    "FindStageTab mobile: stop the date inputs from overflowing at 390px.",
+    "Adapt the organizer wording in EditProfileDialog (title and name label via organizerLabels), the VenueRegister heading, the FestivalSlotFields hint (use labels.events) and the onboarding guide.",
+    "MapTab: in organizer mode, change the 'Carte des établissements' header/count, or make clear that the toggle replaces bars with organizers.",
+    "Public page: hide the empty 'Contact' card when the admin address is hidden.",
+    "Optional: update local state from the publish/create responses so the status does not lag for about 1.5 s (logged-in API calls are slow, about 1.3 s)."
+  ],
+  "critical_code_review_comments": [
+    "VenueDashboard.jsx is about 4590 lines; it is hard to maintain and form-state gaps like the venue_type omission are easy to miss. Split it into hooks and components.",
+    "OrganizerEventsTab uses window.confirm for publish and delete. Use the shadcn AlertDialog to match the app's style.",
+    "FestivalSlotFields reads the token from localStorage directly, while the parent passes a token prop. Pass the token or headers down instead.",
+    "OrganizerPublicEvents makes N+1 requests (one GET /public per published event); acceptable for now.",
+    "Several catch blocks in VenueDashboard still show a bare 'Erreur' (deleteJam, deleteConcert)."
+  ],
+  "updated_files": ["/app/frontend/src/pages/VenueDashboard.jsx"],
+  "success_rate": {"backend": "N/A (frontend only; backend covered by test_organizers_b327.py)", "frontend": "about 92% (all 10 requested flows pass after the 2 fixes; remaining items are UX/design)"},
+  "seed_data_creation": "Created and then deleted by id: organizer event TEST_Festival Jazz Fictif 2027 (f1cd803c…), 2 short-lived TEST_Fete Fictive Delete events (deleted through the UI), planning slots dc7cef04… and df0f46b3…, applications 127342a9… / 84d215c3… / 83206736…, concerts <app>_concert ×2, and 6 notifications from these actions. test.etablissement restored to venue_type=null, show_admin_address=false. The profile was saved 3 times through the edit dialog (same values). Notifications about a 'TEST_ GUSO concert le 12/03' belong to another concurrent run on test.etablissement and were left untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: fetch('/api/auth/login') then localStorage token, then /venue or /musician. Close modals with 'Plus tard' (birth-date modal) and Escape (guide). For organizer UI, set test.etablissement venue_type to 'Festival' through the edit dialog; the edit button is 'Éditer le profil'. Open the Candidatures tab with button[role=tab][id$='trigger-candidatures']; new call via [data-testid=applications-create-call]; save with the 'Créer le créneau' button. To apply as a musician, click find-stage-apply-<id> then band-select-solo. Free musicians can apply through the API (/planning/<id>/apply?band_id=solo). The places input is 'label:has-text(\"Nombre de groupes ou artistes recherchés\") + input'. After a call fills up, the remaining pending applications are auto-rejected. Another agent may be using test.etablissement at the same time."
+}

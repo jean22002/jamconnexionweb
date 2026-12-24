@@ -101,7 +101,7 @@ export default function VenueRegister() {
               <ArrowLeft className="w-5 h-5" />
               <span>Retour</span>
             </Link>
-            <h1 className="font-heading font-bold text-xl">Inscription Établissement</h1>
+            <h1 className="font-heading font-bold text-xl">{isOrganizerType(formData.venue_type) ? "Inscription organisateur" : "Inscription Établissement"}</h1>
             <div className="w-20"></div>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function VenueRegister() {
         {step === 1 && (
           <div className="glassmorphism rounded-2xl p-8 border border-white/10">
             <h2 className="font-heading font-bold text-2xl mb-6 text-center">
-              Créez votre compte établissement
+              {isOrganizerType(formData.venue_type) ? `Créez le compte de votre ${organizerLabels(formData.venue_type).word}` : "Créez votre compte établissement"}
             </h2>
             
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -147,7 +147,7 @@ export default function VenueRegister() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="venue-type-picker">
                   {VENUE_TYPES.map((t) => (
                     <button type="button" key={t} onClick={() => setFormData({ ...formData, venue_type: t })} aria-pressed={formData.venue_type === t}
-                      data-testid={`venue-type-${t.replace(/[^a-zA-Z]+/g, "-").toLowerCase()}`}
+                      data-testid={`venue-type-option-${t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z]+/g, "-").toLowerCase()}`}
                       className={`text-sm px-3 py-2 rounded-xl border transition-colors ${formData.venue_type === t ? "bg-primary/25 border-primary/60 text-white" : "bg-black/20 border-white/10 text-muted-foreground hover:border-primary/40"}`}>
                       {t}
                     </button>

@@ -353,7 +353,7 @@ const GuideModal = ({ isOpen, onClose, userRole }) => {
     ],
     venue: [
       {
-        title: "🎤 Bienvenue Établissement !",
+        title: "🎤 Bienvenue sur Jam Connexion !",
         icon: <Building2 className="w-12 h-12 text-primary" />,
         content: (
           <div className="space-y-4">

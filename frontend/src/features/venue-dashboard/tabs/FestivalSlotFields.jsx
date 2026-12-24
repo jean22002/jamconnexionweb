@@ -28,7 +28,7 @@ export const FestivalSlotFields = ({ planningForm: f, setPlanningForm }) => {
             {events.map((e) => <SelectItem key={e.id} value={e.id}>{e.name} · {e.city}</SelectItem>)}
           </SelectContent>
         </Select>
-        {!events.length && <p className="text-xs text-muted-foreground">Créez d'abord votre événement dans l'onglet « Événements & programmation » (lieu réel, dates, scènes).</p>}
+        {!events.length && <p className="text-xs text-muted-foreground">Créez d'abord votre événement dans l'onglet « 🎪 » Événements / Éditions & programmation (lieu réel, dates, scènes).</p>}
         {ev && <p className="text-xs text-muted-foreground" data-testid="festival-event-info">📍 {ev.location_name ? `${ev.location_name}, ` : ""}{ev.city} · du {ev.start_date}{ev.end_date ? ` au ${ev.end_date}` : ""}{f.date && (f.date < ev.start_date || (ev.end_date && f.date > ev.end_date)) ? " · ⚠️ la date choisie est hors de la période" : ""}</p>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

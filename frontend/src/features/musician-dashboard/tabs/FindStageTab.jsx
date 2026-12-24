@@ -237,7 +237,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           <FilterSelect label="Organisateur" value={filters.organizer_category} onChange={set("organizer_category")} options={ORG_OPTIONS} testId="find-stage-organizer" placeholder="Tous les organisateurs" />
           <div className="space-y-2">
             <Label>Dates de prestation</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Input type="date" value={filters.date_from} onChange={(e) => set("date_from")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-from" aria-label="À partir du" />
               <Input type="date" value={filters.date_to} min={filters.date_from || undefined} onChange={(e) => set("date_to")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-to" aria-label="Jusqu'au" />
             </div>

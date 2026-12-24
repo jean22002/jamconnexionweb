@@ -566,7 +566,9 @@ export default function VenueDashboard() {
           equipment: response.data.equipment || [],
           music_styles: response.data.music_styles || [],
           opening_hours: response.data.opening_hours || "",
-          allow_messages_from: response.data.allow_messages_from || "everyone"
+          allow_messages_from: response.data.allow_messages_from || "everyone",
+          venue_type: response.data.venue_type || null,
+          show_admin_address: !!response.data.show_admin_address
         });
         
         console.log('✅ FormData set with images:', {
@@ -2576,7 +2578,8 @@ export default function VenueDashboard() {
       fetchEvents();
       fetchPlanningSlots();
     } catch (error) {
-      toast.error("Erreur");
+      const d = error.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Erreur");
     }
   };
 

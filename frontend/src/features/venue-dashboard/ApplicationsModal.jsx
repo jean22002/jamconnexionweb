@@ -143,6 +143,11 @@ export default function ApplicationsModal({
                                   </span>
                                 )}
                                 <span className="truncate">{app.plateau_title || app.band_name || app.musician_name}</span>
+                                {app.status && app.status !== "pending" && (
+                                  <span className={`px-2 py-0.5 text-xs rounded-full ${app.status === "accepted" ? "bg-emerald-500/20 text-emerald-300" : "bg-white/10 text-muted-foreground"}`} data-testid={`application-status-${app.id}`}>
+                                    {app.status === "accepted" ? "✓ Confirmé" : app.rejected_reason === "slot_filled" ? "Non retenu · places pourvues" : "Refusé"}
+                                  </span>
+                                )}
                                 {selectedApplications.includes(app.id) && (
                                   <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
                                 )}
@@ -193,7 +198,7 @@ export default function ApplicationsModal({
                             </div>
                           </div>
 
-                          <div className="flex gap-2 mt-3">
+                          {(!app.status || app.status === "pending") && <div className="flex gap-2 mt-3">
                             <Button
                               onClick={() => handleAcceptApplication(app.id)}
                               size="sm"
@@ -212,7 +217,7 @@ export default function ApplicationsModal({
                             >
                               ✗ Refuser
                             </Button>
-                          </div>
+                          </div>}
                         </div>
                       </div>
                     </div>

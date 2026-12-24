@@ -157,8 +157,10 @@ export default function OrganizerEventsTab({ token, venueType, onCreateCall }) {
               <Button size="sm" variant="outline" className="rounded-full gap-1" onClick={() => publish(ev, !ev.program_published)} data-testid={`event-publish-${ev.id}`}>
                 {ev.program_published ? <><EyeOff className="w-3 h-3" />Masquer</> : <><Eye className="w-3 h-3" />Publier la programmation</>}
               </Button>
-              <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setEditing(ev)} data-testid={`event-edit-${ev.id}`}><Pencil className="w-3 h-3" /></Button>
-              <Button size="sm" variant="ghost" className="rounded-full text-red-400" onClick={() => remove(ev)} data-testid={`event-delete-${ev.id}`}><Trash2 className="w-3 h-3" /></Button>
+              <span className="inline-flex gap-1">
+                <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setEditing(ev)} aria-label="Modifier" data-testid={`event-edit-${ev.id}`}><Pencil className="w-3 h-3" /></Button>
+                <Button size="sm" variant="ghost" className="rounded-full text-red-400" onClick={() => remove(ev)} aria-label="Supprimer" data-testid={`event-delete-${ev.id}`}><Trash2 className="w-3 h-3" /></Button>
+              </span>
             </div>
           </div>
         ))}

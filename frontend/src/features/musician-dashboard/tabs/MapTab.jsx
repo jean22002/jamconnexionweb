@@ -357,9 +357,9 @@ export default function MapTab({
               <MapPin className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="font-heading font-semibold text-lg">Carte des établissements</h2>
+              <h2 className="font-heading font-semibold text-lg">{showOrganizers ? "Carte des festivals & organisateurs" : "Carte des établissements"}</h2>
               <p className="text-xs text-muted-foreground">
-                {styleFilteredVenues.length} établissement{styleFilteredVenues.length > 1 ? 's' : ''} disponible{styleFilteredVenues.length > 1 ? 's' : ''}
+                {showOrganizers ? `${organizerEvents.length} événement${organizerEvents.length > 1 ? 's' : ''} à venir · les établissements réapparaissent en désactivant le mode` : <>{styleFilteredVenues.length} établissement{styleFilteredVenues.length > 1 ? 's' : ''} disponible{styleFilteredVenues.length > 1 ? 's' : ''}</>}
               </p>
             </div>
           </div>

@@ -54,6 +54,18 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
  * @param {function} setKaraokes - Setter pour mettre à jour la liste des karaokés
  * @param {function} setSpectacles - Setter pour mettre à jour la liste des spectacles
  */
+const StatusRow = ({ label, value, options, onChange, testId }) => (
+  <div className="flex flex-wrap items-center gap-2">
+    <span className="text-sm font-semibold w-24">{label}</span>
+    {options.map(([v, l]) => (
+      <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v} data-testid={`${testId}-${v}`}
+        className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${value === v ? "bg-primary/25 border-primary/60 text-white" : "border-white/10 text-muted-foreground hover:border-primary/40"}`}>
+        {l}
+      </button>
+    ))}
+  </div>
+);
+
 export function EventDetailsDialog({
   isOpen,
   onClose,
@@ -100,7 +112,8 @@ export function EventDetailsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="glassmorphism border-white/10 max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="event-details-description">
+      <DialogContent className="glassmorphism border-white/10 max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="event-details-description"
+        onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="font-heading">
             {isEditing ? 'Modifier' : 'Détails'} {
@@ -120,6 +133,20 @@ export function EventDetailsDialog({
 
         {selectedEvent && (
           <div className="space-y-4 mt-4">
+            {/* Build 327c — statut de la prestation et du paiement */}
+            {isEditing && ["concert", "jam", "karaoke", "spectacle"].includes(selectedEventType) && (
+              <div className="p-3 rounded-xl border border-white/10 bg-black/20 space-y-3" data-testid="event-status-block">
+                {selectedEventType === "concert" && (
+                  <StatusRow label="Prestation" value={selectedEvent.status || "confirmed"} testId="event-status"
+                    options={[["pending", "⏳ En attente"], ["confirmed", "✅ Validé"]]}
+                    onChange={(v) => setSelectedEvent({ ...selectedEvent, status: v })} />
+                )}
+                <StatusRow label="Paiement" value={selectedEvent.payment_status || "pending"} testId="event-payment-status"
+                  options={[["pending", "⏳ En attente"], ["paid", "💶 Payé"], ["cancelled", "✕ Annulé"]]}
+                  onChange={(v) => setSelectedEvent({ ...selectedEvent, payment_status: v })} />
+                <p className="text-xs text-muted-foreground">Pensez à cliquer sur « Enregistrer » en bas de la fenêtre.</p>
+              </div>
+            )}
             {/* Date et Horaires */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

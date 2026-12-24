@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../data/france-locations";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { Input } from "../ui/input";
@@ -29,6 +30,8 @@ export default function GusoMusiciansSection() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [maxRadius, setMaxRadius] = useState(null); // null = illimité
+  const [region, setRegion] = useState("");
+  const [department, setDepartment] = useState("");
 
   // Fetch when expanded (lazy) OR when page/search/radius change
   useEffect(() => {
@@ -41,6 +44,8 @@ export default function GusoMusiciansSection() {
         const params = { page, limit: PAGE_SIZE };
         if (search) params.search = search;
         if (maxRadius !== null) params.max_radius_km = maxRadius;
+        if (region) params.region = region;
+        if (department) params.department = department;
         const res = await axios.get(`${API}/venues/me/gusotools/musicians`, {
           headers: { Authorization: `Bearer ${token}` },
           params,
@@ -59,12 +64,12 @@ export default function GusoMusiciansSection() {
     return () => {
       cancelled = true;
     };
-  }, [token, page, search, maxRadius]);
+  }, [token, page, search, maxRadius, region, department]);
 
   // Reset to page 1 when search or radius changes
   useEffect(() => {
     setPage(1);
-  }, [search, maxRadius]);
+  }, [search, maxRadius, region, department]);
 
   const total = pagination.total || 0;
   const showPagination = useMemo(() => (pagination.total_pages || 1) > 1, [pagination.total_pages]);
@@ -130,6 +135,18 @@ export default function GusoMusiciansSection() {
             )}
           </div>
 
+          <div className="flex flex-col sm:flex-row gap-2" data-testid="venue-guso-location-filter">
+            <select value={region} onChange={(e) => { setRegion(e.target.value); setDepartment(""); }} data-testid="venue-guso-region"
+              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm">
+              <option value="">Toutes les régions</option>
+              {REGIONS_FRANCE.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <select value={department} onChange={(e) => setDepartment(e.target.value)} data-testid="venue-guso-department"
+              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm">
+              <option value="">Tous les départements</option>
+              {DEPARTEMENTS_FRANCE.filter((d) => !region || d.region === region).map((d) => <option key={d.code} value={d.code}>{d.code} · {d.nom}</option>)}
+            </select>
+          </div>
           {/* Filtre "Rayon max" (Build 152.5) — désactivé si la venue n'a pas de coordonnées GPS */}
           {venueLocation.has_geo && (
             <div className="flex items-center gap-2 flex-wrap" data-testid="venue-guso-radius-filter">

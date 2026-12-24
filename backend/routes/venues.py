@@ -765,6 +765,8 @@ async def list_guso_musicians_for_venue(
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     search: Optional[str] = Query(None, description="Search by pseudo / city / instrument"),
     max_radius_km: Optional[float] = Query(None, ge=0, description="Optional radius filter (km)"),
+    region: Optional[str] = Query(None, max_length=60),
+    department: Optional[str] = Query(None, max_length=3),
     current_user: dict = Depends(get_current_user),
 ):
     """
@@ -789,6 +791,18 @@ async def list_guso_musicians_for_venue(
         "subscription_tier": "pro", "subscription_status": {"$in": ["trialing", "active"]},
         "pseudo": {"$exists": True, "$ne": ""},
     }
+
+    # Build 327c — filtres Région / Département (code, nom ou code postal)
+    loc = []
+    if department:
+        from utils.france_departments import department_info
+        code, nom, _r = department_info(department)
+        loc.append({"$or": [{"department": {"$in": [x for x in (department, code, nom) if x]}},
+                            {"postal_code": {"$regex": f"^{re.escape(code or department)}"}}]})
+    if region:
+        loc.append({"region": {"$regex": f"^{re.escape(region)}$", "$options": "i"}})
+    if loc:
+        query["$and"] = loc
 
     # Server-side search on pseudo / city (regex case-insensitive)
     if search:

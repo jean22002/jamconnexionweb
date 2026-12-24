@@ -2415,4 +2415,9 @@ async def quick_payment_status(kind: str, event_id: str, body: PaymentStatusBody
                                              **({"paid_at": now} if body.payment_status == "paid" else {})}})
     if not res.matched_count:
         raise HTTPException(status_code=404, detail="Événement introuvable")
+    from utils.concert_sync import sync_concert_copies
+    await sync_concert_copies(db, event_id, {"payment_status": body.payment_status})  # copie chez l'artiste / groupe
+    if col in ("jams", "karaoke", "spectacle"):
+        from utils.jam_host import sync_host_payment
+        await sync_host_payment(db, event_id, col)  # comptabilité de l'animateur
     return {"payment_status": body.payment_status}

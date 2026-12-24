@@ -3,7 +3,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-FIELDS = ("date", "start_time", "end_time", "title", "status")
+FIELDS = ("date", "start_time", "end_time", "title", "status",
+          # Build 327e — paiement saisi par l'établissement → planning et comptabilité de l'artiste
+          "payment_status", "payment_method", "payment_mode", "amount", "is_guso")
 
 
 def accountable(concerts: list) -> list:
@@ -17,8 +19,18 @@ def accountable(concerts: list) -> list:
 
 async def sync_concert_copies(db, event_id: str, src: dict) -> None:
     fields = {k: src[k] for k in FIELDS if src.get(k) not in (None, "")}
+    if "payment_status" in fields:
+        ps = str(fields["payment_status"]).lower()
+        fields["payment_status"] = "paid" if ps in ("payé", "paye", "paid") else "cancelled" if ps in ("annulé", "annule", "cancelled") else "pending"
     if not event_id or not fields:
         return
+    if "amount" in fields:  # cachet recalculé seulement si le montant de l'établissement a changé
+        cachet = 0 if src.get("payment_method") == "promotion" else (_num(fields["amount"]) or 0)
+        await db.musicians.update_many(
+            {"concerts.id": event_id},
+            {"$set": {"concerts.$[e].cachet": cachet}},
+            array_filters=[{"e.id": event_id, "e.amount": {"$ne": fields["amount"]}}],
+        )
     for arr in ("concerts", "upcoming_concerts"):
         await db.musicians.update_many(
             {f"{arr}.id": event_id},

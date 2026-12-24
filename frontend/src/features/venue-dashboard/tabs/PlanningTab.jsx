@@ -1,4 +1,6 @@
 import { PlateauModeField } from "./PlateauModeField";
+import { FestivalSlotFields } from "./FestivalSlotFields";
+import { isOrganizerType } from "../../../data/organizers";
 import { kindOf, toggleCategory, SpecialKindInfo, SpectacleGenresField, DJ_STYLES } from "./SpecialKindFields";
 import { RemunerationFields, AttendanceField } from "./RemunerationFields";
 import { useState } from "react";
@@ -71,6 +73,7 @@ export default function PlanningTab({
   handleCreatePlanningSlot,
   editingPlanningSlotId,
   onDateChange,
+  venueType,
   modalOnly = false,
 }) {
   const modal = (
@@ -188,9 +191,12 @@ export default function PlanningTab({
               <SpectacleGenresField planningForm={planningForm} setPlanningForm={setPlanningForm} />
             )}
 
+            {/* Build 327 — festival / association : événement, scène, durée, date limite */}
+            {isOrganizerType(venueType) && <FestivalSlotFields planningForm={planningForm} setPlanningForm={setPlanningForm} />}
+
             {/* Nombre de groupes recherchés */}
-            {!planningForm.plateau_only && kindOf(planningForm.artist_categories) === "music" && <div className="space-y-2">
-              <Label>Nombre de groupes recherchés</Label>
+            {!planningForm.plateau_only && (kindOf(planningForm.artist_categories) === "music" || isOrganizerType(venueType)) && <div className="space-y-2">
+              <Label>{isOrganizerType(venueType) ? "Nombre de groupes ou artistes recherchés (places)" : "Nombre de groupes recherchés"}</Label>
               <Input
                 type="number"
                 min="1"

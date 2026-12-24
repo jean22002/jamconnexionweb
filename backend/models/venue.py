@@ -34,6 +34,8 @@ class VenueProfile(BaseModel):
     allow_messages_from: str = "everyone"
     gallery: List[str] = []
     is_guso: bool = False  # Établissement affilié au GUSO
+    venue_type: Optional[str] = None  # Build 327 — catégorie (bar, festival, association…)
+    show_admin_address: bool = False  # Build 327 — organisateur : adresse administrative publique ?
 
 class VenueProfileResponse(BaseModel):
     id: str
@@ -78,6 +80,8 @@ class VenueProfileResponse(BaseModel):
     allow_messages_from: str = "everyone"
     gallery: List[str] = []
     is_guso: bool = False  # Établissement affilié au GUSO
+    venue_type: Optional[str] = None  # Build 327 — catégorie (bar, festival, association…)
+    show_admin_address: bool = False  # Build 327 — organisateur : adresse administrative publique ?
     # Build 215 (sync mobile) — Champs additionnels acceptés en PATCH partial.
     capacity: Optional[int] = None
     amenities: List[str] = []

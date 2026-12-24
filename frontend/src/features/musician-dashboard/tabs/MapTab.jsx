@@ -1,5 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+import { toast } from "sonner";
+import { isOrganizerType } from "../../../data/organizers";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Tooltip } from "react-leaflet";
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from "leaflet";
@@ -34,6 +37,13 @@ export function MapController({ center, radiusKm, enabled }) {
 }
 
 // Custom guitar icon for venues
+const eventPinIcon = L.divIcon({
+  html: '<div style="font-size:26px;line-height:26px">🎪</div>',
+  className: "event-pin-icon",
+  iconSize: [28, 28],
+  iconAnchor: [14, 26],
+});
+
 const venueIcon = L.divIcon({
   className: 'venue-guitar-marker',
   html: `
@@ -137,6 +147,9 @@ export default function MapTab({
   const [selectedOfferDate, setSelectedOfferDate] = useState('all');
   const [selectedOfferStyle, setSelectedOfferStyle] = useState('all');
   const [filterGusoOnly, setFilterGusoOnly] = useState(false); // Nouveau filtre GUSO
+  // Build 327 — festivals / associations / organisateurs masqués par défaut ; bouton réservé PRO
+  const [showOrganizers, setShowOrganizers] = useState(false);
+  const [organizerEvents, setOrganizerEvents] = useState([]);
   
   const isPro = musicianProfile?.is_pro === true; // Build 271 — avant : champ « tier » inexistant, jamais PRO
 
@@ -276,6 +289,7 @@ export default function MapTab({
     if (filterGusoOnly) {
       filtered = filtered.filter(v => v.is_guso === true);
     }
+    filtered = filtered.filter(v => isOrganizerType(v.venue_type) === showOrganizers);
     
     // Apply application filter (PRO only) - show venues where user applied
     if (showApplicationFilter && filteredApplicationVenueIds) {
@@ -288,7 +302,7 @@ export default function MapTab({
     }
     
     return filtered;
-  }, [venues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds]);
+  }, [venues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds, showOrganizers]);
 
   const styleFilteredNearby = useMemo(() => {
     let filtered = nearbyVenues || [];
@@ -307,6 +321,7 @@ export default function MapTab({
     if (filterGusoOnly) {
       filtered = filtered.filter(v => v.is_guso === true);
     }
+    filtered = filtered.filter(v => isOrganizerType(v.venue_type) === showOrganizers);
     
     // Apply application filter (PRO only)
     if (showApplicationFilter && filteredApplicationVenueIds) {
@@ -319,7 +334,18 @@ export default function MapTab({
     }
     
     return filtered;
-  }, [nearbyVenues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds]);
+  }, [nearbyVenues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds, showOrganizers]);
+  useEffect(() => {
+    if (!showOrganizers) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/organizer-events/public`).then((r) => setOrganizerEvents((r.data || []).filter((e) => e.latitude && e.longitude))).catch(() => setOrganizerEvents([]));
+  }, [showOrganizers]);
+  const toggleOrganizers = () => {
+    if (!isPro) {
+      toast.info("Les festivals, associations et organisateurs sur la carte sont réservés à l'offre Musicien PRO", { action: { label: "Voir l'offre", onClick: () => { window.location.href = "/tarifs"; } } });
+      return;
+    }
+    setShowOrganizers((v) => !v);
+  };
 
   return (
     <>
@@ -521,6 +547,20 @@ export default function MapTab({
           </div>
         </div>
       )}
+
+      {/* Build 327 — Festivals & organisateurs (PRO, visible par tous) */}
+      <div className="glassmorphism rounded-xl p-4 mb-6 border-2 border-fuchsia-500/30" data-testid="map-organizers-block">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-sm flex items-center gap-2">🎪 Festivals & organisateurs {!isPro && <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300">PRO</span>}</h3>
+            <p className="text-xs text-muted-foreground">Afficher sur la carte les festivals, associations et organisateurs d'événements, au lieu réel de leurs événements</p>
+          </div>
+          <Button onClick={toggleOrganizers} variant={showOrganizers ? "default" : "outline"} size="sm" className="rounded-full" data-testid="map-organizers-toggle">
+            {showOrganizers ? "Actif" : "Afficher"}
+          </Button>
+        </div>
+        {showOrganizers && <p className="text-xs text-muted-foreground pt-2" data-testid="map-organizers-count">{organizerEvents.length} événement{organizerEvents.length > 1 ? "s" : ""} à venir · {styleFilteredVenues.length} organisateur{styleFilteredVenues.length > 1 ? "s" : ""} avec adresse publique</p>}
+      </div>
 
       {/* GUSO Filter - PRO Feature */}
       {isPro && (
@@ -772,6 +812,18 @@ export default function MapTab({
             )}
             
             {/* Venue markers - filtered by style - with clustering */}
+            {showOrganizers && organizerEvents.map((ev) => (
+              <Marker key={`ev-${ev.id}`} position={[ev.latitude, ev.longitude]} icon={eventPinIcon}>
+                <Popup>
+                  <div className="text-sm space-y-1" data-testid={`map-event-popup-${ev.id}`}>
+                    <p className="font-semibold">🎪 {ev.name}</p>
+                    <p>{ev.start_date}{ev.end_date && ev.end_date !== ev.start_date ? ` → ${ev.end_date}` : ""}</p>
+                    <p>{[ev.location_name, ev.city].filter(Boolean).join(", ")}</p>
+                    <Link to={`/venue/${ev.venue_id}`} className="text-primary underline">{ev.organizer_name || "Voir l'organisateur"}</Link>
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
             <MarkerClusterGroup
               chunkedLoading
               maxClusterRadius={60}

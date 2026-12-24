@@ -103,6 +103,8 @@ async def create_venue_profile(data: VenueProfile, request: Request, current_use
         **data.model_dump(),
         "created_at": now
     }
+    if not venue_doc.get("venue_type") and current_user.get("venue_type"):
+        venue_doc["venue_type"] = current_user["venue_type"]  # Build 327 — catégorie choisie à l'inscription
     
     # Geocode city if coordinates are missing or zero
     if not venue_doc.get("latitude") or not venue_doc.get("longitude"):
@@ -140,6 +142,9 @@ async def update_venue_profile(data: VenueProfile, request: Request, current_use
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     update_data = data.model_dump()
+    for k in ("venue_type", "show_admin_address"):  # Build 327 — non envoyés par les anciennes versions : conservés
+        if k not in data.model_fields_set or update_data.get(k) is None:
+            update_data[k] = venue.get(k, False if k == "show_admin_address" else None)
     # Build 320zb — la galerie ne se gère que par /venues/me/gallery : une sauvegarde du profil ne l'efface plus
     update_data["gallery"] = venue.get("gallery") or []
     
@@ -384,7 +389,8 @@ async def list_venues(
             subscribers_count = subscribers_map.get(v.get("id"), 0)
             v["subscription_status"] = user_subscription_status
             v["subscribers_count"] = subscribers_count
-            result.append(VenueProfileResponse(**v))
+            from utils.organizers import strip_private_address
+            result.append(VenueProfileResponse(**strip_private_address(v)))
     
     return result
 
@@ -401,8 +407,8 @@ async def get_venue(venue_id: str):
     # Add subscription_status and subscribers_count to the venue dict
     venue["subscription_status"] = user.get("subscription_status") if user else None
     venue["subscribers_count"] = subscribers_count
-    
-    return VenueProfileResponse(**venue)
+    from utils.organizers import strip_private_address
+    return VenueProfileResponse(**strip_private_address(venue))
 
 
 @router.post("/venues/nearby", response_model=List[VenueProfileResponse])
@@ -880,19 +886,20 @@ async def get_venue_active_events(venue_id: str):
         "date": {"$gte": today}
     }, {"_id": 0}).sort("date", 1).to_list(50)
     
+    from utils.organizers import PUBLIC_Q  # Build 327 — programmation non publiée masquée
     concerts = await db.concerts.find({
         "venue_id": venue_id,
-        "date": {"$gte": today}
+        "date": {"$gte": today}, **PUBLIC_Q
     }, {"_id": 0}).sort("date", 1).to_list(50)
     
     karaoke = await db.karaoke.find({
         "venue_id": venue_id,
-        "date": {"$gte": today}
+        "date": {"$gte": today}, **PUBLIC_Q
     }, {"_id": 0}).sort("date", 1).to_list(50)
     
     spectacles = await db.spectacle.find({
         "venue_id": venue_id,
-        "date": {"$gte": today}
+        "date": {"$gte": today}, **PUBLIC_Q
     }, {"_id": 0}).sort("date", 1).to_list(50)
     
     # Add type to each event

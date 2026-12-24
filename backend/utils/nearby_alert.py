@@ -48,6 +48,9 @@ async def notify_nearby_melomanes(db, concert: dict, kind: str = "concert", date
         return 0
     label, alert_title = KINDS[kind]
     venue = await db.venues.find_one({"id": concert.get("venue_id")}, {"_id": 0, "id": 1, "name": 1, "city": 1, "latitude": 1, "longitude": 1, "is_test_account": 1})
+    if venue and concert.get("event_latitude") is not None and concert.get("event_longitude") is not None:
+        # Build 327 — festival : alerte autour du lieu réel de l'événement
+        venue = {**venue, "latitude": concert["event_latitude"], "longitude": concert["event_longitude"], "city": concert.get("event_city") or venue.get("city")}
     if not venue or venue.get("latitude") is None or venue.get("longitude") is None:
         return 0
     subscribers = {s["subscriber_id"] async for s in db.venue_subscriptions.find({"venue_id": venue["id"]}, {"_id": 0, "subscriber_id": 1})}

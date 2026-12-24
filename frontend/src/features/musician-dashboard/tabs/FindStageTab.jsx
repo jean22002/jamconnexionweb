@@ -11,11 +11,15 @@ import { Switch } from "../../../components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { REGIONS_FRANCE, DEPARTEMENTS_FRANCE } from "../../../data/france-locations";
 import { MUSIC_STYLES_LIST } from "../../../data/music-styles";
+import { ORGANIZER_CATEGORIES, CATEGORY_BADGE } from "../../../data/organizers";
+import { Input } from "../../../components/ui/input";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const ALL = "__all__";
-const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false, plateau_only: false, spectacle_genre: ALL };
+const EMPTY = { country: ALL, region: ALL, department: ALL, style: ALL, artist_category: ALL, is_guso: false, plateau_only: false, spectacle_genre: ALL, organizer_category: ALL, date_from: "", date_to: "" };
+const SEARCH_ONLY = ["organizer_category", "date_from", "date_to"]; // Build 327 — non enregistrés dans l'alerte
+const ORG_OPTIONS = [{ value: "etablissement", label: "🍻 Établissements" }, ...ORGANIZER_CATEGORIES.map((c) => ({ value: c.key, label: `${c.icon} ${c.label}` }))];
 
 const formatDate = (d) => {
   try {
@@ -44,7 +48,11 @@ function StageCard({ slot, onOpen, onApply, applied }) {
   return (
     <div className="card-venue p-5 flex flex-col gap-3" data-testid={`find-stage-card-${slot.id}`}>
       <div>
-        <h3 className="font-heading font-semibold text-lg">{slot.venue_name}</h3>
+        {CATEGORY_BADGE[slot.organizer_category] && (
+          <span className="inline-block mb-1 px-2 py-0.5 rounded-full text-xs bg-fuchsia-500/20 text-fuchsia-200" data-testid={`find-stage-org-badge-${slot.id}`}>{CATEGORY_BADGE[slot.organizer_category]}</span>
+        )}
+        <h3 className="font-heading font-semibold text-lg">{slot.organizer_event_name || slot.venue_name}</h3>
+        {slot.organizer_event_name && <p className="text-xs text-muted-foreground">par {slot.venue_name}{slot.organizer_event_start ? ` · ${formatDate(slot.organizer_event_start)}${slot.organizer_event_end && slot.organizer_event_end !== slot.organizer_event_start ? ` → ${formatDate(slot.organizer_event_end)}` : ""}` : ""}</p>}
         <p className="text-sm text-muted-foreground flex items-center gap-1">
           <MapPin className="w-3 h-3" />
           {slot.venue_city}{slot.venue_department && ` (${slot.venue_department})`}
@@ -57,6 +65,12 @@ function StageCard({ slot, onOpen, onApply, applied }) {
         {slot.time && <span className="text-muted-foreground">· {slot.time}</span>}
       </p>
       {slot.title && <p className="text-sm font-medium">{slot.title}</p>}
+      {(slot.stage || slot.performance_duration || slot.application_deadline || slot.num_bands_needed > 1) && (
+        <p className="text-xs text-muted-foreground" data-testid={`find-stage-festival-info-${slot.id}`}>
+          {[slot.stage && `🎪 ${slot.stage}`, slot.performance_duration && `⏱ ${slot.performance_duration}`, slot.num_bands_needed > 1 && `👥 ${slot.num_bands_needed} places`,
+            slot.application_deadline && `📅 Candidatures jusqu'au ${formatDate(slot.application_deadline)}`].filter(Boolean).join(" · ")}
+        </p>
+      )}
       <div className="flex flex-wrap gap-1">
         {slot.is_guso && <span className="px-2 py-0.5 rounded-full text-xs bg-purple-500/20 text-purple-300">💼 GUSO</span>}
         {slot.accepts_plateaus && (
@@ -92,6 +106,7 @@ function StageAlertBar({ filters }) {
   const save = async () => {
     const f = {};
     Object.entries(filters).forEach(([k, v]) => {
+      if (SEARCH_ONLY.includes(k)) return;
       if (k === "is_guso" || k === "plateau_only") { if (v) f[k] = true; } else if (v !== ALL) f[k] = v;
     });
     try {
@@ -165,7 +180,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
   const search = () => {
     const params = {};
     Object.entries(filters).forEach(([k, v]) => {
-      if (k === "is_guso" || k === "plateau_only") { if (v) params[k] = true; } else if (v !== ALL) params[k] = v;
+      if (k === "is_guso" || k === "plateau_only") { if (v) params[k] = true; } else if (v !== ALL && v !== "") params[k] = v;
     });
     setLoading(true);
     setSearched(true);
@@ -202,7 +217,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
     <div className="space-y-6" data-testid="find-stage-tab">
       <div className="glassmorphism rounded-2xl p-6">
         <h2 className="font-heading font-semibold text-xl mb-1 flex items-center gap-2"><Search className="w-5 h-5" /> Trouver une scène</h2>
-        <p className="text-sm text-muted-foreground mb-4">Tous les appels à candidatures ouverts des établissements.</p>
+        <p className="text-sm text-muted-foreground mb-4">Tous les appels à candidatures ouverts des établissements, festivals, associations et organisateurs d'événements.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <FilterSelect label="Pays" value={filters.country} onChange={set("country")} options={[{ value: "France", label: "France" }]} testId="find-stage-country" placeholder="Tous les pays" />
           <FilterSelect label="Région" value={filters.region} onChange={set("region")} options={REGIONS_FRANCE.map((r) => ({ value: r, label: r }))} testId="find-stage-region" placeholder="Toutes les régions" />
@@ -219,6 +234,14 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           {filters.artist_category === "Artiste spectacle" && (
             <FilterSelect label="Genre de spectacle" value={filters.spectacle_genre} onChange={set("spectacle_genre")} options={SPECTACLE_GENRES.map((g) => ({ value: g, label: g }))} testId="find-stage-spectacle-genre" placeholder="Tous les genres" />
           )}
+          <FilterSelect label="Organisateur" value={filters.organizer_category} onChange={set("organizer_category")} options={ORG_OPTIONS} testId="find-stage-organizer" placeholder="Tous les organisateurs" />
+          <div className="space-y-2">
+            <Label>Dates de prestation</Label>
+            <div className="flex gap-2">
+              <Input type="date" value={filters.date_from} onChange={(e) => set("date_from")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-from" aria-label="À partir du" />
+              <Input type="date" value={filters.date_to} min={filters.date_from || undefined} onChange={(e) => set("date_to")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-to" aria-label="Jusqu'au" />
+            </div>
+          </div>
           <div className="flex items-end">
             <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg border border-white/10">
               <Switch checked={filters.is_guso} onCheckedChange={set("is_guso")} data-testid="find-stage-guso" />

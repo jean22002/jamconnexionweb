@@ -340,6 +340,8 @@ from routes import performance_proposals as proposals_routes  # Build 325
 api_router.include_router(proposals_routes.router)
 from routes import guso as guso_routes  # Build 326 — Assistant GUSO
 api_router.include_router(guso_routes.router)
+from routes import organizer_events as organizer_events_routes  # Build 327 — festivals / associations
+api_router.include_router(organizer_events_routes.router)
 from routes import tech_sheets as tech_sheets_routes  # Build 324y
 api_router.include_router(tech_sheets_routes.router)
 from routes import waitlist as waitlist_routes  # Build 324b

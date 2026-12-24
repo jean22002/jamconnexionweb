@@ -1,3 +1,4 @@
+import { VENUE_TYPES, organizerLabels, isOrganizerType } from "../data/organizers";
 import { GusoLegalText } from "../components/legal/GusoLegalText";
 import { useState, useEffect } from 'react';
 import { PasswordInput } from "../components/ui/password-input";
@@ -27,7 +28,8 @@ export default function VenueRegister() {
     password: '',
     confirmPassword: '',
     name: '',
-    birth_date: ''
+    birth_date: '',
+    venue_type: ''
   });
 
   const [legalAcceptance, setLegalAcceptance] = useState({
@@ -55,6 +57,10 @@ export default function VenueRegister() {
         toast.error('Veuillez remplir tous les champs');
         return;
       }
+      if (!formData.venue_type) {
+        toast.error('Choisissez votre catégorie (bar, restaurant, festival, association…)');
+        return;
+      }
       // Vérifier que les mots de passe correspondent
       if (formData.password !== formData.confirmPassword) {
         toast.error('Les mots de passe ne correspondent pas');
@@ -72,7 +78,7 @@ export default function VenueRegister() {
 
     setLoading(true);
     try {
-      const user = await register(formData.email, formData.password, formData.name, 'venue', { birth_date: formData.birth_date });
+      const user = await register(formData.email, formData.password, formData.name, 'venue', { birth_date: formData.birth_date, venue_type: formData.venue_type });
       toast.success("Compte créé ! Confirmez votre email pour l'activer.");
       navigate(`/check-email?email=${encodeURIComponent(user.email)}`);
     } catch (error) {
@@ -137,12 +143,24 @@ export default function VenueRegister() {
             
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="name">Nom de l'établissement *</Label>
+                <Label>Vous êtes *</Label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="venue-type-picker">
+                  {VENUE_TYPES.map((t) => (
+                    <button type="button" key={t} onClick={() => setFormData({ ...formData, venue_type: t })} aria-pressed={formData.venue_type === t}
+                      data-testid={`venue-type-${t.replace(/[^a-zA-Z]+/g, "-").toLowerCase()}`}
+                      className={`text-sm px-3 py-2 rounded-xl border transition-colors ${formData.venue_type === t ? "bg-primary/25 border-primary/60 text-white" : "bg-black/20 border-white/10 text-muted-foreground hover:border-primary/40"}`}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="name">{organizerLabels(formData.venue_type).name} *</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Nom de votre établissement"
+                  placeholder={isOrganizerType(formData.venue_type) ? "Nom de votre organisation" : "Nom de votre établissement"}
                   required
                   className="bg-black/20 border-white/10"
                 />

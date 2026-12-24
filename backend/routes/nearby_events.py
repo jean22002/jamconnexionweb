@@ -76,10 +76,23 @@ async def events_around(center: dict, radius: float, date_from: str, date_to: Op
     city = (center.get("city") or "").strip().lower()
     date_q = {"$gte": date_from, **({"$lte": date_to} if date_to else {})}
     events = []
+    from utils.visibility import test_venue_ids
+    test_ids = set() if include_test else set(await test_venue_ids(db))
     for col, label in KINDS.items():
-        async for e in db[col].find({"venue_id": {"$in": list(venues)}, "date": date_q,
-                                     "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
-            v = venues[e["venue_id"]]
+        # Build 327 — festivals : lieu réel de l'événement ; programmation non publiée exclue
+        async for e in db[col].find({"$or": [{"venue_id": {"$in": list(venues)}}, {"event_latitude": {"$ne": None}}], "date": date_q,
+                                     "unpublished": {"$ne": True}, "status": {"$nin": ["cancelled", "canceled"]}}, {"_id": 0}):
+            if e.get("venue_id") in test_ids:
+                continue
+            if e.get("event_latitude") is not None and e.get("event_longitude") is not None:
+                d = haversine_distance(center["lat"], center["lon"], e["event_latitude"], e["event_longitude"])
+                if d > radius:
+                    continue
+                v = {"id": e["venue_id"], "name": e.get("venue_name"), "city": e.get("event_city"), "distance": d}
+            elif e.get("venue_id") in venues:
+                v = venues[e["venue_id"]]
+            else:
+                continue
             events.append({
                 "id": e.get("id"), "kind": label, "kind_code": "concert" if col == "concerts" else col, "title": e.get("title") or e.get("artist_name") or label, "date": e.get("date"),
                 "start_time": e.get("start_time"), "venue_id": v["id"], "venue_name": v.get("name") or e.get("venue_name"),

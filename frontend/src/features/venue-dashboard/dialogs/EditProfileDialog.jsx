@@ -1,3 +1,4 @@
+import { VENUE_TYPES, LEGACY_VENUE_TYPES, isOrganizerType } from "../../../data/organizers";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { AddressAutocomplete } from '../../../components/AddressAutocomplete';
@@ -138,26 +139,26 @@ export function EditProfileDialog({ open, onOpenChange, formData, setFormData, u
               </div>
               
               <div className="space-y-2">
-                <Label>Type d'établissement</Label>
+                <Label>Catégorie</Label>
                 <Select
                   value={formData.venue_type || ""}
                   onValueChange={(value) => setFormData({ ...formData, venue_type: value })}
                 >
-                  <SelectTrigger className="bg-black/20 border-white/10">
-                    <SelectValue placeholder="Sélectionner un type" />
+                  <SelectTrigger className="bg-black/20 border-white/10" data-testid="edit-venue-type">
+                    <SelectValue placeholder="Sélectionner une catégorie" />
                   </SelectTrigger>
                   <SelectContent className="bg-background border-white/10">
-                    <SelectItem value="Bar">Bar</SelectItem>
-                    <SelectItem value="Café-concert">Café-concert</SelectItem>
-                    <SelectItem value="Salle de concert">Salle de concert</SelectItem>
-                    <SelectItem value="Club">Club / Discothèque</SelectItem>
-                    <SelectItem value="Restaurant">Restaurant</SelectItem>
-                    <SelectItem value="Salle polyvalente">Salle polyvalente</SelectItem>
-                    <SelectItem value="Théâtre">Théâtre</SelectItem>
-                    <SelectItem value="Festival">Festival</SelectItem>
-                    <SelectItem value="Autre">Autre</SelectItem>
+                    {[...VENUE_TYPES, ...LEGACY_VENUE_TYPES.filter((t) => t === formData.venue_type)].map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {isOrganizerType(formData.venue_type) && (
+                  <div className="flex items-start gap-3 p-3 mt-2 rounded-lg border border-white/10 bg-black/10" data-testid="admin-address-block">
+                    <Switch checked={!!formData.show_admin_address} onCheckedChange={(c) => setFormData({ ...formData, show_admin_address: c })} data-testid="edit-show-admin-address" />
+                    <p className="text-xs text-muted-foreground">Afficher l'adresse de l'organisation sur ma fiche et sur la carte. Désactivé : seule la ville apparaît ; vos événements sont localisés à leur lieu réel.</p>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -184,8 +184,10 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     if not venue:
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
+    # Build 327 — appel rattaché à une fiche Événement : elle doit appartenir à l'organisateur
+    await _check_event_link(data.organizer_event_id, venue)
     # Check if slot already exists at this date
-    existing_slot = await db.planning_slots.find_one({
+    existing_slot = None if data.organizer_event_id else await db.planning_slots.find_one({
         "venue_id": venue["id"],
         "date": data.date
     }, {"_id": 0})
@@ -271,6 +273,32 @@ async def create_planning_slot(data: PlanningSlot, request: Request, current_use
     return PlanningSlotResponse(**slot_doc, applications_count=0, accepted_bands_count=0)
 
 
+async def _check_event_link(event_id, venue: dict) -> None:
+    if not event_id:
+        return
+    if not await db.organizer_events.find_one({"id": event_id, "venue_id": venue["id"]}, {"_id": 1}):
+        raise HTTPException(status_code=400, detail="Cet événement n'appartient pas à votre organisation")
+
+
+async def _apply_organizer_info(slots: list, venues_map: dict) -> None:
+    """Build 327 — catégorie de l'organisateur + lieu réel de l'événement (géolocalisation des appels)."""
+    from utils.organizers import category_key
+    from utils.france_departments import department_info
+    eids = list({s["organizer_event_id"] for s in slots if s.get("organizer_event_id")})
+    evs = {e["id"]: e async for e in db.organizer_events.find({"id": {"$in": eids}}, {"_id": 0})} if eids else {}
+    for s in slots:
+        s["organizer_category"] = category_key(venues_map.get(s.get("venue_id")))
+        ev = evs.get(s.get("organizer_event_id"))
+        if not ev:
+            continue
+        s["organizer_event_name"], s["organizer_event_start"], s["organizer_event_end"] = ev.get("name"), ev.get("start_date"), ev.get("end_date")
+        code, nom, region = department_info(ev.get("department") or str(ev.get("postal_code") or "")[:2])
+        s["venue_city"] = ev.get("city") or s.get("venue_city")
+        if code:
+            s["venue_department"], s["venue_department_name"] = code, nom
+        s["venue_region"] = ev.get("region") or region or s.get("venue_region")
+
+
 def _apply_venue_location(s: dict, v: dict) -> None:
     """Build 243 — pays / région / département (code + nom) fiables."""
     from utils.france_departments import department_info
@@ -320,6 +348,9 @@ async def list_planning_slots(
     artist_category: Optional[str] = None,
     plateau_only: Optional[bool] = None,
     spectacle_genre: Optional[str] = None,
+    organizer_category: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
     limit: int = 100,
 ):
     """List planning slots (only future slots by default)"""
@@ -341,8 +372,14 @@ async def list_planning_slots(
     if not include_past:
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         query["date"] = {"$gte": today}
+        # Build 327 — date limite de candidature dépassée : l'appel n'est plus proposé
+        query["$and"] = [{"$or": [{"application_deadline": {"$in": [None, ""]}}, {"application_deadline": {"$exists": False}},
+                                  {"application_deadline": {"$gte": today}}]}]
+    if date_from or date_to:
+        query["date"] = {**query.get("date", {}), **({"$gte": max(date_from, query.get("date", {}).get("$gte", ""))} if date_from else {}),
+                         **({"$lte": date_to} if date_to else {})}
     
-    has_filters = any(x is not None for x in (country, region, department, style, is_guso, artist_category))
+    has_filters = any(x is not None for x in (country, region, department, style, is_guso, artist_category, organizer_category))
     from utils.visibility import hide_test_venues
     await hide_test_venues(db, query)  # Build 322
     slots = await db.planning_slots.find(query, {"_id": 0}).sort("date", 1).to_list(2000 if has_filters else limit)
@@ -356,12 +393,16 @@ async def list_planning_slots(
     if venue_ids:
         async for v in db.venues.find(
             {"id": {"$in": venue_ids}},
-            {"_id": 0, "id": 1, "name": 1, "city": 1, "region": 1, "department": 1, "country": 1, "postal_code": 1},
+            {"_id": 0, "id": 1, "name": 1, "city": 1, "region": 1, "department": 1, "country": 1, "postal_code": 1, "venue_type": 1},
         ):
             venues_map[v["id"]] = v
     
     for s in slots:
         _apply_venue_location(s, venues_map.get(s.get("venue_id")) or {})
+    await _apply_organizer_info(slots, venues_map)
+    if organizer_category:
+        wanted = set(organizer_category.split(","))
+        slots = [s for s in slots if s.get("organizer_category") in wanted]
     if has_filters:
         slots = [s for s in slots if _match_slot_filters(s, country, region, department, style, is_guso, artist_category)][:limit]
 
@@ -540,6 +581,9 @@ async def find_stage(
     artist_category: Optional[str] = None,
     plateau_only: Optional[bool] = None,
     spectacle_genre: Optional[str] = None,
+    organizer_category: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
     current_user: dict = Depends(get_current_user),
 ):
     """Build 243 — « 🔎 Trouver une scène » : créneaux ouverts à venir, réservé aux musiciens PRO."""
@@ -550,7 +594,8 @@ async def find_stage(
         })
     return await list_planning_slots(
         is_open=True, country=country, region=region, department=department, style=style,
-        is_guso=is_guso, artist_category=artist_category, plateau_only=plateau_only, spectacle_genre=spectacle_genre, limit=300,
+        is_guso=is_guso, artist_category=artist_category, plateau_only=plateau_only, spectacle_genre=spectacle_genre,
+        organizer_category=organizer_category, date_from=date_from, date_to=date_to, limit=300,
     )
 
 
@@ -627,6 +672,7 @@ async def update_planning_slot(slot_id: str, data: PlanningSlot, request: Reques
     if not existing_slot:
         raise HTTPException(status_code=404, detail="Planning slot not found")
     
+    await _check_event_link(data.organizer_event_id, venue)
     # Update the slot with new data
     from utils.artist_categories import normalize_artist_categories
     update_data = {
@@ -679,6 +725,7 @@ _PLANNING_PATCH_WHITELIST = {
     "max_participants", "expected_attendance", "artist_categories",
     "num_bands_needed", "application_type", "is_guso",
     "formation_type", "max_musicians",
+    "organizer_event_id", "stage", "performance_duration", "application_deadline",
     # Paiement
     "payment", "payment_type",
     # Catering (boissons)
@@ -891,10 +938,11 @@ async def apply_to_slot(slot_id: str, band_id: Optional[str] = None, request: Re
                 app_id
             )
             # Legacy notification DB
+            from routes.organizer_events import event_label
             await create_notification(
                 venue["user_id"], 
                 "application_received",
-                "Nouvelle candidature",
+                "Nouvelle candidature" + await event_label(slot, venue),
                 f"{band_name} a postulé pour le {fr_date(slot.get('date'))}",
                 "/venue",
                 data=application_notif_data(app_id, slot),
@@ -1063,10 +1111,11 @@ async def create_application(data: ConcertApplication, request: Request, current
             if data.plateau_id else
             f"{band_name} a postulé pour le {fr_date(slot.get('date'))}"
         )
+        from routes.organizer_events import event_label
         await create_notification(
             venue["user_id"],
             "application_received",
-            "Nouvelle candidature" + (" (Plateau)" if data.plateau_id else ""),
+            ("Nouvelle candidature" + (" (Plateau)" if data.plateau_id else "")) + await event_label(slot, venue),
             notif_msg,
             "/venue",
             data=application_notif_data(app_doc["id"], slot, data.plateau_id),
@@ -1296,6 +1345,8 @@ async def ensure_special_event(app: dict, slot: dict, venue: dict, kind: str) ->
         genres = slot.get("spectacle_genres") or []
         doc = {**base, "type": genres[0] if genres else "Spectacle", "artist_name": artist, "price": None,
                "title": slot.get("title")}
+    from utils.organizers import festival_fields
+    doc.update(await festival_fields(db, slot))  # Build 327
     await coll.update_one({"id": event_id},
                           {"$set": doc, "$setOnInsert": {"id": event_id, "created_at": datetime.now(timezone.utc).isoformat()}},
                           upsert=True)
@@ -1433,11 +1484,14 @@ async def ensure_application_concert(app: dict, slot: dict, venue: dict):
         }
         # Build 239b — pas de None (sinon ConcertEventResponse rejette les bool/int non-Optional)
         concert_doc = {k: v for k, v in concert_doc.items() if v is not None}
+        from utils.organizers import festival_fields
+        concert_doc.update(await festival_fields(db, slot))  # Build 327 — lieu réel + programmation non publiée
         try:
             await db.concerts.insert_one(concert_doc)
             concert_doc.pop("_id", None)
             from utils.nearby_alert import schedule as alert_nearby
-            alert_nearby(db, dict(concert_doc))  # Build 320zv
+            if not concert_doc.get("unpublished"):
+                alert_nearby(db, dict(concert_doc))  # Build 320zv
         except Exception as e:
             logger.warning(f"Failed to insert concert from accepted application {app_id}: {e}")
 
@@ -1504,6 +1558,29 @@ async def backfill_missing_application_concerts() -> int:
 
 @router.post("/applications/{app_id}/accept")
 async def accept_application(app_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """Build 327 — acceptations simultanées : un verrou par appel, puis contrôle des places restantes."""
+    app = await db.applications.find_one({"id": app_id}, {"_id": 0, "planning_slot_id": 1, "status": 1})
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+    slot_id = app["planning_slot_id"]
+    now = datetime.now(timezone.utc)
+    await db.slot_locks.delete_many({"_id": f"accept:{slot_id}", "at": {"$lt": (now - timedelta(seconds=60)).isoformat()}})
+    try:
+        await db.slot_locks.insert_one({"_id": f"accept:{slot_id}", "at": now.isoformat()})
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Une autre acceptation est en cours pour cet appel : réessayez dans un instant")
+    try:
+        if app.get("status") != "accepted":
+            slot = await db.planning_slots.find_one({"id": slot_id}, {"_id": 0, "num_bands_needed": 1})
+            places = max(int((slot or {}).get("num_bands_needed") or 1), 1)
+            if await db.applications.count_documents({"planning_slot_id": slot_id, "status": "accepted"}) >= places:
+                raise HTTPException(status_code=409, detail=f"Toutes les places de cet appel sont déjà attribuées ({places}/{places})")
+        return await _accept_application_impl(app_id, request, current_user)
+    finally:
+        await db.slot_locks.delete_one({"_id": f"accept:{slot_id}"})
+
+
+async def _accept_application_impl(app_id: str, request: Request, current_user: dict):
     """Accept an application (venue only).
 
     Side-effects garantis :

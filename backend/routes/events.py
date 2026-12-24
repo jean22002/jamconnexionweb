@@ -721,7 +721,8 @@ async def create_concert_event(data: ConcertEvent, request: Request, current_use
 async def list_concerts(venue_id: Optional[str] = None):
     """List all concerts with participants count (optimized with aggregation)"""
     # Construire le match query
-    match_query = {}
+    from utils.organizers import PUBLIC_Q
+    match_query = {**PUBLIC_Q}  # Build 327 — programmation non publiée masquée
     if venue_id:
         match_query["venue_id"] = venue_id
     
@@ -780,12 +781,15 @@ async def list_concerts(venue_id: Optional[str] = None):
 
 
 @router.get("/venues/{venue_id}/concerts", response_model=List[ConcertEventResponse])
-async def get_venue_concerts(venue_id: str):
+async def get_venue_concerts(venue_id: str, authorization: str = Header(None)):
     """Get all concerts for a venue with participants count (optimized with aggregation)"""
+    from utils.organizers import PUBLIC_Q
+    me = await get_current_user_optional(authorization)
+    owner = bool(me) and bool(await db.venues.find_one({"id": venue_id, "user_id": me["id"]}, {"_id": 1}))
     # Utiliser une agrégation pour compter les participants en une seule requête
     pipeline = [
-        # 1. Filtrer les concerts du venue
-        {"$match": {"venue_id": venue_id}},
+        # 1. Filtrer les concerts du venue (Build 327 : programmation non publiée visible du seul organisateur)
+        {"$match": {"venue_id": venue_id, **({} if owner else PUBLIC_Q)}},
         # 2. Joindre avec event_participations pour compter
         {
             "$lookup": {

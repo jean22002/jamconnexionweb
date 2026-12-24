@@ -374,6 +374,10 @@ class PlanningSlot(BaseModel):
     payment_mode: Optional[str] = None  # especes | cheque | virement
     artist_categories: List[str] = []
     num_bands_needed: int = 1
+    organizer_event_id: Optional[str] = None  # Build 327 — appel rattaché à une fiche Événement
+    stage: Optional[str] = None
+    performance_duration: Optional[str] = None
+    application_deadline: Optional[str] = None
     application_type: str = "bands"  # "bands" or "solo"
     is_guso: bool = False  # GUSO contract
     is_open: bool = True  # Slot ouvert aux candidatures par défaut
@@ -431,6 +435,14 @@ class PlanningSlotResponse(BaseModel):
     payment_mode: Optional[str] = None  # especes | cheque | virement
     artist_categories: List[str] = []
     num_bands_needed: int = 1
+    organizer_event_name: Optional[str] = None
+    organizer_event_start: Optional[str] = None
+    organizer_event_end: Optional[str] = None
+    organizer_category: Optional[str] = None
+    organizer_event_id: Optional[str] = None  # Build 327 — appel rattaché à une fiche Événement
+    stage: Optional[str] = None
+    performance_duration: Optional[str] = None
+    application_deadline: Optional[str] = None
     application_type: str = "bands"
     applications_count: int = 0
     accepted_bands_count: int = 0

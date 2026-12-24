@@ -49,6 +49,8 @@ import SocialLinks from "../components/SocialLinks";
 import { StarRating } from "../components/StarRating";
 import { toast } from "sonner";
 import GuideModal from "../components/GuideModal";
+import OrganizerEventsTab from "../features/venue-dashboard/tabs/OrganizerEventsTab";
+import { isOrganizerType, organizerLabels } from "../data/organizers";
 import { useCgvConsent } from '../components/CgvConsent';
 import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import PromoBanner from "../components/PromoBanner";
@@ -616,7 +618,7 @@ export default function VenueDashboard() {
       // 🆕 Build 92/94 : cache-buster + headers no-cache pour bypass Cloudflare
       const ts = Date.now();
       const noCacheHeaders = {
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache', Authorization: `Bearer ${token}` }
       };
       // Helper Build 94 : normaliser une date "YYYY-MM-DDT..." → "YYYY-MM-DD"
       const normalizeDate = (d) => (typeof d === 'string' && d.length >= 10) ? d.slice(0, 10) : d;
@@ -1701,6 +1703,8 @@ export default function VenueDashboard() {
     expected_attendance: s.expected_attendance || null,
     payment_method: s.payment_method || (s.is_guso ? 'guso' : null), payment_mode: s.payment_mode || null,
     artist_categories: s.artist_categories || [], num_bands_needed: s.num_bands_needed || 1,
+    organizer_event_id: s.organizer_event_id || null, stage: s.stage || null,
+    performance_duration: s.performance_duration || null, application_deadline: s.application_deadline || null,
     application_type: s.application_type || 'bands', formation_type: s.formation_type || null,
     max_musicians: s.max_musicians || null,
     has_catering: s.has_catering || false, catering_drinks: s.catering_drinks || 0,
@@ -1945,6 +1949,10 @@ export default function VenueDashboard() {
           payment_mode: ['facture', 'guso'].includes(planningForm.payment_method) ? planningForm.payment_mode : null,
           has_meals: !!planningForm.catering_respect,
           num_bands_needed: planningForm.num_bands_needed || 1,
+          organizer_event_id: planningForm.organizer_event_id || null,
+          stage: planningForm.stage || null,
+          performance_duration: planningForm.performance_duration || null,
+          application_deadline: planningForm.application_deadline || null,
           application_type: planningForm.application_type || 'bands',
           is_guso: planningForm.payment_method === 'guso' || (!planningForm.payment_method && !!planningForm.is_guso),
           accepts_plateaus: planningForm.accepts_plateaus || planningForm.plateau_only || false,
@@ -2076,6 +2084,10 @@ export default function VenueDashboard() {
           payment_mode: ['facture', 'guso'].includes(planningForm.payment_method) ? planningForm.payment_mode : null,
           has_meals: !!planningForm.catering_respect,
           num_bands_needed: planningForm.num_bands_needed || 1,
+          organizer_event_id: planningForm.organizer_event_id || null,
+          stage: planningForm.stage || null,
+          performance_duration: planningForm.performance_duration || null,
+          application_deadline: planningForm.application_deadline || null,
           has_catering: planningForm.has_catering || false,
           catering_drinks: planningForm.catering_drinks || 0,
           catering_respect: planningForm.catering_respect || false,
@@ -3126,7 +3138,7 @@ export default function VenueDashboard() {
           setActiveTab(newTab);
         }} className="w-full">
           <TabsList className="flex w-full overflow-x-auto bg-muted/50 rounded-full p-1 mb-6 gap-1 scrollbar-thin scrollbar-thumb-primary/50 scrollbar-track-transparent min-h-[44px] items-center">
-            <TabsTrigger value="profile" className="rounded-full whitespace-nowrap flex-shrink-0 px-4">Profil</TabsTrigger>
+            <TabsTrigger value="profile" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="venue-tab-profile">{isOrganizerType(profile?.venue_type) ? organizerLabels(profile?.venue_type).mine : "Profil"}</TabsTrigger>
             <TabsTrigger 
               value="jams" 
               disabled={isSubscriptionExpired}
@@ -3179,6 +3191,12 @@ export default function VenueDashboard() {
                 return <>Candidatures{cnt > 0 ? ` (${cnt})` : ''} {isSubscriptionExpired && '🔒'}</>;
               })()}
             </TabsTrigger>
+            {isOrganizerType(profile?.venue_type) && (
+              <TabsTrigger value="events" disabled={isSubscriptionExpired} data-testid="venue-tab-events"
+                className={`rounded-full whitespace-nowrap flex-shrink-0 px-4 ${isSubscriptionExpired ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                🎪 {organizerLabels(profile?.venue_type).events} {isSubscriptionExpired && '🔒'}
+              </TabsTrigger>
+            )}
             <TabsTrigger 
               value="jacks" 
               disabled={isSubscriptionExpired}
@@ -3642,8 +3660,15 @@ export default function VenueDashboard() {
               handleCreatePlanningSlot={handleCreatePlanningSlot}
               editingPlanningSlotId={editingPlanningSlotId}
               onDateChange={handlePlanningDateChange}
+              venueType={profile?.venue_type}
             />
           </TabsContent>
+
+          {isOrganizerType(profile?.venue_type) && (
+            <TabsContent value="events">
+              <OrganizerEventsTab token={token} venueType={profile?.venue_type} onCreateCall={(ev) => { setActiveTab("candidatures"); openNewSlot(); setPlanningForm((f) => ({ ...f, organizer_event_id: ev.id, date: f.date || ev.start_date, music_styles: f.music_styles?.length ? f.music_styles : (ev.music_styles || []) })); }} />
+            </TabsContent>
+          )}
 
           {/* Candidatures Tab - Créneaux ouverts aux groupes */}
           <TabsContent value="candidatures">
@@ -3674,6 +3699,7 @@ export default function VenueDashboard() {
               handleCreatePlanningSlot={handleCreatePlanningSlot}
               editingPlanningSlotId={editingPlanningSlotId}
               onDateChange={handlePlanningDateChange}
+              venueType={profile?.venue_type}
             />
             <CandidaturesTab
               planningSlots={planningSlots}

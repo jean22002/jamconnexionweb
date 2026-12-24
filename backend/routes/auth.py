@@ -74,6 +74,7 @@ async def register(request: Request, data: UserRegister):
         subscription_status = "trial"
     
     user_doc = {
+        **({"venue_type": (data.venue_type or "")[:60] or None} if data.role == "venue" else {}),
         "id": user_id,
         "email": data.email,
         "password": hash_password(data.password),

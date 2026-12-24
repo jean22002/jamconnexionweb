@@ -1,5 +1,7 @@
 import { cateringLabel, attendanceLabel, paymentLabel } from "../utils/catering";
 import { NavigationButtons } from '../components/NavigationButtons';
+import { OrganizerPublicEvents } from '../components/OrganizerPublicEvents';
+import { isOrganizerType } from '../data/organizers';
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -692,19 +694,22 @@ export default function VenueDetail() {
             
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
               <div className="flex-1 min-w-0">
+                {isOrganizerType(venue.venue_type) && (
+                  <span className="inline-block mb-2 px-3 py-1 rounded-full text-xs bg-fuchsia-500/20 text-fuchsia-200" data-testid="venue-category-badge">{venue.venue_type}</span>
+                )}
                 <h1 className="font-heading font-bold text-3xl md:text-4xl mb-2 truncate">{venue.name}</h1>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2 text-muted-foreground text-sm">
                     <MapPin className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{venue.address}, {venue.postal_code} {venue.city}</span>
+                    <span className="truncate">{[venue.address, [venue.postal_code, venue.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</span>
                   </div>
                   
-                  {/* Itinéraire GPS : Google Maps / Waze */}
-                  <NavigationButtons
+                  {/* Itinéraire GPS : Google Maps / Waze (pas d'itinéraire vers une adresse administrative masquée) */}
+                  {venue.latitude ? <NavigationButtons
                     latitude={venue.latitude}
                     longitude={venue.longitude}
                     address={[venue.address, venue.postal_code, venue.city].filter(Boolean).join(" ")}
-                  />
+                  /> : null}
                 </div>
               </div>
               
@@ -853,6 +858,8 @@ export default function VenueDetail() {
                     )}
                   </div>
                 )}
+
+                {isOrganizerType(venue.venue_type) && <OrganizerPublicEvents venueId={venue.id} />}
 
                 {venue.description && (
                   <div className="glassmorphism rounded-2xl p-6">

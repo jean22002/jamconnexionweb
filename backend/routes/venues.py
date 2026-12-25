@@ -769,6 +769,7 @@ async def list_guso_musicians_for_venue(
     region: Optional[str] = Query(None, max_length=60),
     department: Optional[str] = Query(None, max_length=3),
     scope: str = Query("guso", pattern="^(guso|all)$"),
+    country: Optional[str] = Query(None, pattern="^(france|other)$"),
     current_user: dict = Depends(get_current_user),
 ):
     """
@@ -796,17 +797,6 @@ async def list_guso_musicians_for_venue(
     if scope == "all":  # Build 327d — tous les profils musiciens inscrits (badge GUSO conservé)
         query = {"pseudo": {"$exists": True, "$ne": ""}}
 
-    # Build 327c — filtres Région / Département (code, nom ou code postal)
-    loc = []
-    if department:
-        from utils.france_departments import department_info
-        code, nom, _r = department_info(department)
-        loc.append({"$or": [{"department": {"$in": [x for x in (department, code, nom) if x]}},
-                            {"postal_code": {"$regex": f"^{re.escape(code or department)}"}}]})
-    if region:
-        loc.append({"region": {"$regex": f"^{re.escape(region)}$", "$options": "i"}})
-    if loc:
-        query["$and"] = loc
 
     # Server-side search on pseudo / city (regex case-insensitive)
     if search:
@@ -826,6 +816,7 @@ async def list_guso_musicians_for_venue(
         "department": 1,
         "region": 1,
         "postal_code": 1,
+        "country": 1,
         "latitude": 1,
         "longitude": 1,
         "instruments": 1,
@@ -858,6 +849,33 @@ async def list_guso_musicians_for_venue(
             if m.get("distance_km") is not None and m["distance_km"] <= max_radius_km
         ]
 
+    # Build 327h — localisation normalisée + compteurs par région / département / pays (avant filtre de lieu)
+    from utils.france_departments import department_info
+    for m in all_musicians:
+        code, _n, reg = department_info(m.get("department") or m.get("postal_code"))
+        m["department"] = code or m.get("department")
+        m["region"] = m.get("region") or reg
+        m["_foreign"] = bool(m.get("country")) and str(m["country"]).strip().lower() not in ("france", "fr")
+    facets = {"regions": {}, "departments": {}, "france": 0, "other": 0}
+    for m in all_musicians:
+        if m["_foreign"]:
+            facets["other"] += 1
+            continue
+        facets["france"] += 1
+        if m.get("region"):
+            facets["regions"][m["region"]] = facets["regions"].get(m["region"], 0) + 1
+        if m.get("department"):
+            facets["departments"][m["department"]] = facets["departments"].get(m["department"], 0) + 1
+    if country:
+        all_musicians = [m for m in all_musicians if m["_foreign"] == (country == "other")]
+    if department:
+        dep = department_info(department)[0] or department
+        all_musicians = [m for m in all_musicians if not m["_foreign"] and m.get("department") == dep]
+    if region:
+        all_musicians = [m for m in all_musicians if not m["_foreign"] and (m.get("region") or "").lower() == region.lower()]
+    for m in all_musicians:
+        m.pop("_foreign", None)
+
     # Sort: known distance ascending first, then unknown distance last (by pseudo)
     all_musicians.sort(
         key=lambda m: (
@@ -877,6 +895,7 @@ async def list_guso_musicians_for_venue(
 
     return {
         "musicians": page_items,
+        "facets": facets,
         "pagination": {
             "page": page,
             "limit": limit,

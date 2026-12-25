@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import LazyImage from "../LazyImage";
-import { ChevronDown, ChevronRight, Eye, MapPin, Search, User, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, MapPin, Search, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 
@@ -20,6 +20,32 @@ const PAGE_SIZE = 20;
  * renvoie les musiciens PRO ayant renseigné leur numéro GUSO, triés par
  * proximité géographique de la venue connectée.
  */
+const LOC_TABS = [["all", "Tous"], ["france", "France"], ["region", "Par Région"], ["department", "Par Département"], ["other", "Autres pays"]];
+
+// Build 327h — grille Région / Département comme dans « Groupes & artistes »
+const LocationGrid = ({ kind, facets, onPick }) => {
+  const items = kind === "region"
+    ? REGIONS_FRANCE.map((r) => ({ key: r, label: r, count: facets.regions?.[r] || 0 }))
+    : DEPARTEMENTS_FRANCE.map((d) => ({ key: d.code, code: d.code, label: d.nom, count: facets.departments?.[d.code] || 0 }));
+  return (
+    <div data-testid={`venue-profiles-${kind}-grid`}>
+      <h3 className="font-heading font-semibold text-lg mb-4">{kind === "region" ? "Toutes les régions de France" : "Tous les départements de France"}</h3>
+      <div className={`grid gap-3 ${kind === "region" ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4 lg:grid-cols-5"}`}>
+        {items.map((it) => (
+          <Button key={it.key} variant="outline" disabled={it.count === 0} onClick={() => onPick(it.key)}
+            data-testid={`venue-profiles-${kind}-${it.key}`}
+            className={`h-auto py-4 px-3 flex flex-col items-center gap-1 whitespace-normal transition-colors ${it.count > 0 ? "hover:bg-emerald-500/10 hover:border-emerald-500" : "opacity-50"}`}>
+            {it.code ? <span className={`text-lg font-bold ${it.count ? "text-emerald-300" : "text-muted-foreground"}`}>{it.code}</span>
+              : <MapPin className={`w-5 h-5 ${it.count ? "text-emerald-300" : "text-muted-foreground"}`} />}
+            <span className="font-semibold text-xs sm:text-sm text-center leading-tight">{it.label}</span>
+            <span className={`text-xs ${it.count ? "text-emerald-300 font-semibold" : "text-muted-foreground"}`}>{it.count} profil{it.count > 1 ? "s" : ""}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export default function GusoMusiciansSection() {
   const { token } = useAuth() || {};
   const [musicians, setMusicians] = useState([]);
@@ -37,6 +63,10 @@ export default function GusoMusiciansSection() {
   const [maxRadius, setMaxRadius] = useState(null); // null = illimité
   const [region, setRegion] = useState("");
   const [department, setDepartment] = useState("");
+  const [locTab, setLocTab] = useState("all");
+  const [facets, setFacets] = useState({ regions: {}, departments: {}, france: 0, other: 0 });
+  const countryParam = locTab === "france" ? "france" : locTab === "other" ? "other" : null;
+  const showGrid = (locTab === "region" && !region) || (locTab === "department" && !department);
 
   // Fetch when expanded (lazy) OR when page/search/radius change
   useEffect(() => {
@@ -52,6 +82,7 @@ export default function GusoMusiciansSection() {
         if (maxRadius !== null) params.max_radius_km = maxRadius;
         if (region) params.region = region;
         if (department) params.department = department;
+        if (countryParam) params.country = countryParam;
         const res = await axios.get(`${API}/venues/me/gusotools/musicians`, {
           headers: { Authorization: `Bearer ${token}` },
           params,
@@ -59,6 +90,7 @@ export default function GusoMusiciansSection() {
         if (cancelled) return;
         setMusicians(res.data.musicians || []);
         setPagination(res.data.pagination || {});
+        setFacets(res.data.facets || { regions: {}, departments: {}, france: 0, other: 0 });
         setVenueLocation(res.data.venue_location || { has_geo: false });
       } catch (err) {
         if (!cancelled) console.error("GusoMusiciansSection fetch error:", err);
@@ -70,12 +102,12 @@ export default function GusoMusiciansSection() {
     return () => {
       cancelled = true;
     };
-  }, [token, page, search, maxRadius, region, department, scope, none]);
+  }, [token, page, search, maxRadius, region, department, scope, none, countryParam]);
 
   // Reset to page 1 when search or radius changes
   useEffect(() => {
     setPage(1);
-  }, [search, maxRadius, region, department, scope]);
+  }, [search, maxRadius, region, department, scope, countryParam]);
 
   const total = pagination.total || 0;
   const showPagination = useMemo(() => (pagination.total_pages || 1) > 1, [pagination.total_pages]);
@@ -150,18 +182,33 @@ export default function GusoMusiciansSection() {
             ))}
           </div>
           {none && <p className="text-sm text-muted-foreground" data-testid="venue-scope-none">Activez au moins un des deux boutons pour afficher des profils.</p>}
-          <div className="flex flex-col sm:flex-row gap-2" data-testid="venue-guso-location-filter">
-            <select value={region} onChange={(e) => { setRegion(e.target.value); setDepartment(""); }} data-testid="venue-guso-region"
-              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm">
-              <option value="">Toutes les régions</option>
-              {REGIONS_FRANCE.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)} data-testid="venue-guso-department"
-              className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm">
-              <option value="">Tous les départements</option>
-              {DEPARTEMENTS_FRANCE.filter((d) => !region || d.region === region).map((d) => <option key={d.code} value={d.code}>{d.code} · {d.nom}</option>)}
-            </select>
+          <div className="flex w-full overflow-x-auto bg-black/30 rounded-full p-1 gap-1" data-testid="venue-guso-location-filter">
+            {LOC_TABS.map(([k, l]) => {
+              const n = k === "all" ? facets.france + facets.other : k === "france" ? facets.france : k === "other" ? facets.other : null;
+              return (
+                <button key={k} type="button" onClick={() => { setLocTab(k); setRegion(""); setDepartment(""); }}
+                  data-testid={`venue-loc-tab-${k}`} aria-pressed={locTab === k}
+                  className={`px-4 py-2 rounded-full text-sm whitespace-nowrap flex-shrink-0 transition-colors ${locTab === k ? "bg-background text-white" : "text-muted-foreground hover:text-white"}`}>
+                  {l}{n !== null ? ` (${n})` : ""}
+                </button>
+              );
+            })}
           </div>
+          {showGrid && !none && (
+            <LocationGrid kind={locTab} facets={facets} onPick={(v) => (locTab === "region" ? setRegion(v) : setDepartment(v))} />
+          )}
+          {(region || department) && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="outline" size="sm" className="rounded-full gap-2" data-testid="venue-loc-back"
+                onClick={() => { setRegion(""); setDepartment(""); }}>
+                <ArrowLeft className="w-4 h-4" /> {region ? "Retour aux régions" : "Retour aux départements"}
+              </Button>
+              <h3 className="font-heading font-semibold text-lg flex items-center gap-2" data-testid="venue-loc-selected">
+                <MapPin className="w-5 h-5 text-emerald-300" />
+                {region || `${department} - ${DEPARTEMENTS_FRANCE.find((d) => d.code === department)?.nom || ""}`} ({total} profil{total > 1 ? "s" : ""})
+              </h3>
+            </div>
+          )}
           {/* Filtre "Rayon max" (Build 152.5) — désactivé si la venue n'a pas de coordonnées GPS */}
           {venueLocation.has_geo && (
             <div className="flex items-center gap-2 flex-wrap" data-testid="venue-guso-radius-filter">
@@ -203,6 +250,7 @@ export default function GusoMusiciansSection() {
             </p>
           )}
 
+          {!showGrid && (<>
           {loading && (
             <p className="text-sm text-emerald-300/60 italic text-center py-4">
               Chargement des musiciens GUSO…
@@ -329,6 +377,7 @@ export default function GusoMusiciansSection() {
               </Button>
             </div>
           )}
+          </>)}
         </div>
       )}
     </div>

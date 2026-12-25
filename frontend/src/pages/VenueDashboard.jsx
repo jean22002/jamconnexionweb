@@ -257,6 +257,7 @@ export default function VenueDashboard() {
   const [broadcastMessage, setBroadcastMessage] = useState("");
   const [broadcastHistory, setBroadcastHistory] = useState([]);
   const [nearbyMusiciansCount, setNearbyMusiciansCount] = useState(0);
+  const [venueDept, setVenueDept] = useState(null); // Build 327k — notifications au département
   const [subscribers, setSubscribers] = useState([]); // Liste des abonnés (Jacks)
   const [bandSuggestions, setBandSuggestions] = useState([]);
   const [showBandSuggestions, setShowBandSuggestions] = useState(false);
@@ -1081,10 +1082,11 @@ export default function VenueDashboard() {
   // Broadcast Notifications
   const fetchNearbyMusiciansCount = async () => {
     try {
-      const response = await axios.get(`${API}/venues/me/nearby-musicians-count`, {
+      const response = await axios.get(`${API}/venues/me/department-musicians-count`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setNearbyMusiciansCount(response.data.count);
+      setVenueDept(response.data.department ? `${response.data.department} · ${response.data.department_name}` : null);
     } catch (error) {
       console.error("Error fetching nearby musicians count:", error);
     }
@@ -1154,7 +1156,6 @@ export default function VenueDashboard() {
         endpoint,
         { 
           message: broadcastMessage,
-          radius: (notificationTarget === 'nearby' || notificationTarget === 'all') ? 100 : undefined
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -3806,10 +3807,12 @@ export default function VenueDashboard() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <MapPin className="w-4 h-4 text-secondary" />
-                            <span className="font-semibold">Musiciens à proximité (100 km)</span>
+                            <span className="font-semibold">Artistes de mon département{venueDept ? ` (${venueDept})` : ""}</span>
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
-                            Estimation : {nearbyMusiciansCount} musicien{nearbyMusiciansCount > 1 ? 's' : ''} dans un rayon de 100 km
+                            <span data-testid="department-musicians-estimate">{venueDept
+                              ? `Estimation : ${nearbyMusiciansCount} musicien${nearbyMusiciansCount > 1 ? 's' : ''} inscrit${nearbyMusiciansCount > 1 ? 's' : ''} dans votre département`
+                              : "Département inconnu : complétez le code postal de votre établissement"}</span>
                           </p>
                         </div>
                       </div>
@@ -3829,7 +3832,7 @@ export default function VenueDashboard() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <Users className="w-4 h-4 text-green-500" />
-                            <span className="font-semibold">Jacks ET Musiciens à proximité</span>
+                            <span className="font-semibold">Jacks ET artistes du département</span>
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             Estimation : {subscribers.length + nearbyMusiciansCount} destinataire{(subscribers.length + nearbyMusiciansCount) > 1 ? 's' : ''} (combiné)
@@ -3876,8 +3879,8 @@ export default function VenueDashboard() {
                         <Bell className="w-5 h-5 text-primary" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold">Notifications cette semaine</p>
-                        <p className="text-xs text-muted-foreground">Limite: {notificationsQuota.total} par semaine</p>
+                        <p className="text-sm font-semibold">Messages envoyés cette semaine</p>
+                        <p className="text-xs text-muted-foreground">Limite : {notificationsQuota.total} messages par semaine, quel que soit le nombre de destinataires</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

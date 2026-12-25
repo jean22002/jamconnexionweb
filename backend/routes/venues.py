@@ -1264,395 +1264,107 @@ async def get_concerts_profitability(request: Request, current_user: dict = Depe
     }
 
 
-@router.post("/venues/me/notify-subscribers")
-async def notify_subscribers(
-    message: dict,
-    request: Request, current_user: dict = Depends(get_current_user)
-):
-    """
-    Send notification to venue subscribers (Jacks)
-    
-    ⚠️ IMPORTANT: Usage responsable requis
-    - N'abusez pas des notifications à des fins commerciales
-    - Un usage excessif peut saturer vos abonnés
-    - Privilégiez des messages pertinents et utiles
-    - Limitez la fréquence d'envoi (max recommandé: 2-3 par semaine)
-    """
+async def _send_venue_broadcast(current_user: dict, message: dict, target: str) -> dict:
+    """Build 327k — target : subscribers | department | all. Un envoi = 1 message décompté du quota hebdomadaire."""
+    from utils import venue_broadcast as vb
     if current_user["role"] != "venue":
         raise HTTPException(status_code=403, detail="Only venues can send notifications")
-    
-    # Get venue profile
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:
         raise HTTPException(status_code=404, detail="Venue profile not found")
-    
-    venue_id = venue["id"]
-    venue_name = venue.get("name", "Un établissement")
-    notification_message = message.get("message", "")
-    
-    if not notification_message:
+    text = (message.get("message") or "").strip()
+    if not text:
         raise HTTPException(status_code=400, detail="Message is required")
-    
-    # CHECK WEEKLY LIMIT (3 notifications per week)
-    from datetime import timedelta
-    one_week_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    
-    # Count notifications sent in the last 7 days
-    notifications_sent_count = await db.notifications.count_documents({
-        "sender_id": current_user["id"],
-        "type": "broadcast",
-        "created_at": {"$gte": one_week_ago.isoformat()}
-    })
-    
-    WEEKLY_LIMIT = 3
-    if notifications_sent_count >= WEEKLY_LIMIT:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Limite hebdomadaire atteinte : vous avez déjà envoyé {notifications_sent_count} notifications cette semaine. Maximum autorisé : {WEEKLY_LIMIT}/semaine. Réessayez dans quelques jours."
-        )
-    
-    # Get all subscribers
-    subscriptions = await db.venue_subscriptions.find({"venue_id": venue_id}, {"_id": 0}).to_list(1000)
-    
-    # Check if there are any subscribers
-    if len(subscriptions) == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Aucun abonné (Jack) trouvé. Personne ne recevra la notification."
-        )
-    
-    # Import send_push_notification
+    await vb.check_quota(db, current_user["id"])
+
+    recipients = {}
+    if target in ("department", "all"):
+        code, nom = vb.venue_department(venue)
+        if not code and target == "department":
+            raise HTTPException(status_code=400, detail="Le département de votre établissement est inconnu : complétez votre code postal dans le profil.")
+        for uid in await vb.department_musicians(db, venue):
+            recipients[uid] = "musician"
+    if target in ("subscribers", "all"):
+        async for sub in db.venue_subscriptions.find({"venue_id": venue["id"]}, {"_id": 0}):
+            recipients[sub["subscriber_id"]] = sub.get("subscriber_role", "musician")
+    recipients.pop(current_user["id"], None)
+    if not recipients:
+        raise HTTPException(status_code=400, detail={
+            "subscribers": "Aucun abonné (Jack) trouvé. Personne ne recevra la notification.",
+            "department": "Aucun musicien inscrit dans votre département pour le moment.",
+        }.get(target, "Aucun destinataire trouvé (ni abonné, ni musicien du département)."))
+
     from routes.push_notifications import send_push_notification
-    
-    # Create notifications for each subscriber
-    notifications_created = 0
-    for sub in subscriptions:
+    from utils.notification_push import push_doc
+    venue_name = venue.get("name", "Un établissement")
+    title = f"📍 {venue_name}" if target == "department" else f"📢 {venue_name}"
+    broadcast_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    sent = 0
+    for rid, role in recipients.items():
         try:
-            notification = {
-                "id": str(uuid.uuid4()),
-                "recipient_id": sub["subscriber_id"],
-                "recipient_role": sub["subscriber_role"],
-                "sender_id": current_user["id"],
-                "sender_role": "venue",
-                "type": "broadcast",
-                "title": f"📢 {venue_name}",
-                "message": notification_message,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "read": False
-            }
-            result = await db.notifications.insert_one(notification)
-            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
-            logger.info(f"Notification inserted: {result.inserted_id}")
-            notifications_created += 1
-            
-            # Send push notification
+            notification = {"id": str(uuid.uuid4()), "recipient_id": rid, "recipient_role": role,
+                            "sender_id": current_user["id"], "sender_role": "venue", "type": "broadcast",
+                            "broadcast_id": broadcast_id, "title": title, "message": text,
+                            "link": f"/venue/{venue['id']}", "created_at": now, "read": False}
+            await db.notifications.insert_one(notification)
+            push_doc(db, notification)
+            sent += 1
             try:
-                await send_push_notification(
-                    user_id=sub["subscriber_id"],
-                    notification_data={
-                        "title": f"📢 {venue_name}",
-                        "message": notification_message,
-                        "link": f"/venue/{venue_id}",
-                        "data": {"notification_id": notification["id"]}
-                    }
-                )
-                logger.info(f"Push notification sent to subscriber {sub['subscriber_id']}")
+                await send_push_notification(user_id=rid, notification_data={
+                    "title": title, "message": text, "link": f"/venue/{venue['id']}",
+                    "data": {"notification_id": notification["id"]}})
             except Exception as push_error:
                 logger.error(f"Error sending push notification: {push_error}")
-                # Continue même si le push échoue
-                
         except Exception as e:
-            logger.error(f"Failed to insert notification: {e}")
-    
-    return {"recipients_count": notifications_created, "message": "Notifications sent successfully"}
+            logger.error(f"Failed to create notification: {e}")
+    await vb.log_broadcast(db, current_user["id"], broadcast_id, target, text, sent)
+    return {"recipients_count": sent, "message": "Notifications sent successfully"}
 
 
-@router.get("/venues/me/notifications-quota")
-async def get_notifications_quota(request: Request, current_user: dict = Depends(get_current_user)):
-    """
-    Get the remaining notification quota for the current week
-    Returns: remaining notifications and reset date
-    """
-    if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can check notification quota")
-    
-    from datetime import timedelta
-    
-    # Calculate notifications sent in the last 7 days
-    one_week_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    
-    notifications_sent_count = await db.notifications.count_documents({
-        "sender_id": current_user["id"],
-        "type": "broadcast",
-        "created_at": {"$gte": one_week_ago.isoformat()}
-    })
-    
-    WEEKLY_LIMIT = 3
-    remaining = max(0, WEEKLY_LIMIT - notifications_sent_count)
-    
-    # Find the oldest notification in the last 7 days to calculate reset date
-    oldest_notification = await db.notifications.find_one(
-        {
-            "sender_id": current_user["id"],
-            "type": "broadcast",
-            "created_at": {"$gte": one_week_ago.isoformat()}
-        },
-        {"_id": 0, "created_at": 1},
-        sort=[("created_at", 1)]
-    )
-    
-    # Calculate when the oldest notification will be out of the 7-day window
-    reset_date = None
-    if oldest_notification and notifications_sent_count >= WEEKLY_LIMIT:
-        oldest_date = datetime.fromisoformat(oldest_notification["created_at"])
-        reset_date = (oldest_date + timedelta(days=7)).isoformat()
-    
-    return {
-        "used": notifications_sent_count,
-        "remaining": remaining,
-        "total": WEEKLY_LIMIT,
-        "reset_date": reset_date,
-        "period": "7 days"
-    }
+@router.post("/venues/me/notify-subscribers")
+async def notify_subscribers(message: dict, current_user: dict = Depends(get_current_user)):
+    """Notification aux abonnés (Jacks) — usage responsable, 3 messages / semaine."""
+    return await _send_venue_broadcast(current_user, message, "subscribers")
 
 
 @router.post("/venues/me/broadcast-notification")
-async def broadcast_notification(
-    message: dict,
-    request: Request, current_user: dict = Depends(get_current_user)
-):
-    """
-    Send notification to nearby musicians
-    
-    ⚠️ IMPORTANT: Usage responsable requis
-    - N'abusez pas des notifications à des fins commerciales
-    - Un usage excessif peut saturer les utilisateurs
-    - Privilégiez des messages pertinents pour des opportunités réelles
-    - Limitez la fréquence d'envoi (max recommandé: 1-2 par semaine)
-    """
-    if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can send notifications")
-    
-    # Get venue profile
-    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
-    if not venue:
-        raise HTTPException(status_code=404, detail="Venue profile not found")
-    
-    notification_message = message.get("message", "")
-    radius = message.get("radius", 100)  # km
-    
-    if not notification_message:
-        raise HTTPException(status_code=400, detail="Message is required")
-    
-    # CHECK WEEKLY LIMIT (3 notifications per week)
-    from datetime import timedelta
-    one_week_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    
-    # Count notifications sent in the last 7 days
-    notifications_sent_count = await db.notifications.count_documents({
-        "sender_id": current_user["id"],
-        "type": "broadcast",
-        "created_at": {"$gte": one_week_ago.isoformat()}
-    })
-    
-    WEEKLY_LIMIT = 3
-    if notifications_sent_count >= WEEKLY_LIMIT:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Limite hebdomadaire atteinte : vous avez déjà envoyé {notifications_sent_count} notifications cette semaine. Maximum autorisé : {WEEKLY_LIMIT}/semaine. Réessayez dans quelques jours."
-        )
-    
-    if not venue.get("latitude") or not venue.get("longitude"):
-        raise HTTPException(status_code=400, detail="Venue location not set")
-    
-    venue_lat = venue["latitude"]
-    venue_lon = venue["longitude"]
-    
-    # Find nearby musicians
-    all_musicians = await db.musicians.find({}, {"_id": 0}).to_list(10000)
-    nearby_musicians = []
-    
-    for musician in all_musicians:
-        # Use temporary location if active and not expired, otherwise use profile location
-        musician_lat = None
-        musician_lon = None
-        
-        # Check if temporary location is active
-        if musician.get("temporary_location_enabled"):
-            expires = musician.get("temporary_location_expires")
-            if expires:
-                expires_dt = datetime.fromisoformat(expires)
-                # Check if not expired
-                if datetime.now(timezone.utc) <= expires_dt:
-                    musician_lat = musician.get("temporary_latitude")
-                    musician_lon = musician.get("temporary_longitude")
-        
-        # Fallback to profile location if no valid temporary location
-        if not musician_lat or not musician_lon:
-            musician_lat = musician.get("latitude")
-            musician_lon = musician.get("longitude")
-        
-        # Calculate distance if coordinates are available
-        if musician_lat and musician_lon:
-            distance = haversine_distance(
-                venue_lat, venue_lon,
-                musician_lat, musician_lon
-            )
-            if distance <= radius:
-                nearby_musicians.append(musician)
-    
-    # Check if there are any nearby musicians
-    if len(nearby_musicians) == 0:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Aucun musicien trouvé dans un rayon de {radius} km. Essayez d'augmenter le rayon de recherche."
-        )
-    
-    # Create notifications for nearby musicians
-    # Import send_push_notification
-    from routes.push_notifications import send_push_notification
-    
-    venue_id = venue["id"]
-    venue_name = venue.get("name", "Un établissement")
-    
-    notifications_created = 0
-    for musician in nearby_musicians:
-        try:
-            notification = {
-                "id": str(uuid.uuid4()),
-                "recipient_id": musician["user_id"],
-                "recipient_role": "musician",
-                "sender_id": current_user["id"],
-                "sender_role": "venue",
-                "type": "broadcast",
-                "title": f"📍 {venue_name}",
-                "message": notification_message,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "read": False
-            }
-            await db.notifications.insert_one(notification)
-            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
-            notifications_created += 1
-            
-            # Send push notification
-            try:
-                await send_push_notification(
-                    user_id=musician["user_id"],
-                    notification_data={
-                        "title": f"📍 {venue_name}",
-                        "message": notification_message,
-                        "link": f"/venue/{venue_id}",
-                        "data": {"notification_id": notification["id"]}
-                    }
-                )
-                logger.info(f"Push notification sent to musician {musician['user_id']}")
-            except Exception as push_error:
-                logger.error(f"Error sending push notification: {push_error}")
-                # Continue même si le push échoue
-                
-        except Exception as e:
-            logger.error(f"Failed to create notification: {e}")
-    
-    return {"recipients_count": notifications_created, "message": "Notifications sent successfully"}
+async def broadcast_notification(message: dict, current_user: dict = Depends(get_current_user)):
+    """Build 327k — notification aux musiciens inscrits dans le département de l'établissement."""
+    return await _send_venue_broadcast(current_user, message, "department")
 
 
 @router.post("/venues/me/notify-all")
-async def notify_all(
-    message: dict,
-    request: Request, current_user: dict = Depends(get_current_user)
-):
-    """Send notification to both subscribers AND nearby musicians"""
+async def notify_all(message: dict, current_user: dict = Depends(get_current_user)):
+    """Abonnés + musiciens du département (sans doublon)."""
+    return await _send_venue_broadcast(current_user, message, "all")
+
+
+@router.get("/venues/me/notifications-quota")
+async def get_notifications_quota(current_user: dict = Depends(get_current_user)):
+    """Messages envoyés sur 7 jours glissants (un message compte 1, quel que soit le nombre de destinataires)."""
     if current_user["role"] != "venue":
-        raise HTTPException(status_code=403, detail="Only venues can send notifications")
-    
-    # Get venue profile
+        raise HTTPException(status_code=403, detail="Only venues can check notification quota")
+    from utils import venue_broadcast as vb
+    used, oldest = await vb.weekly_used(db, current_user["id"])
+    reset_date = None
+    if oldest and used >= vb.WEEKLY_LIMIT:
+        reset_date = (datetime.fromisoformat(oldest) + timedelta(days=7)).isoformat()
+    return {"used": used, "remaining": max(0, vb.WEEKLY_LIMIT - used), "total": vb.WEEKLY_LIMIT,
+            "reset_date": reset_date, "period": "7 days"}
+
+
+@router.get("/venues/me/department-musicians-count")
+async def get_department_musicians_count(current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "venue":
+        raise HTTPException(status_code=403, detail="Only venues can access this")
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
     if not venue:
         raise HTTPException(status_code=404, detail="Venue profile not found")
-    
-    venue_id = venue["id"]
-    notification_message = message.get("message", "")
-    radius = message.get("radius", 100)  # km
-    
-    if not notification_message:
-        raise HTTPException(status_code=400, detail="Message is required")
-    
-    # Get all subscribers
-    subscriptions = await db.venue_subscriptions.find({"venue_id": venue_id}, {"_id": 0}).to_list(1000)
-    subscriber_ids = {sub["subscriber_id"]: sub.get("subscriber_role", "musician") for sub in subscriptions}
-    
-    # Get venue location and find nearby musicians
-    nearby_musician_ids = {}
-    if venue.get("latitude") and venue.get("longitude"):
-        venue_lat = venue["latitude"]
-        venue_lon = venue["longitude"]
-        
-        all_musicians = await db.musicians.find({}, {"_id": 0}).to_list(10000)
-        
-        for musician in all_musicians:
-            if musician.get("latitude") and musician.get("longitude"):
-                distance = haversine_distance(
-                    venue_lat, venue_lon,
-                    musician["latitude"], musician["longitude"]
-                )
-                if distance <= radius:
-                    nearby_musician_ids[musician["user_id"]] = "musician"
-    
-    # Combine both sets (subscribers + nearby musicians, avoiding duplicates)
-    all_recipient_ids = {**nearby_musician_ids, **subscriber_ids}  # subscriber_ids overwrites if duplicate
-    
-    # Check if there are any recipients
-    if len(all_recipient_ids) == 0:
-        raise HTTPException(
-            status_code=400, 
-            detail="Aucun destinataire trouvé. Vérifiez que vous avez des abonnés ou que des musiciens sont à proximité."
-        )
-    
-    # Import send_push_notification
-    from routes.push_notifications import send_push_notification
-    
-    venue_name = venue.get("name", "Un établissement")
-    
-    # Create notifications for all recipients
-    notifications_created = 0
-    for recipient_id, recipient_role in all_recipient_ids.items():
-        try:
-            notification = {
-                "id": str(uuid.uuid4()),
-                "recipient_id": recipient_id,
-                "recipient_role": recipient_role,
-                "sender_id": current_user["id"],
-                "sender_role": "venue",
-                "type": "broadcast",
-                "title": f"📢 {venue_name}",
-                "message": notification_message,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "read": False
-            }
-            await db.notifications.insert_one(notification)
-            from utils.notification_push import push_doc; push_doc(db, notification)  # Build 272 — push natif
-            notifications_created += 1
-            
-            # Send push notification
-            try:
-                await send_push_notification(
-                    user_id=recipient_id,
-                    notification_data={
-                        "title": f"📢 {venue_name}",
-                        "message": notification_message,
-                        "link": f"/venue/{venue_id}",
-                        "data": {"notification_id": notification["id"]}
-                    }
-                )
-                logger.info(f"Push notification sent to user {recipient_id}")
-            except Exception as push_error:
-                logger.error(f"Error sending push notification: {push_error}")
-                # Continue même si le push échoue
-                
-        except Exception as e:
-            logger.error(f"Failed to create notification: {e}")
-    
-    return {"recipients_count": notifications_created, "message": "Notifications sent successfully"}
+    from utils import venue_broadcast as vb
+    code, nom = vb.venue_department(venue)
+    ids = await vb.department_musicians(db, venue) if code else []
+    return {"count": len([i for i in ids if i != current_user["id"]]), "department": code, "department_name": nom}
 
 
 @router.get("/venues/me/broadcast-history")

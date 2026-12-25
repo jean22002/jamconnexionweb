@@ -1,7 +1,7 @@
 """Build 327k — notifications d'établissement : musiciens du département + quota de 3 messages (et non de destinataires) par semaine."""
 from datetime import datetime, timezone, timedelta
 
-from utils.france_departments import department_info
+from utils.france_departments import department_info, neighbor_departments, DEPARTEMENTS
 
 WEEKLY_LIMIT = 3
 
@@ -11,15 +11,21 @@ def venue_department(venue: dict):
     return code, nom
 
 
-async def department_musicians(db, venue: dict) -> list:
+def neighbors_of(venue: dict) -> list:
+    code, _ = venue_department(venue)
+    return [{"code": c, "name": DEPARTEMENTS[c][0]} for c in neighbor_departments(code) if c in DEPARTEMENTS]
+
+
+async def department_musicians(db, venue: dict, neighbors: bool = False) -> list:
     code, _nom = venue_department(venue)
     if not code:
         return []
+    codes = {code, *(neighbor_departments(code) if neighbors else [])}
     from utils.visibility import public_musicians_filter
     out = []
     async for m in db.musicians.find(await public_musicians_filter(db),
                                      {"_id": 0, "user_id": 1, "department": 1, "postal_code": 1}):
-        if m.get("user_id") and department_info(m.get("department") or m.get("postal_code"))[0] == code:
+        if m.get("user_id") and department_info(m.get("department") or m.get("postal_code"))[0] in codes:
             out.append(m["user_id"])
     return out
 

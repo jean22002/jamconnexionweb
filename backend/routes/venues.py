@@ -1282,7 +1282,7 @@ async def _send_venue_broadcast(current_user: dict, message: dict, target: str) 
         code, nom = vb.venue_department(venue)
         if not code and target == "department":
             raise HTTPException(status_code=400, detail="Le département de votre établissement est inconnu : complétez votre code postal dans le profil.")
-        for uid in await vb.department_musicians(db, venue):
+        for uid in await vb.department_musicians(db, venue, bool(message.get("neighbors"))):
             recipients[uid] = "musician"
     if target in ("subscribers", "all"):
         async for sub in db.venue_subscriptions.find({"venue_id": venue["id"]}, {"_id": 0}):
@@ -1364,7 +1364,9 @@ async def get_department_musicians_count(current_user: dict = Depends(get_curren
     from utils import venue_broadcast as vb
     code, nom = vb.venue_department(venue)
     ids = await vb.department_musicians(db, venue) if code else []
-    return {"count": len([i for i in ids if i != current_user["id"]]), "department": code, "department_name": nom}
+    wide = await vb.department_musicians(db, venue, True) if code else []
+    return {"count": len([i for i in ids if i != current_user["id"]]), "department": code, "department_name": nom,
+            "with_neighbors_count": len([i for i in wide if i != current_user["id"]]), "neighbors": vb.neighbors_of(venue)}
 
 
 @router.get("/venues/me/broadcast-history")

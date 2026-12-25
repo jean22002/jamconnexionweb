@@ -258,6 +258,9 @@ export default function VenueDashboard() {
   const [broadcastHistory, setBroadcastHistory] = useState([]);
   const [nearbyMusiciansCount, setNearbyMusiciansCount] = useState(0);
   const [venueDept, setVenueDept] = useState(null); // Build 327k — notifications au département
+  const [deptInfo, setDeptInfo] = useState({ with_neighbors_count: 0, neighbors: [] });
+  const [includeNeighbors, setIncludeNeighbors] = useState(false);
+  const deptCount = includeNeighbors ? deptInfo.with_neighbors_count : nearbyMusiciansCount;
   const [subscribers, setSubscribers] = useState([]); // Liste des abonnés (Jacks)
   const [bandSuggestions, setBandSuggestions] = useState([]);
   const [showBandSuggestions, setShowBandSuggestions] = useState(false);
@@ -1087,6 +1090,7 @@ export default function VenueDashboard() {
       });
       setNearbyMusiciansCount(response.data.count);
       setVenueDept(response.data.department ? `${response.data.department} · ${response.data.department_name}` : null);
+      setDeptInfo({ with_neighbors_count: response.data.with_neighbors_count || 0, neighbors: response.data.neighbors || [] });
     } catch (error) {
       console.error("Error fetching nearby musicians count:", error);
     }
@@ -1156,6 +1160,7 @@ export default function VenueDashboard() {
         endpoint,
         { 
           message: broadcastMessage,
+          neighbors: notificationTarget !== 'subscribers' && includeNeighbors,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -3811,7 +3816,7 @@ export default function VenueDashboard() {
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             <span data-testid="department-musicians-estimate">{venueDept
-                              ? `Estimation : ${nearbyMusiciansCount} musicien${nearbyMusiciansCount > 1 ? 's' : ''} inscrit${nearbyMusiciansCount > 1 ? 's' : ''} dans votre département`
+                              ? `Estimation : ${deptCount} musicien${deptCount > 1 ? 's' : ''} inscrit${deptCount > 1 ? 's' : ''} dans votre département${includeNeighbors ? ' et les départements voisins' : ''}`
                               : "Département inconnu : complétez le code postal de votre établissement"}</span>
                           </p>
                         </div>
@@ -3835,12 +3840,24 @@ export default function VenueDashboard() {
                             <span className="font-semibold">Jacks ET artistes du département</span>
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
-                            Estimation : {subscribers.length + nearbyMusiciansCount} destinataire{(subscribers.length + nearbyMusiciansCount) > 1 ? 's' : ''} (combiné)
+                            Estimation : jusqu’à {subscribers.length + deptCount} destinataire{(subscribers.length + deptCount) > 1 ? 's' : ''} (combiné, sans doublon)
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
+                  {notificationTarget !== 'subscribers' && venueDept && deptInfo.neighbors.length > 0 && (
+                    <label className="flex items-start gap-3 p-3 rounded-lg border border-white/10 cursor-pointer hover:border-secondary/40" data-testid="notify-neighbors-label">
+                      <input type="checkbox" checked={includeNeighbors} onChange={(e) => setIncludeNeighbors(e.target.checked)}
+                        className="w-4 h-4 mt-0.5" data-testid="notify-neighbors-checkbox" />
+                      <span className="text-sm">
+                        <span className="font-semibold">Inclure les départements voisins</span>
+                        <span className="block text-xs text-muted-foreground mt-0.5" data-testid="notify-neighbors-list">
+                          {deptInfo.neighbors.map((n) => `${n.code} ${n.name}`).join(" · ")} — {deptInfo.with_neighbors_count} musicien{deptInfo.with_neighbors_count > 1 ? 's' : ''} au total
+                        </span>
+                      </span>
+                    </label>
+                  )}
                   
                   <div>
                     <Label htmlFor="broadcast-message">Message</Label>

@@ -2751,13 +2751,6 @@ export default function VenueDashboard() {
                 <HelpCircle className="w-5 h-5" />
               </Button>
 
-              {/* Trophy */}
-              <Link to="/leaderboard">
-                <Button variant="ghost" className="relative">
-                  <Trophy className="w-5 h-5" />
-                </Button>
-              </Link>
-              
               {profile && (
                 <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/50 text-muted-foreground">
                   <Users className="w-4 h-4" />

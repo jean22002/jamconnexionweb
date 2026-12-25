@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Label } from "../../../components/ui/label";
-import { Check, Clock, X, CreditCard, Eye, Download, FileText, Loader2 } from "lucide-react";
+import { Check, Clock, X, CreditCard, Download, FileText, Loader2, Upload } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { toast } from "sonner";
@@ -25,6 +25,25 @@ export default function AccountingTab({
 
   // ZIP download states
   const [downloadingZip, setDownloadingZip] = useState(false);
+  const [uploadingId, setUploadingId] = useState(null);
+
+  // Build 327g — déposer / remplacer la facture directement depuis la carte
+  const uploadInvoice = async (event, file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { toast.error("Fichier trop lourd (5 Mo max)"); return; }
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("event_id", event.id);
+    fd.append("event_type", getEventType(event));
+    setUploadingId(event.id);
+    try {
+      await axios.post(`${API}/accounting/upload-invoice`, fd, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success("Facture enregistrée");
+      window.dispatchEvent(new Event("venue-events-refresh"));
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Envoi de la facture impossible");
+    } finally { setUploadingId(null); }
+  };
   const [zipEventType, setZipEventType] = useState('all');
   const [zipPaymentStatus, setZipPaymentStatus] = useState('all');
   const [zipPaymentMethod, setZipPaymentMethod] = useState('all');
@@ -105,16 +124,16 @@ export default function AccountingTab({
   });
 
   // Calculate statistics
-  const paidEvents = allEvents.filter(e => e.payment_status === 'paid' && e.amount);
+  const paidEvents = allEvents.filter(e => e.payment_status === 'paid');
   const paidTotal = paidEvents.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
-  const pendingEvents = allEvents.filter(e => e.payment_status === 'pending' && e.amount);
+  const pendingEvents = allEvents.filter(e => e.payment_status === 'pending');
   const pendingTotal = pendingEvents.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
-  const cancelledEvents = allEvents.filter(e => e.payment_status === 'cancelled' && e.amount);
+  const cancelledEvents = allEvents.filter(e => e.payment_status === 'cancelled');
   const cancelledTotal = cancelledEvents.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
-  const allEventsWithAmount = allEvents.filter(e => e.amount);
+  const allEventsWithAmount = allEvents;
   const totalAmount = allEventsWithAmount.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
   const getEventTypeLabel = (event) => {
@@ -475,8 +494,12 @@ export default function AccountingTab({
         ) : (
           <div className="space-y-3">
             {filteredEvents.map((event, idx) => (
-              <div key={idx} className="p-4 bg-black/20 rounded-xl border border-white/10 hover:border-primary/30 transition-colors">
-                <div className="flex items-start justify-between">
+              <div key={`${getEventType(event)}-${event.id || idx}`} role="button" tabIndex={0}
+                onClick={() => onViewEventDetails(event, getEventType(event))}
+                onKeyDown={(e) => e.key === "Enter" && onViewEventDetails(event, getEventType(event))}
+                title="Cliquez pour modifier l'événement" data-testid={`accounting-event-${event.id}`}
+                className="p-4 bg-black/20 rounded-xl border border-white/10 hover:border-primary/30 transition-colors cursor-pointer">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <span className="px-2 py-1 bg-primary/20 text-primary text-xs rounded-full font-medium">
@@ -496,7 +519,7 @@ export default function AccountingTab({
                       </div>
                       <div>
                         <span className="text-muted-foreground">Montant:</span>{' '}
-                        <span className="font-bold text-primary">{event.amount ? `${parseFloat(event.amount).toFixed(2)} €` : 'N/A'}</span>
+                        <span className="font-bold text-primary">{event.amount ? `${parseFloat(event.amount).toFixed(2)} €` : 'À saisir'}</span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Statut:</span>{' '}
@@ -507,34 +530,21 @@ export default function AccountingTab({
                     </div>
                   </div>
                   
-                  {/* Actions */}
-                  <div className="flex items-center gap-2">
-                    {/* Bouton Facture */}
+                  <div className="flex flex-wrap items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+                    <label className="cursor-pointer" data-testid={`accounting-upload-invoice-${event.id}`}>
+                      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden"
+                        onChange={(e) => { uploadInvoice(event, e.target.files?.[0]); e.target.value = ""; }} />
+                      <span className="inline-flex items-center gap-1 px-3 h-8 rounded-full border border-white/15 text-xs hover:border-primary/50">
+                        {uploadingId === event.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        {event.invoice_file ? "Remplacer la facture" : "Ajouter la facture"}
+                      </span>
+                    </label>
                     {event.invoice_file && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="rounded-full"
-                        onClick={() => downloadSingleInvoice(event)}
-                        title="Télécharger la facture"
-                      >
-                        <FileText className="w-4 h-4" />
+                      <Button variant="outline" size="sm" className="rounded-full h-8 text-xs"
+                        onClick={() => downloadSingleInvoice(event)} data-testid={`accounting-download-invoice-${event.id}`}>
+                        <Download className="w-3.5 h-3.5 mr-1" /> Télécharger
                       </Button>
                     )}
-                    
-                    {/* Bouton Œil */}
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="rounded-full"
-                      onClick={() => {
-                        const eventType = getEventType(event);
-                        onViewEventDetails(event, eventType);
-                      }}
-                      title="Modifier l'événement"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
                   </div>
                 </div>
               </div>

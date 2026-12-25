@@ -47,7 +47,7 @@ async def upload_invoice(
         raise HTTPException(status_code=403, detail="Only venues can upload invoices")
     
     # Vérifier le type de fichier
-    allowed_types = ["application/pdf", "image/jpeg", "image/png", "image/jpg"]
+    allowed_types = ["application/pdf", "image/jpeg", "image/png", "image/jpg", "image/webp"]
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail="Only PDF and images (JPG, PNG) are allowed")
     
@@ -89,7 +89,9 @@ async def upload_invoice(
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Event not found")
-    
+    from utils.artist_categories import sync_musician_event_copies  # l'artiste voit la facture de l'établissement
+    await sync_musician_event_copies(db, event_id, {"invoice_url": relative_path, "invoice_file": relative_path, "venue_invoice": True})
+
     return {
         "message": "Invoice uploaded successfully",
         "file_path": relative_path,

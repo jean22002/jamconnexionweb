@@ -4,6 +4,7 @@ Venues router - Handles venue profiles and subscriptions
 """
 from fastapi import APIRouter, HTTPException, Depends, Header, UploadFile, File, Query, Request
 from typing import List, Optional
+from pydantic import BaseModel
 import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
@@ -942,142 +943,65 @@ async def get_venue_active_events(venue_id: str):
 
 
 @router.get("/venues/me/past-events")
-async def get_my_past_events(authorization: str = Header(None)):
-    """Récupère tous les événements passés de l'établissement avec données financières"""
-    try:
-        user = await get_current_user(authorization)
-        if user["role"] != "venue":
-            raise HTTPException(status_code=403, detail="Accès réservé aux établissements")
-        
-        venue_id = user["id"]
-        today = datetime.now().strftime("%Y-%m-%d")
-        
-        # Récupérer tous les types d'événements passés
-        concerts = await db.concerts.find({
-            "venue_id": venue_id,
-            "date": {"$lt": today}
-        }, {"_id": 0}).sort("date", -1).to_list(100)
-        
-        jams = await db.jams.find({
-            "venue_id": venue_id,
-            "date": {"$lt": today}
-        }, {"_id": 0}).sort("date", -1).to_list(100)
-        
-        karaokes = await db.karaokes.find({
-            "venue_id": venue_id,
-            "date": {"$lt": today}
-        }, {"_id": 0}).sort("date", -1).to_list(100)
-        
-        spectacles = await db.spectacles.find({
-            "venue_id": venue_id,
-            "date": {"$lt": today}
-        }, {"_id": 0}).sort("date", -1).to_list(100)
-        
-        # Transformer les données pour correspondre au format attendu par le frontend
-        def format_event(event, event_type):
-            # Calculer revenue et profit selon le type
-            if event_type == "concert":
-                revenue = event.get("total_revenue", 0)
-                expenses = event.get("expenses", 0) + event.get("artist_payment", 0)
-                profit = event.get("net_profit", 0)
-            elif event_type in ["jam", "karaoke"]:
-                revenue = event.get("bar_revenue", 0)
-                expenses = event.get("expenses", 0) + event.get("host_payment", 0)
-                profit = event.get("net_profit", 0)
-            else:  # spectacle
-                revenue = event.get("total_revenue", 0)
-                expenses = event.get("expenses", 0) + event.get("artist_payment", 0)
-                profit = event.get("net_profit", 0)
-            
-            # Créer l'objet profitability
-            event["profitability"] = {
-                "revenue": revenue,
-                "expenses": expenses,
-                "profit": profit,
-                "notes": ""
-            }
-            event["type"] = event_type
-            return event
-        
-        # Ajouter le type d'événement et formater
-        concerts = [format_event(c, "concert") for c in concerts]
-        jams = [format_event(j, "jam") for j in jams]
-        karaokes = [format_event(k, "karaoke") for k in karaokes]
-        spectacles = [format_event(s, "spectacle") for s in spectacles]
-        
-        # Combiner et trier par date
-        all_events = concerts + jams + karaokes + spectacles
-        all_events.sort(key=lambda x: x["date"], reverse=True)
-        
-        return all_events
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error fetching past events: {str(e)}")
-        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
+async def get_my_past_events(current_user: dict = Depends(get_current_user)):
+    """Build 327f — événements passés (tous types) avec cachet, frais, recettes et bénéfice."""
+    venue = await _my_venue_for_profitability(current_user)
+    from utils.profitability import past_events
+    return await past_events(db, venue["id"])
+
 
 @router.get("/venues/me/profitability-stats")
-async def get_profitability_stats(authorization: str = Header(None)):
-    """Statistiques de rentabilité pour l'établissement"""
-    try:
-        user = await get_current_user(authorization)
-        if user["role"] != "venue":
-            raise HTTPException(status_code=403, detail="Accès réservé aux établissements")
-        
-        venue_id = user["id"]
-        today = datetime.now().strftime("%Y-%m-%d")
-        
-        # Agrégation pour calculer les totaux
-        pipeline = [
-            {"$match": {"venue_id": venue_id, "date": {"$lt": today}}},
-            {"$group": {
-                "_id": None,
-                "total_revenue": {"$sum": {"$ifNull": ["$total_revenue", "$bar_revenue", 0]}},
-                "total_expenses": {"$sum": {"$ifNull": ["$expenses", 0]}},
-                "total_profit": {"$sum": {"$ifNull": ["$net_profit", 0]}},
-                "event_count": {"$sum": 1}
-            }},
-            {"$project": {
-                "_id": 0,
-                "total_revenue": 1,
-                "total_expenses": 1,
-                "total_profit": 1,
-                "event_count": 1
-            }}
-        ]
-        
-        concerts_stats = await db.concerts.aggregate(pipeline).to_list(1)
-        jams_stats = await db.jams.aggregate(pipeline).to_list(1)
-        karaokes_stats = await db.karaokes.aggregate(pipeline).to_list(1)
-        spectacles_stats = await db.spectacles.aggregate(pipeline).to_list(1)
-        
-        def get_stats(stats_list):
-            if stats_list:
-                return stats_list[0]
-            return {"total_revenue": 0, "total_expenses": 0, "total_profit": 0, "event_count": 0}
-        
-        concerts = get_stats(concerts_stats)
-        jams = get_stats(jams_stats)
-        karaokes = get_stats(karaokes_stats)
-        spectacles = get_stats(spectacles_stats)
-        
-        return {
-            "concerts": concerts,
-            "jams": jams,
-            "karaokes": karaokes,
-            "spectacles": spectacles,
-            "total": {
-                "revenue": concerts["total_revenue"] + jams["total_revenue"] + karaokes["total_revenue"] + spectacles["total_revenue"],
-                "expenses": concerts["total_expenses"] + jams["total_expenses"] + karaokes["total_expenses"] + spectacles["total_expenses"],
-                "profit": concerts["total_profit"] + jams["total_profit"] + karaokes["total_profit"] + spectacles["total_profit"],
-                "events": concerts["event_count"] + jams["event_count"] + karaokes["event_count"] + spectacles["event_count"]
-            }
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error fetching profitability stats: {str(e)}")
-        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
+async def get_profitability_stats(current_user: dict = Depends(get_current_user)):
+    venue = await _my_venue_for_profitability(current_user)
+    from utils.profitability import past_events
+    evs = await past_events(db, venue["id"])
+    tot = {k: round(sum(e["profitability"][k] for e in evs), 2) for k in ("revenue", "expenses", "profit")}
+    return {"total": {**tot, "events": len(evs)}}
+
+
+class ProfitabilityBody(BaseModel):
+    revenue: float = 0
+    other_costs: float = 0
+    notes: Optional[str] = ""
+    artist_cost: Optional[float] = None
+
+
+@router.put("/venues/me/events/{kind}/{event_id}/profitability")
+async def save_event_profitability(kind: str, event_id: str, body: ProfitabilityBody,
+                                   current_user: dict = Depends(get_current_user)):
+    """Recettes et frais saisis par l'établissement ; le cachet modifié ici met aussi à jour la comptabilité."""
+    from utils.profitability import KINDS, compute
+    col = KINDS.get(kind)
+    if not col:
+        raise HTTPException(status_code=400, detail="Type d'événement inconnu")
+    if min(body.revenue, body.other_costs, body.artist_cost or 0) < 0:
+        raise HTTPException(status_code=422, detail="Les montants doivent être positifs")
+    venue = await _my_venue_for_profitability(current_user)
+    ev = await db[col].find_one({"id": event_id, "venue_id": venue["id"]}, {"_id": 0})
+    if not ev:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+    upd = {"profitability": {"revenue": body.revenue, "other_costs": body.other_costs, "notes": (body.notes or "")[:1000],
+                             "updated_at": datetime.now(timezone.utc).isoformat()}}
+    if body.artist_cost is not None and ev.get("payment_method") != "promotion":
+        upd["amount"] = body.artist_cost
+    await db[col].update_one({"id": event_id}, {"$set": upd})
+    ev.update(upd)
+    if "amount" in upd:
+        from utils.concert_sync import sync_concert_copies
+        await sync_concert_copies(db, event_id, ev)
+        if col in ("jams", "karaoke", "spectacle"):
+            from utils.jam_host import sync_host_payment
+            await sync_host_payment(db, event_id, col)
+    return {"profitability": compute(ev), "amount": ev.get("amount")}
+
+
+async def _my_venue_for_profitability(current_user: dict) -> dict:
+    if current_user.get("role") != "venue":
+        raise HTTPException(status_code=403, detail="Accès réservé aux établissements")
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    if not venue:
+        raise HTTPException(status_code=404, detail="Profil établissement introuvable")
+    return venue
 
 @router.get("/venues/{venue_id}/bands-played")
 async def get_bands_played(venue_id: str):

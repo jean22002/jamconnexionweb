@@ -2396,6 +2396,7 @@ async def get_invoice_file(
 # Build 327d — changement rapide du statut de paiement depuis les cartes (sans la fenêtre de modification)
 class PaymentStatusBody(BaseModel):
     payment_status: str
+    amount: Optional[float] = None
 
 
 _PAY_COLLECTIONS = {"concert": "concerts", "jam": "jams", "karaoke": "karaoke", "spectacle": "spectacle"}
@@ -2409,15 +2410,22 @@ async def quick_payment_status(kind: str, event_id: str, body: PaymentStatusBody
     venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
     if current_user.get("role") != "venue" or not venue:
         raise HTTPException(status_code=403, detail="Réservé à l'établissement")
-    now = datetime.now(timezone.utc).isoformat()
-    res = await db[col].update_one({"id": event_id, "venue_id": venue["id"]},
-                                   {"$set": {"payment_status": body.payment_status, "payment_status_updated_at": now,
-                                             **({"paid_at": now} if body.payment_status == "paid" else {})}})
-    if not res.matched_count:
+    ev = await db[col].find_one({"id": event_id, "venue_id": venue["id"]}, {"_id": 0})
+    if not ev:
         raise HTTPException(status_code=404, detail="Événement introuvable")
-    from utils.concert_sync import sync_concert_copies
-    await sync_concert_copies(db, event_id, {"payment_status": body.payment_status})  # copie chez l'artiste / groupe
+    if body.amount is not None and body.amount < 0:
+        raise HTTPException(status_code=422, detail="Le montant doit être positif")
+    from utils.concert_sync import sync_concert_copies, _num
+    amount = body.amount if body.amount is not None else (_num(ev.get("amount")) or _num(ev.get("payment")))
+    if body.payment_status == "paid" and not amount and ev.get("payment_method") != "promotion":
+        raise HTTPException(status_code=422, detail="Indiquez le montant de la prestation avant de la marquer payée")
+    now = datetime.now(timezone.utc).isoformat()
+    upd = {"payment_status": body.payment_status, "payment_status_updated_at": now,
+           **({"paid_at": now} if body.payment_status == "paid" else {}),
+           **({"amount": body.amount} if body.amount is not None else {})}
+    await db[col].update_one({"id": event_id}, {"$set": upd})
+    await sync_concert_copies(db, event_id, {**ev, **upd})  # copie chez l'artiste / groupe (statut + montant)
     if col in ("jams", "karaoke", "spectacle"):
         from utils.jam_host import sync_host_payment
         await sync_host_payment(db, event_id, col)  # comptabilité de l'animateur
-    return {"payment_status": body.payment_status}
+    return {"payment_status": body.payment_status, "amount": upd.get("amount", ev.get("amount"))}

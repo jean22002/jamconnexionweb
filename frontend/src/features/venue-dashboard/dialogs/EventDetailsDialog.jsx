@@ -144,6 +144,16 @@ export function EventDetailsDialog({
                 <StatusRow label="Paiement" value={selectedEvent.payment_status || "pending"} testId="event-payment-status"
                   options={[["pending", "⏳ En attente"], ["paid", "💶 Payé"], ["cancelled", "✕ Annulé"]]}
                   onChange={(v) => setSelectedEvent({ ...selectedEvent, payment_status: v })} />
+                {selectedEvent.payment_method !== "promotion" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold w-24">Montant (€)</span>
+                    <input type="number" min="0" step="0.01" value={selectedEvent.amount ?? ""}
+                      onChange={(e) => setSelectedEvent({ ...selectedEvent, amount: e.target.value === "" ? null : parseFloat(e.target.value) })}
+                      placeholder="Cachet / prestation" className="w-36 h-9 px-3 rounded-full bg-black/30 border border-white/10 text-sm"
+                      data-testid="event-amount-input" />
+                    <span className="text-xs text-muted-foreground">Repris dans la comptabilité et chez l’artiste</span>
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">Pensez à cliquer sur « Enregistrer » en bas de la fenêtre.</p>
               </div>
             )}

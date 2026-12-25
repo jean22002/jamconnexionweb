@@ -346,9 +346,7 @@ export default function VenueDashboard() {
   const [profitabilityStats, setProfitabilityStats] = useState(null);
   const [editingProfitability, setEditingProfitability] = useState(null);
   const [profitabilityForm, setProfitabilityForm] = useState({
-    revenue: '',
-    expenses: '',
-    notes: ''
+    revenue: '', other_costs: '', artist_cost: '', notes: ''
   });
   const [historyFilters, setHistoryFilters] = useState({
     period: 'all', // 'all', 'month', 'quarter', 'year', 'custom'
@@ -1415,23 +1413,20 @@ export default function VenueDashboard() {
   };
 
   const updateEventProfitability = async (eventId, eventType) => {
-    const { revenue, expenses, notes } = profitabilityForm;
-    
-    if (!revenue || !expenses) {
-      toast.error("Remplissez les recettes et dépenses");
+    const { revenue, other_costs, artist_cost, notes } = profitabilityForm;
+    const n = (v) => (v === '' || v === null || v === undefined ? 0 : parseFloat(String(v).replace(',', '.')));
+    if ([revenue, other_costs, artist_cost].some(v => isNaN(n(v)) || n(v) < 0)) {
+      toast.error("Montants invalides");
       return;
     }
 
     try {
-      const endpoint = eventType === 'jam' 
-        ? `${API}/jams/${eventId}/profitability`
-        : `${API}/concerts/${eventId}/profitability`;
-      
       await axios.put(
-        endpoint,
+        `${API}/venues/me/events/${eventType}/${eventId}/profitability`,
         {
-          revenue: parseFloat(revenue),
-          expenses: parseFloat(expenses),
+          revenue: n(revenue),
+          other_costs: n(other_costs),
+          ...(artist_cost !== '' ? { artist_cost: n(artist_cost) } : {}),
           notes: notes
         },
         { headers: { Authorization: `Bearer ${token}` } }
@@ -1439,11 +1434,10 @@ export default function VenueDashboard() {
       
       toast.success("Rentabilité enregistrée ! 💰");
       setEditingProfitability(null);
-      setProfitabilityForm({ revenue: '', expenses: '', notes: '' });
-      
-      // Recharger les données
+      setProfitabilityForm({ revenue: '', other_costs: '', artist_cost: '', notes: '' });
       fetchPastEvents();
       fetchProfitabilityStats();
+      fetchEvents();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Erreur lors de l'enregistrement");
     }
@@ -1451,15 +1445,13 @@ export default function VenueDashboard() {
 
   const openProfitabilityEdit = (event) => {
     setEditingProfitability(event);
-    if (event.profitability) {
-      setProfitabilityForm({
-        revenue: event.profitability.revenue.toString(),
-        expenses: event.profitability.expenses.toString(),
-        notes: event.profitability.notes || ''
-      });
-    } else {
-      setProfitabilityForm({ revenue: '', expenses: '', notes: '' });
-    }
+    const p = event.profitability || {};
+    setProfitabilityForm({
+      revenue: p.filled ? String(p.revenue) : '',
+      other_costs: p.filled ? String(p.other_costs) : '',
+      artist_cost: event.payment_method === 'promotion' ? '' : String(p.artist_cost || ''),
+      notes: p.notes || ''
+    });
   };
 
   useEffect(() => {
@@ -2543,6 +2535,10 @@ export default function VenueDashboard() {
   };
 
   const handleUpdateEvent = async () => {
+    if (selectedEvent?.payment_status === "paid" && selectedEvent.payment_method !== "promotion" && !(parseFloat(selectedEvent.amount) > 0)) {
+      toast.error("Indiquez le montant de la prestation avant de la marquer payée");
+      return;
+    }
     try {
       if (selectedEventType === 'concert') {
         await axios.put(
@@ -4088,13 +4084,16 @@ export default function VenueDashboard() {
                   <div>
                     <Label className="text-sm mb-2 block">Type d&apos;événement</Label>
                     <select
+                      data-testid="history-type-filter"
                       value={historyFilters.type}
                       onChange={(e) => setHistoryFilters({...historyFilters, type: e.target.value})}
                       className="w-full h-10 px-3 bg-black/20 border border-white/10 rounded-md text-white"
                     >
                       <option value="all">Tous les événements</option>
-                      <option value="jam">Bœufs uniquement</option>
                       <option value="concert">Concerts uniquement</option>
+                      <option value="jam">Bœufs uniquement</option>
+                      <option value="karaoke">Karaokés uniquement</option>
+                      <option value="spectacle">Spectacles uniquement</option>
                     </select>
                   </div>
                   
@@ -4158,7 +4157,7 @@ export default function VenueDashboard() {
                     </div>
                     
                     <div className="p-4 bg-gradient-to-br from-orange-500/20 to-orange-600/10 rounded-xl border border-orange-500/30">
-                      <p className="text-sm text-muted-foreground mb-1">Dépenses Totales</p>
+                      <p className="text-sm text-muted-foreground mb-1">Coûts totaux (cachets + frais)</p>
                       <p className="text-2xl font-bold text-orange-400">
                         {filteredStats.global.total_expenses.toLocaleString('fr-FR')} €
                       </p>
@@ -4232,7 +4231,8 @@ export default function VenueDashboard() {
                   <div className="space-y-2">
                     {getFilteredEvents().map((event) => (
                       <div
-                        key={event.id}
+                        key={`${event.type}-${event.id}`}
+                        data-testid={`history-event-${event.id}`}
                         className="p-4 bg-card rounded-xl border border-white/10 hover:border-primary/30 transition-colors cursor-pointer"
                         onClick={() => handleEditEvent(event, event.type)}
                         title="Cliquez pour voir les détails de l'événement"
@@ -4246,9 +4246,13 @@ export default function VenueDashboard() {
                                   ? 'bg-purple-500/20 text-purple-400' 
                                   : 'bg-blue-500/20 text-blue-400'
                               }`}>
-                                {event.type === 'jam' ? '🎸 Bœuf' : '🎤 Concert'}
+                                {{ jam: '🎸 Bœuf', karaoke: '🎤 Karaoké', spectacle: '🎭 Spectacle' }[event.type] || '🎵 Concert'}
                               </span>
-                              {event.profitability ? (
+                              <span className={`px-2 py-1 rounded-full text-xs ${event.payment_status === 'paid' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}`}
+                                data-testid={`history-payment-${event.id}`}>
+                                {event.payment_status === 'paid' ? '💶 Payé' : '⏳ Paiement en attente'}
+                              </span>
+                              {event.profitability?.filled ? (
                                 <span className="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400">
                                   ✓ Rentabilité renseignée
                                 </span>
@@ -4281,22 +4285,28 @@ export default function VenueDashboard() {
 
                             {event.profitability && (
                               <div className="mt-3 p-3 bg-muted/30 rounded-lg">
-                                <div className="grid grid-cols-3 gap-4 text-sm">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                                   <div>
                                     <p className="text-muted-foreground">Recettes</p>
-                                    <p className="font-semibold text-blue-400">
+                                    <p className="font-semibold text-blue-400" data-testid={`history-revenue-${event.id}`}>
                                       +{event.profitability.revenue.toLocaleString('fr-FR')} €
                                     </p>
                                   </div>
                                   <div>
-                                    <p className="text-muted-foreground">Dépenses</p>
-                                    <p className="font-semibold text-orange-400">
-                                      -{event.profitability.expenses.toLocaleString('fr-FR')} €
+                                    <p className="text-muted-foreground">Coût prestation</p>
+                                    <p className="font-semibold text-orange-400" data-testid={`history-artist-cost-${event.id}`}>
+                                      -{event.profitability.artist_cost.toLocaleString('fr-FR')} €
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-muted-foreground">Autres frais</p>
+                                    <p className="font-semibold text-orange-400" data-testid={`history-other-costs-${event.id}`}>
+                                      -{event.profitability.other_costs.toLocaleString('fr-FR')} €
                                     </p>
                                   </div>
                                   <div>
                                     <p className="text-muted-foreground">Bénéfice</p>
-                                    <p className={`font-semibold ${
+                                    <p data-testid={`history-profit-${event.id}`} className={`font-semibold ${
                                       event.profitability.profit >= 0 ? 'text-green-400' : 'text-red-400'
                                     }`}>
                                       {event.profitability.profit >= 0 ? '+' : ''}{event.profitability.profit.toLocaleString('fr-FR')} €
@@ -4320,9 +4330,10 @@ export default function VenueDashboard() {
                             size="sm"
                             variant="outline"
                             className="rounded-full"
+                            data-testid={`history-edit-profitability-${event.id}`}
                           >
-                            {event.profitability ? <Edit className="w-4 h-4 mr-1" /> : <Plus className="w-4 h-4 mr-1" />}
-                            {event.profitability ? 'Modifier' : 'Ajouter'}
+                            {event.profitability?.filled ? <Edit className="w-4 h-4 mr-1" /> : <Plus className="w-4 h-4 mr-1" />}
+                            {event.profitability?.filled ? 'Modifier' : 'Renseigner'}
                           </Button>
                         </div>
                       </div>
@@ -4366,42 +4377,35 @@ export default function VenueDashboard() {
                   </p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Recettes (€)</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="Ex: 1500"
-                    value={profitabilityForm.revenue}
-                    onChange={(e) => setProfitabilityForm({...profitabilityForm, revenue: e.target.value})}
-                    className="bg-black/20 border-white/10"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Dépenses (€)</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="Ex: 800"
-                    value={profitabilityForm.expenses}
-                    onChange={(e) => setProfitabilityForm({...profitabilityForm, expenses: e.target.value})}
-                    className="bg-black/20 border-white/10"
-                  />
-                </div>
-
-                {profitabilityForm.revenue && profitabilityForm.expenses && (
-                  <div className="p-3 bg-muted/30 rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-1">Bénéfice net</p>
-                    <p className={`text-2xl font-bold ${
-                      (parseFloat(profitabilityForm.revenue) - parseFloat(profitabilityForm.expenses)) >= 0 
-                        ? 'text-green-400' 
-                        : 'text-red-400'
-                    }`}>
-                      {(parseFloat(profitabilityForm.revenue) - parseFloat(profitabilityForm.expenses)).toLocaleString('fr-FR')} €
-                    </p>
-                  </div>
-                )}
+                {(() => {
+                  const n = (v) => parseFloat(String(v || 0).replace(',', '.')) || 0;
+                  const promo = editingProfitability?.payment_method === 'promotion';
+                  const profit = n(profitabilityForm.revenue) - (promo ? 0 : n(profitabilityForm.artist_cost)) - n(profitabilityForm.other_costs);
+                  const field = (key, label, hint, ph) => (
+                    <div className="space-y-1">
+                      <Label>{label}</Label>
+                      <Input type="number" min="0" step="0.01" placeholder={ph} value={profitabilityForm[key]}
+                        onChange={(e) => setProfitabilityForm({ ...profitabilityForm, [key]: e.target.value })}
+                        className="bg-black/20 border-white/10" data-testid={`profitability-${key}`} />
+                      <p className="text-xs text-muted-foreground">{hint}</p>
+                    </div>
+                  );
+                  return (
+                    <>
+                      {field('revenue', 'Recettes (€)', 'Entrées, bar, restauration… ce que la soirée vous a rapporté', 'Ex : 1500')}
+                      {promo
+                        ? <p className="text-xs text-muted-foreground">Prestation en promotion : pas de cachet.</p>
+                        : field('artist_cost', 'Coût de la prestation / cachet (€)', 'Montant repris dans la Comptabilité et chez l’artiste', 'Ex : 400')}
+                      {field('other_costs', 'Autres frais (€)', 'Son, lumière, repas, hébergement, communication, SACEM…', 'Ex : 150')}
+                      <div className="p-3 bg-muted/30 rounded-lg" data-testid="profitability-preview">
+                        <p className="text-sm text-muted-foreground mb-1">Bénéfice net</p>
+                        <p className={`text-2xl font-bold ${profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                          {profit.toLocaleString('fr-FR')} €
+                        </p>
+                      </div>
+                    </>
+                  );
+                })()}
 
                 <div className="space-y-2">
                   <Label>Notes (optionnel)</Label>
@@ -4415,6 +4419,7 @@ export default function VenueDashboard() {
                 </div>
 
                 <Button
+                  data-testid="profitability-save"
                   onClick={() => updateEventProfitability(editingProfitability.id, editingProfitability.type)}
                   className="w-full bg-primary hover:bg-primary/90 rounded-full"
                 >

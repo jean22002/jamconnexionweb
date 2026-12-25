@@ -645,13 +645,38 @@ async def remove_gallery_photo(photo_url: str, request: Request, current_user: d
     
     result = await db.venues.update_one(
         {"user_id": current_user["id"]},
-        {"$pull": {"gallery": photo_url}}
+        {"$pull": {"gallery": photo_url, "gallery_tags": {"url": photo_url}}}
     )
     
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Photo not found in gallery")
     
     return {"message": "Photo supprimée de la galerie"}
+
+
+GALLERY_TAGS = {"scene", "facade", "interieur", "materiel", "soiree"}
+
+
+class GalleryTagBody(BaseModel):
+    photo_url: str
+    tag: Optional[str] = None
+
+
+@router.put("/venues/me/gallery/tag")
+async def tag_gallery_photo(body: GalleryTagBody, current_user: dict = Depends(get_current_user)):
+    """Build 327j — étiquette par thème d'une photo de la galerie (tag vide = retirer)."""
+    if current_user["role"] != "venue":
+        raise HTTPException(status_code=403, detail="Only venues can manage gallery")
+    if body.tag and body.tag not in GALLERY_TAGS:
+        raise HTTPException(status_code=400, detail="Thème inconnu")
+    venue = await db.venues.find_one({"user_id": current_user["id"], "gallery": body.photo_url}, {"_id": 0, "id": 1})
+    if not venue:
+        raise HTTPException(status_code=404, detail="Photo not found in gallery")
+    await db.venues.update_one({"id": venue["id"]}, {"$pull": {"gallery_tags": {"url": body.photo_url}}})
+    if body.tag:
+        await db.venues.update_one({"id": venue["id"]}, {"$push": {"gallery_tags": {"url": body.photo_url, "tag": body.tag}}})
+    doc = await db.venues.find_one({"id": venue["id"]}, {"_id": 0, "gallery_tags": 1})
+    return {"gallery_tags": doc.get("gallery_tags") or []}
 
 
 # ============= VENUE SUBSCRIBERS =============

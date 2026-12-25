@@ -2,9 +2,12 @@ import { Button } from "../../../components/ui/button";
 import { Music, Loader2, Plus, Trash2, X, Check, ImageIcon } from "lucide-react";
 import { useState } from "react";
 import ImageCropper from "../../../components/ui/image-cropper";
+import { GALLERY_TAGS, tagOf } from "../../../data/galleryTags";
 
 export default function GalleryTab({
   gallery,
+  galleryTags = [],
+  onTagPhoto,
   uploadingPhoto,
   uploadGalleryPhoto,
   deleteGalleryPhoto,
@@ -111,12 +114,12 @@ export default function GalleryTab({
             <p className="text-sm mt-2">Ajoutez jusqu’à 5 photos (scène, façade, intérieur…). Vous pouvez en sélectionner plusieurs à la fois.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {gallery.map((photo, index) => {
               const isSelected = selectedPhotos.includes(photo);
               return (
+                <div key={`venue-gallery-${photo}-${index}`} className="space-y-2">
                 <div 
-                  key={`venue-gallery-${photo}-${index}`} 
                   className={`relative group aspect-square overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
                     isSelected 
                       ? 'border-primary ring-2 ring-primary/50' 
@@ -162,6 +165,15 @@ export default function GalleryTab({
                       {isSelected && <Check className="w-4 h-4 text-white" />}
                     </div>
                   </div>
+                </div>
+                {onTagPhoto && (
+                  <select value={tagOf(galleryTags, photo)} onChange={(e) => onTagPhoto(photo, e.target.value)}
+                    data-testid={`gallery-tag-select-${index}`} aria-label="Thème de la photo"
+                    className={`w-full h-8 px-2 rounded-full text-xs bg-black/30 border ${tagOf(galleryTags, photo) ? "border-primary/50 text-white" : "border-white/10 text-muted-foreground"}`}>
+                    <option value="">🏷️ Choisir un thème</option>
+                    {GALLERY_TAGS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                )}
                 </div>
               );
             })}

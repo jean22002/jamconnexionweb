@@ -1671,6 +1671,19 @@ export default function VenueDashboard() {
     }
   };
 
+  // Build 327j — étiquette par thème
+  const tagGalleryPhoto = async (photoUrl, tag) => {
+    try {
+      await axios.put(`${API}/venues/me/gallery/tag`, { photo_url: photoUrl, tag: tag || null }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success(tag ? "Thème enregistré" : "Thème retiré");
+      fetchProfile();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Impossible d'enregistrer le thème");
+    }
+  };
+
   // gallery derived from profile (was a useEffect+setState — removed Build 94 cleanup)
 
   // Calendar helper functions
@@ -4031,6 +4044,8 @@ export default function VenueDashboard() {
           <TabsContent value="gallery">
             <GalleryTab
               gallery={gallery}
+              galleryTags={profile?.gallery_tags || []}
+              onTagPhoto={tagGalleryPhoto}
               uploadingPhoto={uploadingPhoto}
               uploadGalleryPhoto={uploadGalleryPhoto}
               deleteGalleryPhoto={deleteGalleryPhoto}

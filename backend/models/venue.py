@@ -79,6 +79,7 @@ class VenueProfileResponse(BaseModel):
     show_reviews: bool = True
     allow_messages_from: str = "everyone"
     gallery: List[str] = []
+    gallery_tags: List[dict] = []  # Build 327j — [{url, tag}]
     is_guso: bool = False  # Établissement affilié au GUSO
     venue_type: Optional[str] = None  # Build 327 — catégorie (bar, festival, association…)
     show_admin_address: bool = False  # Build 327 — organisateur : adresse administrative publique ?

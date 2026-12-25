@@ -1,4 +1,5 @@
 import { cateringLabel, attendanceLabel, paymentLabel } from "../utils/catering";
+import { sortByTag, tagLabel, tagOf } from "../data/galleryTags";
 import { NavigationButtons } from '../components/NavigationButtons';
 import { OrganizerPublicEvents } from '../components/OrganizerPublicEvents';
 import { isOrganizerType } from '../data/organizers';
@@ -2074,16 +2075,23 @@ export default function VenueDetail() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {venue.gallery.map((photo, index) => (
-                    <div key={photo} className="group cursor-pointer">
+                  {sortByTag(venue.gallery, venue.gallery_tags).map((photo, index) => {
+                    const label = tagLabel(tagOf(venue.gallery_tags, photo));
+                    return (
+                    <div key={photo} className="group cursor-pointer relative overflow-hidden rounded-xl" data-testid={`venue-gallery-photo-${index}`}>
                       <LazyImage 
                         src={photo} 
-                        alt={`${venue.name} - Photo ${index + 1}`}
+                        alt={label ? `${venue.name} - ${label}` : `${venue.name} - Photo ${index + 1}`}
                         className="w-full h-64 object-cover rounded-xl transition-transform group-hover:scale-105"
                         onClick={() => window.open(photo, '_blank')}
                       />
+                      {label && (
+                        <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/70 backdrop-blur text-xs text-white pointer-events-none"
+                          data-testid={`venue-gallery-tag-${index}`}>{label}</span>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

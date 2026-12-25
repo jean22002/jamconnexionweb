@@ -606,7 +606,7 @@ async def get_my_subscriptions(request: Request, current_user: dict = Depends(ge
 
 @router.post("/venues/me/gallery")
 async def add_gallery_photo(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
-    """Add a photo to venue gallery (max 20 photos)"""
+    """Add a photo to venue gallery (max 5 photos — Build 327i)"""
     if current_user["role"] != "venue":
         raise HTTPException(status_code=403, detail="Only venues can manage gallery")
     
@@ -616,8 +616,8 @@ async def add_gallery_photo(file: UploadFile = File(...), current_user: dict = D
     
     # Check gallery limit
     current_gallery = venue.get("gallery", [])
-    if len(current_gallery) >= 20:
-        raise HTTPException(status_code=400, detail="Limite de 20 photos atteinte. Supprimez des photos avant d'en ajouter.")
+    if len(current_gallery) >= 5:
+        raise HTTPException(status_code=400, detail="Limite de 5 photos atteinte. Supprimez des photos avant d'en ajouter.")
     
     # Upload file
     try:

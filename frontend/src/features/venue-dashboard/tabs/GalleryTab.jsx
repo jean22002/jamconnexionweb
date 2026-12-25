@@ -41,7 +41,7 @@ export default function GalleryTab({
           <div>
             <h2 className="font-heading font-semibold text-xl">📸 Galerie Photos</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              {gallery.length}/20 photos
+              {gallery.length}/5 photos
               {selectedPhotos.length > 0 && (
                 <span className="ml-2 text-primary">• {selectedPhotos.length} sélectionnée(s)</span>
               )}
@@ -67,10 +67,10 @@ export default function GalleryTab({
                 data-testid="gallery-upload-input"
                 onChange={(e) => { if (e.target.files?.length) uploadGalleryPhoto(e.target.files); e.target.value = ""; }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                disabled={uploadingPhoto || gallery.length >= 20}
+                disabled={uploadingPhoto || gallery.length >= 5}
               />
               <Button 
-                disabled={uploadingPhoto || gallery.length >= 20}
+                disabled={uploadingPhoto || gallery.length >= 5}
                 className="bg-primary hover:bg-primary/90 rounded-full gap-2"
               >
                 {uploadingPhoto ? (
@@ -89,11 +89,26 @@ export default function GalleryTab({
           </div>
         </div>
 
+        {/* Build 327i — conseils photos */}
+        <div className="mb-5 p-4 rounded-xl border border-primary/25 bg-primary/5" data-testid="gallery-tips">
+          <p className="font-semibold text-sm mb-2">💡 5 photos maximum : choisissez celles qui aident les artistes à se projeter</p>
+          <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-5">
+            <li><span className="text-white">L’endroit où jouent les artistes</span> : la scène ou l’espace dédié dans l’établissement</li>
+            <li><span className="text-white">La façade</span> : pour que les artistes et le public vous reconnaissent en arrivant</li>
+            <li><span className="text-white">Une vue générale de l’intérieur</span> : la salle, le bar, la capacité d’accueil</li>
+            <li><span className="text-white">Le matériel disponible</span> : sono, éclairage, backline… si vous en avez</li>
+            <li><span className="text-white">Une soirée avec du public</span> : l’ambiance réelle d’un concert ou d’un bœuf</li>
+          </ul>
+          {gallery.length > 5 && (
+            <p className="text-xs text-amber-300 mt-2" data-testid="gallery-over-limit">Votre galerie compte {gallery.length} photos : elles restent visibles, mais vous ne pourrez en ajouter qu’après être revenu à moins de 5.</p>
+          )}
+        </div>
+
         {gallery.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground border-2 border-dashed border-white/10 rounded-xl">
             <Music className="w-12 h-12 mx-auto mb-4 opacity-50" />
             <p>Aucune photo dans la galerie</p>
-            <p className="text-sm mt-2">Ajoutez des photos de vos soirées ! Vous pouvez en sélectionner plusieurs à la fois.</p>
+            <p className="text-sm mt-2">Ajoutez jusqu’à 5 photos (scène, façade, intérieur…). Vous pouvez en sélectionner plusieurs à la fois.</p>
           </div>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">

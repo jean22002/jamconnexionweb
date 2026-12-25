@@ -1615,13 +1615,13 @@ export default function VenueDashboard() {
   const uploadGalleryPhoto = async (files) => {
     const list = Array.from(files?.length !== undefined ? files : [files]).filter(Boolean);
     if (list.length === 0) return;
-    const room = 20 - gallery.length;
+    const room = 5 - gallery.length;
     if (room <= 0) {
-      toast.error("Limite de 20 photos atteinte");
+      toast.error("Limite de 5 photos atteinte");
       return;
     }
     const toSend = list.slice(0, room);
-    if (list.length > room) toast.warning(`Limite de 20 photos : seules ${room} photo(s) seront ajoutées`);
+    if (list.length > room) toast.warning(`Limite de 5 photos : seules ${room} photo(s) seront ajoutées`);
 
     setUploadingPhoto(true);
     let ok = 0;

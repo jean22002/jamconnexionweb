@@ -454,11 +454,11 @@ export default function MelomaneDashboard() {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-2">
               <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-10 h-10 rounded-full object-cover shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.45)]" data-testid="brand-logo" />
-              <span className="font-heading font-bold text-xl text-gradient">Jam Connexion</span>
+              <span className="font-heading font-bold text-xl text-gradient whitespace-nowrap md:hidden lg:inline">Jam Connexion</span>
             </div>
             
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-4">
+            <div className="hidden md:flex items-center gap-1 lg:gap-4">
               {/* Leaderboard */}
               <Link to="/leaderboard">
                 <Button variant="ghost" className="relative">

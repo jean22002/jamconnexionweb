@@ -2736,11 +2736,11 @@ export default function VenueDashboard() {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-2">
               <img src="/logo-jamconnexion.png" alt="Jam Connexion" className="w-10 h-10 rounded-full object-cover shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.45)]" data-testid="brand-logo" />
-              <span className="font-heading font-bold text-xl text-gradient">Jam Connexion</span>
+              <span className="font-heading font-bold text-xl text-gradient whitespace-nowrap md:hidden lg:inline">Jam Connexion</span>
             </div>
             
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-4">
+            <div className="hidden md:flex items-center gap-1 lg:gap-4">
               {/* Guide Button */}
               <Button 
                 variant="ghost" 
@@ -2761,7 +2761,7 @@ export default function VenueDashboard() {
               {profile && (
                 <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/50 text-muted-foreground">
                   <Users className="w-4 h-4" />
-                  <span className="text-sm">{profile.subscribers_count} abonnés</span>
+                  <span className="text-sm whitespace-nowrap">{profile.subscribers_count}<span className="hidden lg:inline"> abonnés</span></span>
                 </div>
               )}
               
@@ -2795,12 +2795,12 @@ export default function VenueDashboard() {
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
                       </span>
-                      <span className="text-sm font-medium text-green-600 dark:text-green-400">En ligne</span>
+                      <span className="text-sm font-medium text-green-600 dark:text-green-400 whitespace-nowrap hidden lg:inline">En ligne</span>
                     </>
                   ) : (
                     <>
                       <span className="h-3 w-3 rounded-full bg-gray-500"></span>
-                      <span className="text-sm font-medium text-muted-foreground">Hors ligne</span>
+                      <span className="text-sm font-medium text-muted-foreground whitespace-nowrap hidden lg:inline">Hors ligne</span>
                     </>
                   )}
                 </button>

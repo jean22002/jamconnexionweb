@@ -11,7 +11,8 @@ Narration : environ 130 à 150 mots par minute. Chaque texte ci-dessous fait env
 - Utilise un **compte établissement de démonstration**, jamais ton vrai compte ni celui d'un client.
 - Ne montre **aucune donnée réelle** : vrais noms d'artistes, emails, téléphones, numéros GUSO, factures ou montants clients.
 - Écran en **1920×1080**, navigateur en plein écran (F11), zoom à 110 %, notifications de l'ordinateur coupées.
-- Prépare des données fictives : 2 bœufs, 1 karaoké, 2 concerts (dont 1 passé), 1 spectacle, 3 candidatures, 3 photos de galerie, 1 avis.
+- Prépare des données fictives : 2 bœufs, 1 karaoké, 2 concerts (dont 1 passé), 1 spectacle, 3 candidatures, 3 photos de galerie étiquetées, 1 avis, 1 groupe fictif inscrit (pour montrer la confirmation).
+- Mets la fin d'essai du compte de démonstration à moins de 30 jours si tu veux montrer le bouton « S'abonner » (il n'apparaît que le dernier mois de gratuité).
 - Enregistre la vidéo **sans son**, puis ajoute la voix générée au montage.
 - Pour chaque vidéo : 2 secondes de titre au début (« Jam Connexion — [Thème] ») et 3 secondes de fin (« jamconnexion.com — Playlist Comment ça marche »).
 
@@ -59,13 +60,14 @@ Narration : environ 130 à 150 mots par minute. Chaque texte ci-dessous fait env
 
 ### Vidéo 4 — Les concerts (onglet « Concerts »)
 **À capturer :**
-1. (0-15 s) Onglet « Concerts », création d'un concert : date, horaires, titre, style.
-2. (15-30 s) Ajout du groupe programmé, montant de la prestation, mode de paiement (facture, GUSO, promotion).
-3. (30-45 s) Enregistrer, puis ouvrir une carte : les statuts « En attente », « Validé », « Payé ».
-4. (45-60 s) Clic sur « Marquer payé » sur une carte sans montant : la case du montant apparaît, saisie de 300, OK, puis « ✓ Payé ».
+1. (0-12 s) Onglet « Concerts », « Nouveau concert » : date, horaires, titre, style.
+2. (12-28 s) « Rechercher un groupe inscrit » : taper un nom, choisir dans la liste (ville affichée) → badge « ✓ Inscrit · ajouté à son planning ». Puis taper un nom dans « Ou ajouter un groupe non inscrit » : l'encadré vert « … est inscrit sur Jam — Rattacher » apparaît.
+3. (28-40 s) Montant de la prestation, mode de paiement, Enregistrer. Sur la carte : « ⏳ En attente de confirmation de [groupe] », puis (après réponse) « ✓ [groupe] a confirmé » ou l'encadré rouge « ❌ a décliné — cachet insuffisant ».
+4. (40-52 s) « Éditer » un ancien concert : bouton « 🔗 Rattacher au groupe inscrit ».
+5. (52-60 s) « Marquer payé » sur une carte sans montant : saisie de 300, OK, « ✓ Payé ».
 
 **Narration :**
-> Vous avez déjà trouvé votre groupe ? Créez directement votre concert. … Dans l'onglet « Concerts », indiquez la date, les horaires, le titre et le style. Ajoutez le groupe ou l'artiste programmé, le montant de la prestation et le mode de paiement : facture, GUSO ou promotion. … Le montant que vous saisissez ici est repris automatiquement dans votre comptabilité et dans celle de l'artiste. … Après le concert, cliquez simplement sur « Marquer payé ». Si le montant manque, Jam Connexion vous le demande. … Et si vous oubliez, un rappel vous prévient sept jours après le concert. … Plus aucun paiement oublié !
+> Vous avez trouvé votre groupe ? Créez votre concert. … Dans « Concerts », indiquez la date, les horaires et le style, puis choisissez le groupe dans la liste des inscrits. Si vous tapez un nom qui existe déjà sur Jam, on vous propose de le rattacher. … Le groupe reçoit la date dans son planning et la confirme… ou la décline en vous donnant la raison : date, cachet ou distance. Sans réponse sous trois jours, il est relancé automatiquement. … Le montant saisi est repris dans votre comptabilité et chez l'artiste. Après le concert, un clic sur « Marquer payé » suffit, et un rappel vous prévient sept jours après si vous oubliez. … Simple et sans oubli !
 
 ### Vidéo 5 — Les spectacles (onglet « Spectacle »)
 **À capturer :**
@@ -74,7 +76,7 @@ Narration : environ 130 à 150 mots par minute. Chaque texte ci-dessous fait env
 3. (40-60 s) Enregistrer, la carte apparaît, puis aperçu sur la carte publique.
 
 **Narration :**
-> Jam Connexion ne s'arrête pas à la musique. … Dans l'onglet « Spectacle », vous programmez humour, magie, théâtre, contes ou spectacles jeune public. … Choisissez le type de spectacle, la date et les horaires. Ajoutez l'artiste ou la compagnie, le montant de la prestation, et quelques informations pour le public. … Enregistrez : votre spectacle apparaît sur la carte et dans l'agenda, comme vos concerts. … Le cachet est lui aussi repris dans votre comptabilité. … Variez votre programmation, et faites venir un nouveau public !
+> Jam Connexion ne s'arrête pas à la musique. … Dans l'onglet « Spectacle », vous programmez humour, magie, théâtre, contes ou spectacles jeune public. … Choisissez le type de spectacle, la date et les horaires. Tapez le nom de l'artiste ou de la compagnie : s'il est inscrit sur Jam, on vous propose de le rattacher, et il reçoit votre proposition. Ajoutez le montant et quelques informations pour le public. … Enregistrez : votre spectacle apparaît sur la carte et dans l'agenda, comme vos concerts. … Le cachet est lui aussi repris dans votre comptabilité. … Variez votre programmation, et faites venir un nouveau public !
 
 ---
 
@@ -127,7 +129,7 @@ Narration : environ 130 à 150 mots par minute. Chaque texte ci-dessous fait env
 ### Vidéo 10 — Les Jacks, vos abonnés (onglet « Jacks »)
 **À capturer :**
 1. (0-20 s) Onglet « Jacks » : liste des abonnés (musiciens et mélomanes fictifs).
-2. (20-40 s) Fiche publique de l'établissement : bouton « Se connecter (Jack) » vu côté visiteur.
+2. (20-40 s) Fiche publique de l'établissement : bouton « Se connecter (Jack) » vu côté visiteur (le compteur d'abonnés apparaît en haut du tableau de bord).
 3. (40-60 s) Retour à l'onglet : compteur d'abonnés dans la barre du haut.
 
 **Narration :**
@@ -161,7 +163,7 @@ Narration : environ 130 à 150 mots par minute. Chaque texte ci-dessous fait env
 1. (0-15 s) Onglet « Comptabilité » : totaux Payé, En attente, Annulé.
 2. (15-30 s) Clic sur une carte d'événement : la fenêtre de modification s'ouvre et on change le montant.
 3. (30-45 s) Bouton « Ajouter la facture » (PDF fictif), puis « Télécharger ».
-4. (45-60 s) Filtres par période, puis export de toutes les factures en ZIP.
+4. (45-60 s) Compteurs Payé / En attente / Annulé, montant « À saisir » sur une carte, filtres par période, puis export de toutes les factures en ZIP.
 
 **Narration :**
 > Votre comptabilité se remplit toute seule. … Dans l'onglet « Comptabilité », chaque concert, bœuf, karaoké ou spectacle apparaît avec son montant et son statut : payé, en attente ou annulé. … Cliquez sur une carte pour modifier l'événement, ou changez le statut en un clic. … Ajoutez la facture directement sur la carte : l'artiste la retrouve aussi de son côté. Vous pouvez la télécharger à tout moment. … Filtrez par période, et exportez toutes vos factures d'un coup pour votre comptable. … Fini les tableurs et les papiers perdus !

@@ -35,7 +35,7 @@ Mêmes règles que les autres vidéos : compte de démonstration, **données fic
 **À capturer :**
 1. (0-20 s) Carte du groupe : « Code pour rejoindre le groupe », copie du code.
 2. (20-40 s) Côté autre musicien (2ᵉ compte fictif) : « Mon profil » › « Projets » › « Rejoindre un groupe », saisie du code : il rejoint le groupe.
-3. (40-60 s) Côté administrateur : « Membres ayant rejoint » avec la date d'arrivée.
+3. (40-60 s) Côté administrateur : « Membres ayant rejoint » avec la date d'arrivée. Dans le répertoire « Groupes & artistes », une seule carte pour le groupe, avec le nombre de membres à jour. Le planning du groupe est visible par tous les membres.
 
 **Narration :**
 > Un groupe, c'est à plusieurs ! … Chaque groupe reçoit automatiquement un code unique. Copie-le et envoie-le à tes musiciens. … De leur côté, ils cliquent sur « Rejoindre un groupe » dans leur profil et saisissent le code : ils font aussitôt partie du groupe, et reçoivent eux aussi les dates et les informations des concerts. … Tu vois qui a rejoint, et quand. … Tu restes l'administrateur : c'est toi qui gères le groupe et ses réponses aux établissements. Ne partage le code qu'avec tes musiciens ! … Ensemble, vous pouvez maintenant postuler aux scènes de toute la France !
@@ -45,7 +45,8 @@ Mêmes règles que les autres vidéos : compte de démonstration, **données fic
 1. (0-15 s) Planning du groupe : blocage de dates « indispo ».
 2. (15-30 s) Activation du **partage des disponibilités** (désactivé par défaut) : les établissements ne voient que des dates libres, sans aucun détail.
 3. (30-45 s) Dépôt de la **fiche technique** (PDF fictif) : envoyée seulement aux établissements dont tu acceptes la demande.
-4. (45-60 s) Proposition de prestation reçue : boutons « Intéressé » et « Décliner », puis suite par messagerie. Côté GUSO, la progression de l'équipe s'affiche.
+4. (45-52 s) Proposition de prestation reçue : boutons « Intéressé » et « Décliner », puis suite par messagerie.
+5. (52-60 s) Date ajoutée par un établissement : encadré « ⏳ confirmez-vous votre venue ? » → « Confirmer », ou « Décliner » avec le motif (📅 Indisponible, 💶 Cachet, 🚗 Distance, ✏️ Autre) et un mot pour l'établissement.
 
 **Narration :**
-> Dernière étape pour un groupe prêt à tourner. … Dans le planning du groupe, bloque les dates où vous n'êtes pas disponibles. … Si tu le souhaites, active le partage des disponibilités : les établissements voient seulement vos dates libres, sans aucun détail sur vos autres concerts. … Dépose aussi votre fiche technique : elle n'est envoyée qu'aux établissements à qui tu dis oui. … Quand un lieu vous propose une date, réponds « Intéressé » ou « Décliner ». Rien n'est réservé automatiquement : vous finalisez tranquillement par messagerie. … Votre groupe est prêt. À vous la scène !
+> Dernière étape pour un groupe prêt à tourner. … Dans le planning du groupe, bloque les dates où vous n'êtes pas disponibles. … Si tu le souhaites, active le partage des disponibilités : les établissements voient seulement vos dates libres, sans aucun détail sur vos autres concerts. … Dépose aussi votre fiche technique : elle n'est envoyée qu'aux établissements à qui tu dis oui. … Quand un lieu vous propose une date, réponds « Intéressé » ou « Décliner » : rien n'est réservé automatiquement. … Et si un établissement vous ajoute directement à un concert, l'administrateur confirme la date, ou la décline en indiquant pourquoi. Sans réponse, un rappel arrive au bout de trois jours. … Votre groupe est prêt. À vous la scène !

@@ -81,7 +81,7 @@ La création de groupe ou de projet a son propre document : **« vidéo you tube
 
 ### Vidéo M6 — Le planning (onglet « Planning », PRO)
 **À capturer :**
-1. (0-20 s) Onglet « Planning » : calendrier avec les concerts acceptés, ajoutés automatiquement.
+1. (0-20 s) Onglet « Planning » : calendrier avec les concerts acceptés et ceux ajoutés par les établissements, automatiquement.
 2. (20-40 s) Clic sur une date : détails du concert, statut du paiement.
 3. (40-60 s) Ajout manuel d'un concert hors plateforme.
 
@@ -91,11 +91,11 @@ La création de groupe ou de projet a son propre document : **« vidéo you tube
 ### Vidéo M7 — Mes participations (onglet « Mes Participations »)
 **À capturer :**
 1. (0-20 s) Onglet « Mes Participations » : liste des événements auxquels tu as dit « Je participe ».
-2. (20-40 s) Bouton « Tout exporter » : téléchargement ou Google Agenda.
+2. (20-40 s) Bouton « Tout ajouter à mon agenda iOS ou Google » : fenêtre avec « 🍏 Agenda Apple » (le fichier s'ouvre dans Calendrier → « Ajouter tout ») et « 📅 Google Agenda » (fichier téléchargé + page d'import Google).
 3. (40-60 s) Depuis la carte, clic sur un bœuf puis « Je participe » : il apparaît dans la liste.
 
 **Narration :**
-> Tu veux aller faire le bœuf jeudi soir ? Clique sur « Je participe » depuis la carte. … Toutes tes sorties se retrouvent dans « Mes participations ». … Tu reçois un rappel trois jours avant, puis le jour même. … Et grâce à « Tout exporter », envoie tes participations dans ton agenda Google ou télécharge-les sur ton téléphone. … Les établissements voient combien de musiciens viennent : ça les aide à préparer la soirée. … Alors, on se retrouve sur scène ?
+> Tu veux aller faire le bœuf jeudi soir ? Clique sur « Je participe » depuis la carte. … Toutes tes sorties se retrouvent dans « Mes participations ». … Tu reçois un rappel trois jours avant, puis le jour même. … Et avec « Tout ajouter à mon agenda », envoie toutes tes participations d'un coup dans l'agenda de ton iPhone ou dans Google Agenda. … Les établissements voient combien de musiciens viennent : ça les aide à préparer la soirée. … Alors, on se retrouve sur scène ?
 
 ### Vidéo M8 — Comptabilité et Analytics (onglets « 💼 Comptabilité » et « 📊 Analytics », PRO)
 **À capturer :**
@@ -123,7 +123,7 @@ La création de groupe ou de projet a son propre document : **« vidéo you tube
 **À capturer :**
 1. (0-15 s) Les quatre boutons : Groupes, Artistes, Animateurs, DJ.
 2. (15-35 s) Onglets Tous, France, Par Région, Par Département, Autres pays : clic sur une région.
-3. (35-50 s) Filtre « Partage ses disponibilités ».
+3. (35-50 s) Filtre « Partage ses disponibilités » (chaque groupe n'apparaît qu'une fois, avec son vrai nombre de membres).
 4. (50-60 s) Ouverture d'une fiche de groupe.
 
 **Narration :**
@@ -162,12 +162,13 @@ La création de groupe ou de projet a son propre document : **« vidéo you tube
 
 ### Vidéo M14 — Assistant GUSO (« Mon profil » › Infos, PRO)
 **À capturer :**
-1. (0-20 s) « Mon profil » › Infos › « Informations administratives GUSO » : numéro GUSO salarié, identité, emploi (avec des données fictives).
+0. (0-5 s) Avec un compte gratuit : la rubrique affiche 🔒 « Réservé à l'offre Musicien PRO » et le bouton « Débloquer avec Musicien PRO ».
+1. (5-20 s) « Mon profil » › Infos › « Informations administratives GUSO » : numéro GUSO salarié, identité, emploi (avec des données fictives).
 2. (20-40 s) Notification « Transmettre mes informations GUSO » : vérification, puis confirmation pour ce concert.
 3. (40-60 s) Badge « Déclarable GUSO » sur la fiche publique (aucun numéro visible).
 
 **Narration :**
-> Tu joues dans des lieux qui déclarent au GUSO ? L'Assistant GUSO te simplifie la vie. … Dans ton profil, remplis la rubrique privée « Informations administratives GUSO ». Elle est chiffrée et n'apparaît jamais publiquement. Ton numéro de Sécurité sociale n'est jamais demandé. … Quand un établissement prépare sa déclaration, tu reçois une notification : vérifie tes informations, puis confirme toi-même l'envoi, uniquement pour ce concert. … L'établissement y a accès trois mois, pas plus. … Et le badge « Déclarable GUSO » rassure les lieux qui recrutent.
+> Tu joues dans des lieux qui déclarent au GUSO ? L'Assistant GUSO te simplifie la vie. Il est réservé aux musiciens PRO : en gratuit, la rubrique est visible mais verrouillée. … Dans ton profil, remplis la rubrique privée « Informations administratives GUSO ». Elle est chiffrée et n'apparaît jamais publiquement. Ton numéro de Sécurité sociale n'est jamais demandé. … Quand un établissement prépare sa déclaration, tu reçois une notification : vérifie tes informations, puis confirme toi-même l'envoi, uniquement pour ce concert. … L'établissement y a accès trois mois, pas plus. … Et le badge « Déclarable GUSO » rassure les lieux qui recrutent.
 
 ### Vidéo M15 — Paramètres et notifications (« Mon profil » › Paramètres)
 **À capturer :**

@@ -2359,12 +2359,16 @@ export default function VenueDashboard() {
   const updateProfile = async () => {
     try {
       // Build 152.26 — Ajout du header Authorization manquant (bug: PUT renvoyait 401 silencieux)
-      await axios.put(`${API}/venues/me`, formData, {
+      const saved = await axios.put(`${API}/venues/me`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("✅ Profil mis à jour !");
       setEditingProfile(false);
-      await fetchProfile(); // Reload profile from MongoDB Atlas
+      // Build 327ad — affiche directement la version enregistrée (une relecture immédiate pouvait renvoyer l'ancienne en production)
+      setProfile(saved.data);
+      setFormData((prev) => ({ ...prev, ...saved.data,
+        profile_image: buildImageUrl(saved.data.profile_image) || prev.profile_image,
+        cover_image: buildImageUrl(saved.data.cover_image) || prev.cover_image }));
     } catch (error) {
       console.error("Error updating profile:", error);
       toast.error(error.response?.data?.detail || "Erreur lors de la mise à jour du profil");

@@ -161,12 +161,11 @@ async def update_venue_profile(data: VenueProfile, request: Request, current_use
             update_data["longitude"] = lng
             logger.info(f"Geocoded {update_data.get('city')} -> [{lat}, {lng}]")
     
-    await db.venues.update_one(
-        {"user_id": current_user["id"]},
-        {"$set": update_data}
-    )
-    
-    updated = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0})
+    # Build 327ad — renvoie la version écrite (lecture sur le primaire), jamais une copie en retard
+    from pymongo import ReturnDocument
+    updated = await db.venues.find_one_and_update(
+        {"user_id": current_user["id"]}, {"$set": update_data},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER)
     logger.info(f"✅ VENUE UPDATED - Images in DB: profile={updated.get('profile_image')}, cover={updated.get('cover_image')}")
 
     # Build 152.20 — Sync du nom dans toutes les conversations si le nom a changé

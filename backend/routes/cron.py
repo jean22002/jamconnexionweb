@@ -407,6 +407,11 @@ async def cron_winback(request: Request, authorization: str | None = Header(None
             await send_payment_reminders(planning.db)
         except Exception as e:
             logger.error(f"Payment reminders failed: {e}")
+        try:
+            from utils.band_confirmation import send_confirmation_reminders  # Build 327z
+            await send_confirmation_reminders(planning.db)
+        except Exception as e:
+            logger.error(f"Band confirmation reminders failed: {e}")
     asyncio.create_task(_safe())
     return {"status": "accepted"}
 

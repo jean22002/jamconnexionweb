@@ -1096,3 +1096,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - POST /api/contact enregistre chaque message (collection contact_messages, statut pending/treated) ; même si l’email échoue, le message reste visible.
 - Admin › onglet Messages : filtres En attente / Traités / Tous, Marquer comme traité / Remettre en attente, lien répondre par email. GET/PATCH /api/admin/contact-messages.
 - Formulaire : « Nom de votre profil (si vous êtes inscrit) », facultatif, recherche auto sur établissements + musiciens + mélomanes (GET /api/contact/profiles), pré-rempli si connecté (GET /api/contact/my-profile).
+
+## 26/12/2026 — Fix modification projet Solo (« You already have a band with this name »)
+- Projet Solo sans id direct : le dialog recréait le projet (POST) au lieu de le modifier. Dashboard passe id || band_id || {musicien}-{nom} ; dialog fait toujours PUT en édition. POST /bands attribue désormais un id.

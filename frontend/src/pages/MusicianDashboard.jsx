@@ -940,7 +940,8 @@ export default function MusicianDashboard() {
       const band = profileForm.bands[index];
       // 🎤 Si c'est un projet Solo, on ouvre le nouveau dialog accordion aligné mobile
       if (band && band.band_type === "Solo") {
-        setEditingSoloProject(band);
+        // id direct, sinon identifiant composite {musicien}-{nom} reconnu par l'API
+        setEditingSoloProject({ ...band, id: band.id || band.band_id || `${profile?.id}-${(band.name || "").trim()}` });
         setShowSoloProjectDialog(true);
         return;
       }

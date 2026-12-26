@@ -228,7 +228,7 @@ function SoloProjectFormBody({ token, editingSolo, onClose, onSaved }) {
     try {
       const payload = buildPayload();
       let savedBand = null;
-      if (editingSolo && editingSolo.id) {
+      if (editingSolo) {
         const resp = await axios.put(`${API_URL}/api/musicians/bands/${editingSolo.id}`, payload, {
           headers: { Authorization: `Bearer ${token}` },
         });

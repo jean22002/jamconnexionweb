@@ -909,6 +909,7 @@ async def create_band(payload: dict, current_user: dict = Depends(get_current_us
         if existing.get("name", "").strip().lower() == band_payload["name"].lower():
             raise HTTPException(status_code=400, detail="You already have a band with this name")
 
+    band_payload["id"] = f"band_{uuid.uuid4().hex[:16]}"
     band_payload["admin_id"] = current_user["id"]
     band_payload["invite_code"] = musician["id"][:8].upper()
     band_payload["created_at"] = datetime.now(timezone.utc).isoformat()

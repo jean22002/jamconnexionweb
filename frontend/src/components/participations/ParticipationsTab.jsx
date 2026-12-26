@@ -1,5 +1,5 @@
 import { Button } from "../ui/button";
-import { MapPin, CalendarIcon, Check, Download, Link2, Copy, Star } from "lucide-react";
+import { MapPin, CalendarIcon, Check, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import ReviewModal from "../ui/ReviewModal";
 import { toast } from "sonner";
@@ -168,7 +168,6 @@ function ParticipationCard({ participation, token, onReviewSuccess }) {
 
 export default function ParticipationsTab({ participations, token }) {
   const [showExportModal, setShowExportModal] = useState(false);
-  const [subscriptionUrl, setSubscriptionUrl] = useState("");
 
   const handleDownloadAllCalendar = async () => {
     try {
@@ -197,19 +196,10 @@ export default function ParticipationsTab({ participations, token }) {
     }
   };
 
-  const handleShowSubscriptionUrl = () => {
-    const url = `${API}/musicians/me/participations/calendar.ics`;
-    setSubscriptionUrl(url);
-    setShowExportModal(true);
-  };
-
-  const handleCopySubscriptionUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(subscriptionUrl);
-      toast.success('✅ Lien copié ! Collez-le dans les paramètres de votre calendrier.');
-    } catch (error) {
-      toast.error('Erreur lors de la copie du lien');
-    }
+  // Build 327r — Google n'importe pas un fichier en un clic : on télécharge puis on ouvre sa page d'import
+  const handleAddAllToGoogle = async () => {
+    await handleDownloadAllCalendar();
+    window.open("https://calendar.google.com/calendar/u/0/r/settings/export", "_blank", "noopener");
   };
 
   return (
@@ -220,23 +210,15 @@ export default function ParticipationsTab({ participations, token }) {
         {participations.length > 0 && (
           <div className="flex items-center gap-2 flex-shrink-0">
             <Button
-              onClick={handleDownloadAllCalendar}
-              variant="outline"
-              size="sm"
-              className="rounded-full text-xs sm:text-sm"
-            >
-              <Download className="w-4 h-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">Tout exporter</span>
-              <span className="sm:hidden">Exporter</span>
-            </Button>
-            <Button
-              onClick={handleShowSubscriptionUrl}
+              onClick={() => setShowExportModal(true)}
               variant="default"
               size="sm"
               className="rounded-full text-xs sm:text-sm"
+              data-testid="participations-add-all-calendar"
             >
-              <Link2 className="w-4 h-4 mr-1 sm:mr-2" />
-              S'abonner
+              <CalendarIcon className="w-4 h-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">Tout ajouter à mon agenda iOS ou Google</span>
+              <span className="sm:hidden">Tout ajouter à mon agenda</span>
             </Button>
           </div>
         )}
@@ -270,75 +252,22 @@ export default function ParticipationsTab({ participations, token }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CalendarIcon className="w-5 h-5 text-primary" />
-              Exporter vers Google Agenda / iOS
+              Tout ajouter à mon agenda
             </DialogTitle>
           </DialogHeader>
           
-          <div className="space-y-6">
-            {/* Option 1: Télécharger */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-              <div className="flex items-start gap-3 mb-3">
-                <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Download className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-heading font-semibold text-lg mb-1">Option 1 : Télécharger</h3>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Téléchargez toutes vos participations en un seul fichier .ics.
-                    <strong> Instantané unique</strong> (ne se met pas à jour automatiquement).
-                  </p>
-                  <Button onClick={handleDownloadAllCalendar} variant="outline" size="sm" className="rounded-full">
-                    <Download className="w-4 h-4 mr-2" />
-                    Télécharger mes_participations.ics
-                  </Button>
-                </div>
-              </div>
-              <div className="ml-13 text-xs text-muted-foreground bg-blue-500/10 p-3 rounded-lg">
-                <p className="font-semibold mb-1">📱 Comment importer :</p>
-                <ul className="list-disc list-inside space-y-1">
-                  <li><strong>Google Agenda</strong> : Paramètres → Importer et exporter → Sélectionner le fichier</li>
-                  <li><strong>iOS</strong> : Ouvrir le fichier → Ajouter tous les événements</li>
-                  <li><strong>Outlook</strong> : Fichier → Ouvrir et exporter → Importer</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Option 2: URL d'abonnement */}
-            <div className="bg-white/5 border border-primary/30 rounded-xl p-5">
-              <div className="flex items-start gap-3 mb-3">
-                <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                  <Link2 className="w-5 h-5 text-green-400" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-heading font-semibold text-lg mb-1 flex items-center gap-2">
-                    Option 2 : S'abonner au calendrier
-                    <span className="text-xs px-2 py-1 bg-green-500/20 text-green-400 rounded-full">Recommandé</span>
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Utilisez ce lien pour vous abonner. Les événements se <strong>synchronisent automatiquement</strong> !
-                  </p>
-                  
-                  {/* URL Box */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="flex-1 bg-black/30 rounded-lg p-3 border border-white/10">
-                      <code className="text-xs text-primary break-all">{subscriptionUrl}</code>
-                    </div>
-                    <Button onClick={handleCopySubscriptionUrl} variant="outline" size="sm">
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="ml-13 text-xs text-muted-foreground bg-green-500/10 p-3 rounded-lg">
-                <p className="font-semibold mb-1">🔄 Comment s'abonner :</p>
-                <ul className="list-disc list-inside space-y-1">
-                  <li><strong>Google Agenda</strong> : Autres agendas (+) → À partir de l'URL → Coller le lien</li>
-                  <li><strong>iOS</strong> : Réglages → Calendrier → Comptes → Ajouter un compte → Autre → S'abonner à un calendrier</li>
-                  <li><strong>Outlook</strong> : Ajouter un calendrier → S'abonner à partir du web → Coller le lien</li>
-                </ul>
-              </div>
-            </div>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">Toutes vos participations ({participations.length}) sont ajoutées d'un coup. Pensez à recommencer après de nouvelles participations.</p>
+            <button type="button" onClick={handleDownloadAllCalendar} data-testid="participations-add-ios"
+              className="w-full text-left bg-white/5 border border-white/10 hover:border-primary/50 rounded-xl p-4 transition-colors">
+              <p className="font-heading font-semibold">🍏 Agenda Apple (iPhone, iPad, Mac)</p>
+              <p className="text-xs text-muted-foreground mt-1">Le fichier s'ouvre dans Calendrier : touchez « Ajouter tout » (sur Mac : choisissez le calendrier puis « OK »).</p>
+            </button>
+            <button type="button" onClick={handleAddAllToGoogle} data-testid="participations-add-google"
+              className="w-full text-left bg-white/5 border border-white/10 hover:border-primary/50 rounded-xl p-4 transition-colors">
+              <p className="font-heading font-semibold">📅 Google Agenda</p>
+              <p className="text-xs text-muted-foreground mt-1">Le fichier mes_participations.ics est téléchargé et la page d'import de Google Agenda s'ouvre : cliquez sur « Sélectionner un fichier », choisissez-le, puis « Importer ».</p>
+            </button>
 
             <div className="text-center">
               <Button onClick={() => setShowExportModal(false)} variant="ghost" size="sm">

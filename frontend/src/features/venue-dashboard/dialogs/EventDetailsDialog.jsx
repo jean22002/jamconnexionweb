@@ -1,5 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { JamOrganizerField } from "../tabs/JamOrganizerField";
+import { RegisteredSuggestion, findRegistered, bandFromMatch } from "../components/RegisteredSuggestion";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -331,7 +332,8 @@ export function EventDetailsDialog({
                           <Input 
                             placeholder="Nom du groupe (commencez à taper pour rechercher)" 
                             value={newBand.name} 
-                            onChange={(e) => setNewBand({ ...newBand, name: e.target.value })} 
+                            onChange={(e) => setNewBand({ ...newBand, name: e.target.value, id: null, musician_id: "" })} 
+                            data-testid="edit-band-name-input"
                             onFocus={() => {
                               if (bandSuggestions.length > 0) setShowBandSuggestions(true);
                             }}
@@ -346,11 +348,7 @@ export function EventDetailsDialog({
                                   key={idx}
                                   type="button"
                                   onClick={() => {
-                                    setNewBand({ 
-                                      ...newBand, 
-                                      name: band.name,
-                                      members_count: band.members_count || 0
-                                    });
+                                    setNewBand({ ...newBand, ...bandFromMatch(band), members_count: band.members_count || 0 });
                                     setShowBandSuggestions(false);
                                     toast.success(`Groupe "${band.name}" sélectionné`);
                                   }}
@@ -370,6 +368,11 @@ export function EventDetailsDialog({
                           )}
                         </div>
                         
+                        {!newBand.id && (
+                          <RegisteredSuggestion name={newBand.name} testId="edit-band-suggestion"
+                            onLink={(m) => setNewBand({ ...newBand, ...bandFromMatch(m), members_count: m.members_count || newBand.members_count || 0 })} />
+                        )}
+                        {newBand.id && <p className="text-xs text-green-300" data-testid="edit-band-linked">✓ Groupe inscrit : la date sera ajoutée à son planning</p>}
                         <div className="space-y-2">
                           <Label>Nombre de membres du groupe</Label>
                           <Input 
@@ -407,7 +410,20 @@ export function EventDetailsDialog({
                           {selectedEvent.bands.map((band, i) => (
                             <div key={i} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                               <div className="flex-1">
-                                <p className="font-medium">{band.name}</p>
+                                <p className="font-medium flex flex-wrap items-center gap-2">{band.name}
+                                  {band.id ? (
+                                    <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full" data-testid={`edit-band-linked-${i}`}>✓ Inscrit · planning</span>
+                                  ) : (
+                                    <button type="button" data-testid={`edit-band-relink-${i}`}
+                                      className="text-xs px-2 py-0.5 rounded-full border border-white/20 hover:border-green-500/50"
+                                      onClick={async () => {
+                                        const m = await findRegistered(band.name);
+                                        if (!m) { toast.error(`Aucun groupe inscrit nommé « ${band.name} »`); return; }
+                                        setSelectedEvent({ ...selectedEvent, bands: selectedEvent.bands.map((b, idx) => idx === i ? { ...b, ...bandFromMatch(m), members_count: b.members_count || m.members_count } : b) });
+                                        toast.success(`Rattaché à « ${m.name} » : pensez à enregistrer`);
+                                      }}>🔗 Rattacher au groupe inscrit</button>
+                                  )}
+                                </p>
                                 {band.members_count && (
                                   <span className="text-sm text-muted-foreground">
                                     {band.members_count} membre{band.members_count > 1 ? 's' : ''}

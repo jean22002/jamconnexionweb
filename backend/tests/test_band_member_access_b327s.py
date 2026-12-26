@@ -79,3 +79,29 @@ def test_manual_concert_with_listed_band_shows_in_band_planning():
         if cid:
             db.concerts.delete_one({"id": cid})
             db.notifications.delete_many({"data.event_id": cid})
+
+
+def test_edit_concert_relinks_band():
+    db = _test_db()
+    venue_h = {"Authorization": "Bearer " + requests.post(f"{BASE_URL}/api/auth/login", json={"email": "test.etablissement@jamconnexion-test.fr", "password": "Jc-g28_WZrkYDxzzqNt"}).json()["token"]}
+    member_h = _login("musicien.test@jamconnexion-test.fr")
+    member_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=member_h).json()["id"]
+    bid = f"band_TEST_{uuid.uuid4().hex[:8]}"
+    db.musicians.update_one({"user_id": member_uid}, {"$push": {"bands": {"id": bid, "band_id": bid, "name": "TEST_ Relink", "admin_id": member_uid}}})
+    cid = None
+    try:
+        r = requests.post(f"{BASE_URL}/api/concerts", headers=venue_h, json={"date": "2027-03-01", "start_time": "21:00", "end_time": "23:00", "title": "TEST_ relink", "bands": [{"name": "TEST_ Relink"}]})
+        cid = r.json()["id"]
+        assert not db.concerts.find_one({"id": cid}).get("band_id")
+        r = requests.patch(f"{BASE_URL}/api/concerts/{cid}", headers=venue_h, json={"bands": [{"name": "TEST_ Relink", "id": bid}]})
+        assert r.status_code == 200, r.text
+        assert db.concerts.find_one({"id": cid})["band_id"] == bid
+        ev = requests.get(f"{BASE_URL}/api/bands/{bid}/events", params={"month": 3, "year": 2027}, headers=member_h).json()
+        assert any(e.get("id") == cid for e in ev)
+        requests.patch(f"{BASE_URL}/api/concerts/{cid}", headers=venue_h, json={"bands": []})
+        assert not db.concerts.find_one({"id": cid}).get("band_id")
+    finally:
+        db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
+        if cid:
+            db.concerts.delete_one({"id": cid})
+            db.notifications.delete_many({"data.event_id": cid})

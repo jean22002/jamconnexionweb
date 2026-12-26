@@ -49,6 +49,7 @@ import SocialLinks from "../components/SocialLinks";
 import { StarRating } from "../components/StarRating";
 import { toast } from "sonner";
 import GuideModal from "../components/GuideModal";
+import { RegisteredSuggestion } from "../features/venue-dashboard/components/RegisteredSuggestion";
 import { PaymentQuickButton } from "../features/venue-dashboard/components/PaymentQuickButton";
 import OrganizerEventsTab from "../features/venue-dashboard/tabs/OrganizerEventsTab";
 import { isOrganizerType, organizerLabels } from "../data/organizers";
@@ -3422,7 +3423,12 @@ export default function VenueDashboard() {
                           onChange={(e) => setSpectacleForm({ ...spectacleForm, artist_name: e.target.value })} 
                           placeholder="Nom de l'artiste ou de la troupe"
                           className="bg-black/20 border-white/10" 
+                          data-testid="spectacle-artist-name-input"
                         />
+                        {spectacleForm.organizer_type !== "host" && (
+                          <RegisteredSuggestion name={spectacleForm.artist_name} kind="spectacle" testId="spectacle-artist-suggestion"
+                            onLink={(m) => setSpectacleForm({ ...spectacleForm, organizer_type: "host", jam_host_musician_id: m.musician_id, jam_host_name: m.name, jam_host_status: "pending", artist_name: m.name })} />
+                        )}
                       </div>
 
                       <div className="space-y-2">

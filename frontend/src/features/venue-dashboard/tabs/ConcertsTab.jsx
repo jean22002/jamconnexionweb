@@ -1,4 +1,5 @@
 import { PaymentQuickButton } from "../components/PaymentQuickButton";
+import { RegisteredSuggestion } from "../components/RegisteredSuggestion";
 import { GusoAssistant } from '../../../components/guso/GusoAssistant';
 import { useState, useEffect } from "react";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
@@ -266,6 +267,8 @@ export default function ConcertsTab({
                       <Plus className="w-4 h-4" />
                     </Button>
                   </div>
+                  <RegisteredSuggestion name={manualBandName} testId="concert-manual-suggestion"
+                    onLink={(m) => { addBandFromDB(m); setManualBandName(""); }} />
                 </div>
               </div>
 

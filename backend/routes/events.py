@@ -906,6 +906,32 @@ async def get_concert(concert_id: str):
     return ConcertEventResponse(**concert, participants_count=participants_count)
 
 
+def _relink_bands(old: dict, update: dict) -> list:
+    """Build 327u — band_id / band_ids suivent les groupes inscrits choisis ; renvoie les groupes nouvellement rattachés."""
+    if "bands" not in update:
+        return []
+    old_ids = [b.get("id") for b in (old.get("bands") or []) if isinstance(b, dict) and b.get("id")]
+    linked = [b.get("id") for b in (update.get("bands") or []) if isinstance(b, dict) and b.get("id")]
+    if linked:
+        update["band_id"], update["band_ids"] = linked[0], linked
+    elif old.get("band_id") in old_ids or not old.get("band_id"):
+        update["band_id"], update["band_ids"] = None, []
+    return [i for i in linked if i not in old_ids and i != old.get("band_id")]
+
+
+async def _notify_linked_bands(band_ids: list, concert: dict, venue: dict, caller_id: str):
+    try:
+        from routes.bands import _band_people, _notify_band
+        for bid in band_ids:
+            name, _a, members = await _band_people(bid)
+            if members:
+                await _notify_band(bid, name, members, caller_id, "created",
+                                   {"id": concert.get("id"), "title": concert.get("title") or "Concert", "date": concert.get("date"),
+                                    "time": concert.get("start_time"), "venue_name": venue.get("name"), "city": venue.get("city")})
+    except Exception as e:
+        logger.warning(f"band notify failed: {e}")
+
+
 @router.put("/concerts/{concert_id}", response_model=ConcertEventResponse)
 async def update_concert(concert_id: str, data: ConcertEvent, request: Request, current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "venue":
@@ -924,11 +950,14 @@ async def update_concert(concert_id: str, data: ConcertEvent, request: Request, 
     # Build 237 — PUT ne détache pas un plateau (détachement explicite via PATCH)
     if not update_data.get("plateau_id"):
         update_data.pop("plateau_id", None)
-    
+    newly_linked = _relink_bands(concert, update_data)
+
     await db.concerts.update_one(
         {"id": concert_id},
         {"$set": update_data}
     )
+    if newly_linked:
+        await _notify_linked_bands(newly_linked, {**concert, **update_data}, venue, current_user["id"])
     
     # 🎵 SYNC UPDATED GUSO INFO TO MUSICIANS
     # If GUSO info changed, update musician profiles
@@ -1027,7 +1056,10 @@ async def patch_concert(concert_id: str, payload: dict, request: Request, curren
     if "status" in updates and updates["status"] not in ("pending", "confirmed", "cancelled"):
         raise HTTPException(status_code=400, detail="Invalid status (pending | confirmed | cancelled)")
 
+    newly_linked = _relink_bands(concert, updates)
     await db.concerts.update_one({"id": concert_id}, {"$set": updates})
+    if newly_linked:
+        await _notify_linked_bands(newly_linked, {**concert, **updates}, venue, current_user["id"])
 
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})
     from utils.concert_sync import sync_concert_copies

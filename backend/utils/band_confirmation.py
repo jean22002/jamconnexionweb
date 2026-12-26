@@ -1,7 +1,12 @@
 """Build 327x — date ajoutée par un établissement à un groupe inscrit : l'administrateur du groupe confirme ou décline."""
 import logging
+from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
+
+# Build 327y — motifs de refus proposés au groupe
+DECLINE_REASONS = {"indisponible": "indisponible à cette date", "cachet": "cachet insuffisant",
+                   "distance": "trop loin", "autre": "autre raison"}
 
 
 async def request_confirmation(db, band_ids: list, concert: dict, venue: dict) -> None:
@@ -24,7 +29,7 @@ async def request_confirmation(db, band_ids: list, concert: dict, venue: dict) -
             logger.warning(f"band confirmation notify failed: {e}")
 
 
-async def answer(db, band_id: str, concert: dict, accept: bool, band_name: str) -> dict:
+async def answer(db, band_id: str, concert: dict, accept: bool, band_name: str, reason: str = None, comment: str = "") -> dict:
     from routes.planning import create_notification
     cid = concert["id"]
     if accept:
@@ -34,13 +39,16 @@ async def answer(db, band_id: str, concert: dict, accept: bool, band_name: str) 
         ids = [b.get("id") for b in bands if isinstance(b, dict) and b.get("id")]
         await db.concerts.update_one({"id": cid}, {
             "$set": {"bands": bands, "band_id": ids[0] if ids else None, "band_ids": ids},
-            "$unset": {f"band_confirmations.{band_id}": ""}})
+            "$unset": {f"band_confirmations.{band_id}": ""},
+            "$push": {"band_declines": {"band_id": band_id, "name": band_name, "reason": reason, "comment": comment,
+                                        "at": datetime.now(timezone.utc).isoformat()}}})
     venue = await db.venues.find_one({"id": concert.get("venue_id")}, {"_id": 0, "user_id": 1})
     if venue and venue.get("user_id"):
         await create_notification(
             venue["user_id"], "band_confirmation_answer",
             f"{'✅' if accept else '❌'} {band_name} {'a confirmé' if accept else 'a décliné'} le {concert.get('date')}",
             f"« {band_name} » {'confirme sa venue' if accept else 'ne peut pas jouer et a été retiré du concert'}"
-            f"{' : ' + concert['title'] if concert.get('title') else ''}.",
+            f"{' : ' + concert['title'] if concert.get('title') else ''}."
+            + ("" if accept else f" Motif : {DECLINE_REASONS.get(reason, 'non précisé')}{' — « ' + comment + ' »' if comment else ''}."),
             link="/venue?tab=concerts", data={"event_id": cid, "band_id": band_id})
     return {"band_confirmation": "confirmed" if accept else "declined"}

@@ -1295,5 +1295,9 @@ async def answer_band_confirmation(band_id: str, concert_id: str, body: dict, cu
     concert = await db.concerts.find_one({"id": concert_id, f"band_confirmations.{band_id}": "pending"}, {"_id": 0})
     if not concert:
         raise HTTPException(status_code=404, detail="Aucune date à confirmer")
-    from utils.band_confirmation import answer
-    return await answer(db, band_id, concert, bool(body.get("accept")), name)
+    from utils.band_confirmation import answer, DECLINE_REASONS
+    accept = bool(body.get("accept"))
+    reason = body.get("reason")
+    if not accept and reason not in DECLINE_REASONS:
+        raise HTTPException(status_code=422, detail="Choisissez un motif de refus")
+    return await answer(db, band_id, concert, accept, name, reason, str(body.get("comment") or "").strip()[:300])

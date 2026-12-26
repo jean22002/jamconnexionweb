@@ -92,13 +92,14 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
   };
 
   // Build 327x — confirmer / décliner une date ajoutée par un établissement
+  const [declining, setDeclining] = useState(null); // Build 327y — { id, reason, comment }
   const answerConfirmation = async (event, accept) => {
-    if (!accept && !window.confirm("Décliner cette date ? Le groupe sera retiré du concert et l'établissement prévenu.")) return;
     try {
-      await axios.post(`${API}/bands/${bandId}/concerts/${event.id}/confirmation`, { accept },
+      await axios.post(`${API}/bands/${bandId}/concerts/${event.id}/confirmation`,
+        accept ? { accept } : { accept, reason: declining?.reason, comment: declining?.comment || "" },
         { headers: { Authorization: `Bearer ${token}` } });
       toast.success(accept ? "Date confirmée — l'établissement est prévenu" : "Date déclinée — l'établissement est prévenu");
-      setShowEventModal(false); fetchBandEvents();
+      setShowEventModal(false); setDeclining(null); fetchBandEvents();
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Réponse impossible");
     }
@@ -273,9 +274,34 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
                                 <Button size="sm" className="rounded-full" onClick={() => answerConfirmation(event, true)} data-testid={`band-confirm-${event.id}`}>
                                   <Check className="w-4 h-4 mr-1" /> Confirmer
                                 </Button>
-                                <Button size="sm" variant="outline" className="rounded-full text-red-300" onClick={() => answerConfirmation(event, false)} data-testid={`band-decline-${event.id}`}>
+                                <Button size="sm" variant="outline" className="rounded-full text-red-300" onClick={() => setDeclining({ id: event.id, reason: null, comment: "" })} data-testid={`band-decline-${event.id}`}>
                                   Décliner
                                 </Button>
+                              </div>
+                            )}
+                            {isAdmin && declining?.id === event.id && (
+                              <div className="mt-3 space-y-2" data-testid={`band-decline-form-${event.id}`}>
+                                <p className="text-xs text-muted-foreground">Pourquoi déclinez-vous ? L’établissement verra votre réponse.</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {[["indisponible", "📅 Indisponible"], ["cachet", "💶 Cachet"], ["distance", "🚗 Distance"], ["autre", "✏️ Autre"]].map(([k, l]) => (
+                                    <button key={k} type="button" onClick={() => setDeclining({ ...declining, reason: k })} aria-pressed={declining.reason === k}
+                                      data-testid={`band-decline-reason-${k}`}
+                                      className={`px-3 py-1 rounded-full text-xs border transition-colors ${declining.reason === k ? "bg-red-500/20 border-red-400/60 text-white" : "border-white/15 text-muted-foreground hover:border-red-400/40"}`}>
+                                      {l}
+                                    </button>
+                                  ))}
+                                </div>
+                                <textarea value={declining.comment} maxLength={300} rows={2}
+                                  onChange={(e) => setDeclining({ ...declining, comment: e.target.value })}
+                                  placeholder="Un mot pour l'établissement (facultatif) : autre date possible, cachet souhaité…"
+                                  className="w-full p-2 rounded-lg bg-black/30 border border-white/10 text-sm" data-testid={`band-decline-comment-${event.id}`} />
+                                <div className="flex gap-2">
+                                  <Button size="sm" variant="destructive" className="rounded-full" disabled={!declining.reason}
+                                    onClick={() => answerConfirmation(event, false)} data-testid={`band-decline-submit-${event.id}`}>
+                                    Confirmer le refus
+                                  </Button>
+                                  <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setDeclining(null)}>Annuler</Button>
+                                </div>
                               </div>
                             )}
                           </div>

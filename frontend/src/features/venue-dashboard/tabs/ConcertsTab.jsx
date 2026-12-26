@@ -585,6 +585,13 @@ export default function ConcertsTab({
                         </p>
                       );
                     })}
+                    {(concert.band_declines || []).slice(-3).map((d, i) => (
+                      <div key={`dec-${i}`} className="mt-2 p-2 rounded-lg bg-red-500/10 border border-red-500/25 text-xs" data-testid={`concert-band-decline-${concert.id}-${i}`}>
+                        <span className="text-red-300">❌ {d.name} a décliné</span>
+                        <span className="text-muted-foreground"> — {{ indisponible: "indisponible à cette date", cachet: "cachet insuffisant", distance: "trop loin", autre: "autre raison" }[d.reason] || "motif non précisé"}</span>
+                        {d.comment && <span className="block italic text-muted-foreground mt-0.5">« {d.comment} »</span>}
+                      </div>
+                    ))}
                     <GusoAssistant concert={concert} />
                   </div>
                 </div>

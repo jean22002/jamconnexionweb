@@ -165,6 +165,7 @@ class ConcertEventResponse(BaseModel, PaymentTextMixin):
     venue_id: str
     venue_name: str = ""  # Default for older records
     band_confirmations: Optional[dict] = None  # Build 327x — {band_id: pending|confirmed}
+    band_declines: Optional[list] = None  # Build 327y — [{band_id, name, reason, comment, at}]
     date: str
     start_time: str = ""  # Default for older records
     end_time: Optional[str] = None

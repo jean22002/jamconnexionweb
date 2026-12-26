@@ -149,9 +149,13 @@ def test_admin_confirms_or_declines_venue_added_date():
         assert requests.post(url.format(ids[0]), json={"accept": True}, headers=member_h).status_code == 403
         assert requests.post(url.format(ids[0]), json={"accept": True}, headers=admin_h).json()["band_confirmation"] == "confirmed"
         assert db.concerts.find_one({"id": ids[0]})["band_confirmations"][bid] == "confirmed"
-        assert requests.post(url.format(ids[1]), json={"accept": False}, headers=admin_h).status_code == 200
+        assert requests.post(url.format(ids[1]), json={"accept": False}, headers=admin_h).status_code == 422
+        assert requests.post(url.format(ids[1]), json={"accept": False, "reason": "cachet", "comment": "300 € minimum"}, headers=admin_h).status_code == 200
         c = db.concerts.find_one({"id": ids[1]})
         assert c["bands"] == [] and not c.get("band_id")
+        assert c["band_declines"][-1]["reason"] == "cachet" and c["band_declines"][-1]["comment"] == "300 € minimum"
+        n = db.notifications.find_one({"type": "band_confirmation_answer", "data.event_id": ids[1]})
+        assert "cachet insuffisant" in n["message"] and "300 € minimum" in n["message"]
         ev = requests.get(f"{BASE_URL}/api/bands/{bid}/events", params={"month": 4, "year": 2027}, headers=admin_h).json()
         assert all(e["id"] != ids[1] for e in ev)
     finally:

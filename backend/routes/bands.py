@@ -156,6 +156,7 @@ async def get_band_events(
             concert["venue_name"] = venue.get("name", "Établissement")
             concert["venue_city"] = venue.get("city", "")
         concert.setdefault("source", "jam_connexion")
+        concert["band_confirmation"] = (concert.pop("band_confirmations", None) or {}).get(band_id)  # Build 327x
 
     # Build 255 — événements manuels (ajoutés par l'admin, hors Jam Connexion)
     manual = await db.band_events.find({"band_id": band_id, **date_filter}, {"_id": 0}).to_list(1000)
@@ -1283,3 +1284,16 @@ async def delete_manual_event(band_id: str, event_id: str, notify: bool = True, 
     if notify:
         await _notify_band(band_id, name, members, current_user["id"], "deleted", ev)
     return {"message": "Événement supprimé", "id": event_id}
+
+
+@router.post("/bands/{band_id}/concerts/{concert_id}/confirmation")
+async def answer_band_confirmation(band_id: str, concert_id: str, body: dict, current_user: dict = Depends(get_current_user)):
+    """Build 327x — l'administrateur confirme (accept=true) ou décline une date ajoutée par un établissement."""
+    name, admins, _members = await _band_people(band_id)
+    if current_user["id"] not in admins:
+        raise HTTPException(status_code=403, detail="Seul l'administrateur du groupe peut répondre")
+    concert = await db.concerts.find_one({"id": concert_id, f"band_confirmations.{band_id}": "pending"}, {"_id": 0})
+    if not concert:
+        raise HTTPException(status_code=404, detail="Aucune date à confirmer")
+    from utils.band_confirmation import answer
+    return await answer(db, band_id, concert, bool(body.get("accept")), name)

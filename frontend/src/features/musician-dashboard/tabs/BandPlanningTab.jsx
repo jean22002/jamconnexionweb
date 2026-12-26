@@ -78,7 +78,7 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
         events[date].push({
           ...event,
           manual_type: event.type,
-          type: event.source === 'manual' ? 'manual_event' : event.status === 'confirmed' ? 'confirmed_concert' : 'pending_concert'
+          type: event.source === 'manual' ? 'manual_event' : (event.status === 'confirmed' && event.band_confirmation !== 'pending') ? 'confirmed_concert' : 'pending_concert'
         });
       });
 
@@ -88,6 +88,19 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
       toast.error('Erreur lors du chargement du planning');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Build 327x — confirmer / décliner une date ajoutée par un établissement
+  const answerConfirmation = async (event, accept) => {
+    if (!accept && !window.confirm("Décliner cette date ? Le groupe sera retiré du concert et l'établissement prévenu.")) return;
+    try {
+      await axios.post(`${API}/bands/${bandId}/concerts/${event.id}/confirmation`, { accept },
+        { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(accept ? "Date confirmée — l'établissement est prévenu" : "Date déclinée — l'établissement est prévenu");
+      setShowEventModal(false); fetchBandEvents();
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Réponse impossible");
     }
   };
 
@@ -252,6 +265,24 @@ export default function BandPlanningTab({ bandId, bandName, token }) {
                           )}
                         </div>
                         
+                        {event.band_confirmation === 'pending' && (
+                          <div className="mb-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30" data-testid={`band-confirmation-${event.id}`}>
+                            <p className="text-sm text-amber-200">⏳ Date ajoutée par l’établissement : {isAdmin ? "confirmez-vous votre venue ?" : "en attente de la confirmation de l’administrateur du groupe."}</p>
+                            {isAdmin && (
+                              <div className="flex gap-2 mt-2">
+                                <Button size="sm" className="rounded-full" onClick={() => answerConfirmation(event, true)} data-testid={`band-confirm-${event.id}`}>
+                                  <Check className="w-4 h-4 mr-1" /> Confirmer
+                                </Button>
+                                <Button size="sm" variant="outline" className="rounded-full text-red-300" onClick={() => answerConfirmation(event, false)} data-testid={`band-decline-${event.id}`}>
+                                  Décliner
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {event.band_confirmation === 'confirmed' && (
+                          <p className="mb-2 text-xs text-green-300" data-testid={`band-confirmed-${event.id}`}>✓ Confirmé par le groupe</p>
+                        )}
                         <h3 className="font-heading font-semibold text-lg">{event.type === 'manual_event' ? event.title : event.venue_name}</h3>
                         {event.type === 'manual_event' && event.venue_name && <p className="text-sm text-muted-foreground">{event.venue_name}</p>}
                         

@@ -124,3 +124,37 @@ def test_directory_shows_one_card_per_band_with_member_count():
     finally:
         db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
         db.band_invite_codes.delete_one({"id": f"TEST_{bid}"})
+
+
+def test_admin_confirms_or_declines_venue_added_date():
+    db = _test_db()
+    venue_h = {"Authorization": "Bearer " + requests.post(f"{BASE_URL}/api/auth/login", json={"email": "test.etablissement@jamconnexion-test.fr", "password": "Jc-g28_WZrkYDxzzqNt"}).json()["token"]}
+    admin_h, member_h = _login("musicien.pro.test@jamconnexion-test.fr"), _login("musicien.test@jamconnexion-test.fr")
+    admin_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=admin_h).json()["id"]
+    member_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=member_h).json()["id"]
+    bid = f"band_TEST_{uuid.uuid4().hex[:8]}"
+    band = {"id": bid, "band_id": bid, "name": "TEST_ Confirm", "admin_id": admin_uid}
+    db.musicians.update_one({"user_id": admin_uid}, {"$push": {"bands": band}})
+    db.musicians.update_one({"user_id": member_uid}, {"$push": {"bands": {**band}}})
+    ids = []
+    try:
+        for d in ("2027-04-01", "2027-04-02"):
+            r = requests.post(f"{BASE_URL}/api/concerts", headers=venue_h, json={"date": d, "start_time": "21:00", "end_time": "23:00",
+                              "title": "TEST_ confirm", "bands": [{"name": "TEST_ Confirm", "id": bid}]})
+            ids.append(r.json()["id"])
+        ev = {e["id"]: e for e in requests.get(f"{BASE_URL}/api/bands/{bid}/events", params={"month": 4, "year": 2027}, headers=admin_h).json()}
+        assert ev[ids[0]]["band_confirmation"] == "pending"
+        assert db.notifications.count_documents({"user_id": admin_uid, "type": "band_confirmation", "data.event_id": ids[0]}) == 1
+        url = f"{BASE_URL}/api/bands/{bid}/concerts/{{}}/confirmation"
+        assert requests.post(url.format(ids[0]), json={"accept": True}, headers=member_h).status_code == 403
+        assert requests.post(url.format(ids[0]), json={"accept": True}, headers=admin_h).json()["band_confirmation"] == "confirmed"
+        assert db.concerts.find_one({"id": ids[0]})["band_confirmations"][bid] == "confirmed"
+        assert requests.post(url.format(ids[1]), json={"accept": False}, headers=admin_h).status_code == 200
+        c = db.concerts.find_one({"id": ids[1]})
+        assert c["bands"] == [] and not c.get("band_id")
+        ev = requests.get(f"{BASE_URL}/api/bands/{bid}/events", params={"month": 4, "year": 2027}, headers=admin_h).json()
+        assert all(e["id"] != ids[1] for e in ev)
+    finally:
+        db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
+        db.concerts.delete_many({"id": {"$in": ids}})
+        db.notifications.delete_many({"data.event_id": {"$in": ids}})

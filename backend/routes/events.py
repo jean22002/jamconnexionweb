@@ -630,6 +630,8 @@ async def create_concert_event(data: ConcertEvent, request: Request, current_use
         from routes.plateaus import book_plateau_concert
         await book_plateau_concert(concert_doc, venue, plateau)
     elif linked and not application_id:
+        from utils.band_confirmation import request_confirmation  # Build 327x — l'admin du groupe valide la date
+        await request_confirmation(db, linked, concert_doc, venue)
         try:  # prévenir les membres du groupe (création manuelle)
             from routes.bands import _band_people, _notify_band
             for bid in linked:
@@ -957,6 +959,8 @@ async def update_concert(concert_id: str, data: ConcertEvent, request: Request, 
         {"$set": update_data}
     )
     if newly_linked:
+        from utils.band_confirmation import request_confirmation
+        await request_confirmation(db, newly_linked, {**concert, **update_data}, venue)
         await _notify_linked_bands(newly_linked, {**concert, **update_data}, venue, current_user["id"])
     
     # 🎵 SYNC UPDATED GUSO INFO TO MUSICIANS
@@ -1059,6 +1063,8 @@ async def patch_concert(concert_id: str, payload: dict, request: Request, curren
     newly_linked = _relink_bands(concert, updates)
     await db.concerts.update_one({"id": concert_id}, {"$set": updates})
     if newly_linked:
+        from utils.band_confirmation import request_confirmation
+        await request_confirmation(db, newly_linked, {**concert, **updates}, venue)
         await _notify_linked_bands(newly_linked, {**concert, **updates}, venue, current_user["id"])
 
     updated = await db.concerts.find_one({"id": concert_id}, {"_id": 0})

@@ -575,6 +575,16 @@ export default function ConcertsTab({
                         <TechSheetRequestButton kind="concert" eventId={concert.id} performerRef={b.id || b.band_id} name={(b.name || '').trim()} />
                       </div>
                     ))}
+                    {Object.entries(concert.band_confirmations || {}).map(([bid, st]) => {
+                      const b = (concert.bands || []).find((x) => (x.id || x.band_id) === bid);
+                      if (!b) return null;
+                      return (
+                        <p key={`conf-${bid}`} data-testid={`concert-band-confirmation-${concert.id}-${bid}`}
+                          className={`mt-2 text-xs inline-flex mr-2 px-2 py-0.5 rounded-full ${st === 'confirmed' ? 'bg-green-500/20 text-green-300' : 'bg-amber-500/20 text-amber-200'}`}>
+                          {st === 'confirmed' ? `✓ ${b.name} a confirmé` : `⏳ En attente de confirmation de ${b.name}`}
+                        </p>
+                      );
+                    })}
                     <GusoAssistant concert={concert} />
                   </div>
                 </div>

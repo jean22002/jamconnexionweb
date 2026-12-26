@@ -267,13 +267,22 @@ async def get_bands_directory(
     
     from routes.performance_proposals import shared_band_keys  # Build 325
     _shared = await shared_band_keys()
+    # Build 327w — une seule carte par groupe : la copie de l'administrateur, pas celles des membres entrés par code
+    from utils.band_copies import joined_members, is_member_copy, band_key
+    _joined = await joined_members(db)
+    _seen = set()
     # Extract all bands from all musicians
     all_bands = []
     for musician in musicians:
         # Check new format (multiple bands)
         if musician.get("bands"):
             for band in musician["bands"]:
+                _key = band_key(band)
+                if is_member_copy(band, musician, _joined) or (_key and _key in _seen):
+                    continue
                 if band.get("is_public", True):  # Only public bands
+                    if _key:
+                        _seen.add(_key)
                     # Apply text filters (only if not using geolocation)
                     if not (latitude and longitude and radius):
                         if department and band.get("department") != department:
@@ -299,7 +308,7 @@ async def get_bands_directory(
                         "name": band.get("name"),
                         "photo": band.get("photo"),
                         "description": band.get("description"),
-                        "members_count": band.get("members_count"),
+                        "members_count": max(int(band.get("members_count") or 0), 1 + len(_joined.get(_key, ()))) if _key else band.get("members_count"),
                         "music_styles": band.get("music_styles", []),
                         "band_type": band.get("band_type"),
                         "repertoire_type": band.get("repertoire_type"),

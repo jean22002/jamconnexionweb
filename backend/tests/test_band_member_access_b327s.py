@@ -105,3 +105,22 @@ def test_edit_concert_relinks_band():
         if cid:
             db.concerts.delete_one({"id": cid})
             db.notifications.delete_many({"data.event_id": cid})
+
+
+def test_directory_shows_one_card_per_band_with_member_count():
+    db = _test_db()
+    admin_h, member_h = _login("musicien.pro.test@jamconnexion-test.fr"), _login("musicien.test@jamconnexion-test.fr")
+    admin_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=admin_h).json()["id"]
+    member_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=member_h).json()["id"]
+    bid = f"band_TEST_{uuid.uuid4().hex[:8]}"
+    name = f"TEST_ Dir {bid[-4:]}"
+    db.musicians.update_one({"user_id": admin_uid}, {"$push": {"bands": {"id": bid, "band_id": bid, "name": name, "admin_id": admin_uid, "members_count": 1, "is_public": True}}})
+    db.musicians.update_one({"user_id": member_uid}, {"$push": {"bands": {"id": bid, "band_id": bid, "name": name, "admin_id": None, "is_public": True}}})
+    db.band_invite_codes.insert_one({"id": f"TEST_{bid}", "band_id": bid, "code": "TESTDIR", "used_by": [member_uid]})
+    try:
+        cards = [b for b in requests.get(f"{BASE_URL}/api/bands").json() if b.get("name") == name]
+        assert len(cards) == 1, cards
+        assert cards[0]["musician_user_id"] == admin_uid and cards[0]["members_count"] == 2
+    finally:
+        db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
+        db.band_invite_codes.delete_one({"id": f"TEST_{bid}"})

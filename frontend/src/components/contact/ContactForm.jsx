@@ -8,7 +8,7 @@ import { Textarea } from "../ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { useAuth } from "../../context/AuthContext";
 import { formatApiErrorDetail } from "../AuthShell";
-import { VenueNameInput } from "./VenueNameInput";
+import { ProfileNameInput } from "./ProfileNameInput";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const ROLE_LABELS = { musician: "Musicien", venue: "Établissement", melomane: "Mélomane", admin: "Admin" };
@@ -16,7 +16,7 @@ const ROLE_LABELS = { musician: "Musicien", venue: "Établissement", melomane: "
 export const ContactForm = ({ compact = false }) => {
   const { user } = useAuth();
   const [subjects, setSubjects] = useState([]);
-  const [form, setForm] = useState({ name: "", email: "", venue_name: "", venue_id: null, subject: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", profile_name: "", profile_id: null, profile_type: null, subject: "", message: "" });
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +26,13 @@ export const ContactForm = ({ compact = false }) => {
   }, []);
 
   useEffect(() => {
-    if (user) setForm((f) => ({ ...f, name: f.name || user.name || "", email: f.email || user.email || "" }));
+    if (!user) return;
+    setForm((f) => ({ ...f, name: f.name || user.name || "", email: f.email || user.email || "" }));
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    axios.get(`${API}/contact/my-profile`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.data?.id && setForm((f) => (f.profile_id || f.profile_name ? f : { ...f, profile_name: r.data.name || "", profile_id: r.data.id, profile_type: r.data.type })))
+      .catch(() => {});
   }, [user]);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -34,7 +40,6 @@ export const ContactForm = ({ compact = false }) => {
   const submit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!form.venue_name.trim()) return setError("Indiquez le nom de l'établissement");
     if (!form.subject) return setError("Choisissez l'objet de votre message");
     if (form.message.trim().length < 10) return setError("La raison de votre message doit contenir au moins 10 caractères");
     setLoading(true);
@@ -54,8 +59,8 @@ export const ContactForm = ({ compact = false }) => {
   const h = compact ? "h-11" : "h-12";
   return (
     <form onSubmit={submit} className={compact ? "space-y-4" : "space-y-5 rounded-2xl border border-white/10 bg-black/20 p-6 backdrop-blur-md"} data-testid="contact-form">
-      <Field id="contact-venue" label="Nom de l'établissement">
-        <VenueNameInput value={form.venue_name} venueId={form.venue_id} onChange={(venue_name, venue_id) => setForm({ ...form, venue_name, venue_id })} />
+      <Field id="contact-profile" label="Nom de votre profil (si vous êtes inscrit)">
+        <ProfileNameInput value={form.profile_name} profileId={form.profile_id} onChange={(profile_name, profile_id, profile_type) => setForm({ ...form, profile_name, profile_id, profile_type })} />
       </Field>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field id="contact-name" label="Votre nom">

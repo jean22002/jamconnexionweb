@@ -1091,3 +1091,8 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 26/12/2026 — Bouton Contact pied de page
 - ContactButton (components/contact) à côté des réseaux (SiteSocialFooter + Landing) ouvre le formulaire : nom de l’établissement avec recherche auto (GET /api/contact/venues?q=), objet, raison. Page /contact réutilise ContactForm. Email admin inclut l’établissement.
+
+## 26/12/2026 — Suivi des messages de contact + champ « Nom de votre profil »
+- POST /api/contact enregistre chaque message (collection contact_messages, statut pending/treated) ; même si l’email échoue, le message reste visible.
+- Admin › onglet Messages : filtres En attente / Traités / Tous, Marquer comme traité / Remettre en attente, lien répondre par email. GET/PATCH /api/admin/contact-messages.
+- Formulaire : « Nom de votre profil (si vous êtes inscrit) », facultatif, recherche auto sur établissements + musiciens + mélomanes (GET /api/contact/profiles), pré-rempli si connecté (GET /api/contact/my-profile).

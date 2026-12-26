@@ -26,6 +26,7 @@ import { AdminVenueCounter } from '../components/AdminVenueCounter';
 import { AdminEmailExport } from '../components/AdminEmailExport';
 import { AdminBroadcast } from '../components/AdminBroadcast';
 import { AdminVisits } from '../components/AdminVisits';
+import { AdminContactMessagesTab } from '../components/AdminContactMessagesTab';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -272,6 +273,7 @@ export default function AdminDashboard() {
         <Tabs defaultValue="reports" className="w-full">
           <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1">
             <TabsTrigger value="reports">Signalements</TabsTrigger>
+            <TabsTrigger value="contact-messages" data-testid="admin-tab-contact-messages">Messages</TabsTrigger>
             <TabsTrigger value="stats">Statistiques</TabsTrigger>
             <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
             <TabsTrigger value="backups" data-testid="admin-tab-backups">Sauvegardes</TabsTrigger>
@@ -283,6 +285,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="signup-gate" data-testid="admin-tab-signup-gate">Inscriptions</TabsTrigger>
             <TabsTrigger value="visits" data-testid="admin-tab-visits">Visites</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="contact-messages">
+            <AdminContactMessagesTab />
+          </TabsContent>
 
           <TabsContent value="reports">
             <Card>

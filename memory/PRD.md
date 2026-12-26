@@ -1084,3 +1084,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 26/12/2026 — Créateur du groupe = admin automatique
 - Switch « Je suis l’administrateur » supprimé ; admin_id = créateur côté front (handleSaveBand) et back (PUT /musicians, nouveau groupe).
+
+## 26/12/2026 — 422 à la création de groupe (prod)
+- Modèles musicien tolérants : "" → None (age, members_count, cachet…), concerts sans ville/date acceptés, listes null ignorées.
+- Front : message d’erreur détaillé + retrait du groupe affiché si la sauvegarde échoue.

@@ -1089,7 +1089,10 @@ export default function MusicianDashboard() {
       toast.success(editingBandIndex !== null ? "Groupe mis à jour" : "Groupe ajouté");
     } catch (error) {
       console.error("Erreur sauvegarde groupe:", error);
-      toast.error("Erreur lors de la sauvegarde");
+      const d = error.response?.data?.detail;
+      const why = Array.isArray(d) ? d.map((e) => `${(e.loc || []).slice(1).join(" › ")} : ${e.msg}`).join(" ; ") : d;
+      toast.error(why ? `Erreur lors de la sauvegarde — ${why}` : "Erreur lors de la sauvegarde");
+      setProfileForm(prev => ({ ...prev, bands: profile?.bands || prev.bands.filter((b) => b !== currentBand) }));
     } finally {
       savingBandRef.current = false;
       setSavingBand(false);

@@ -2,7 +2,30 @@ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from typing import List, Optional, Dict, Any
 import re
 
+def _blank_to_none(data, keys):
+    if isinstance(data, dict):
+        for k in keys:
+            if isinstance(data.get(k), str) and not data[k].strip():
+                data[k] = None
+    return data
+
+
 class BandInfo(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def _lenient(cls, data):
+        data = _blank_to_none(data, ("members_count",))
+        if isinstance(data, dict):
+            for k in ("music_styles", "looking_for_profiles", "payment_methods"):
+                if data.get(k) is None:
+                    data.pop(k, None)
+            if isinstance(data.get("members_count"), str):
+                digits = "".join(c for c in data["members_count"] if c.isdigit())
+                data["members_count"] = int(digits) if digits else None
+            if data.get("members_count") is not None and not isinstance(data["members_count"], (int, float)):
+                data["members_count"] = None
+        return data
+
     # Build 320 — identifiants conservés : sans eux, chaque sauvegarde du profil recréait le groupe
     id: Optional[str] = None
     band_id: Optional[str] = None
@@ -48,14 +71,14 @@ class MusicianConcert(BaseModel):
     # Build 320c — champs des concerts automatiques (horaires, type, titre, source…) conservés à la sauvegarde
     model_config = ConfigDict(extra="allow")
     id: Optional[str] = None
-    date: str
+    date: Optional[str] = None
     venue_id: Optional[str] = None
     venue_name: Optional[str] = None
-    city: str
+    city: Optional[str] = None
     description: Optional[str] = None
     # PRO: Comptabilité fields
     cachet: Optional[float] = None  # Amount in euros
-    payment_status: str = "pending"  # "pending", "paid", "canceled"
+    payment_status: Optional[str] = "pending"  # "pending", "paid", "canceled"
     payment_date: Optional[str] = None  # ISO date
     invoice_url: Optional[str] = None  # Storage path to uploaded invoice
     invoice_filename: Optional[str] = None  # Original filename
@@ -74,7 +97,36 @@ class MusicianConcert(BaseModel):
     # OFFICIAL INTERMITTENCE LOGIC (France Travail)
     cachet_type: Optional[str] = None  # "isolé" (12h) ou "groupé" (8h) - LOGIQUE OFFICIELLE
 
+    @model_validator(mode="before")
+    @classmethod
+    def _lenient(cls, data):
+        data = _blank_to_none(data, ("cachet", "guso_hours"))
+        if isinstance(data, dict):
+            for k in ("cachet", "guso_hours"):
+                if isinstance(data.get(k), str):
+                    try:
+                        data[k] = float(data[k].replace(",", ".").replace("€", "").strip())
+                    except ValueError:
+                        data[k] = None
+            for k in ("is_guso", "guso_declared"):
+                if data.get(k) is None:
+                    data.pop(k, None)
+        return data
+
 class MusicianProfile(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def _lenient(cls, data):
+        data = _blank_to_none(data, ("age", "experience_years", "latitude", "longitude", "temporary_latitude", "temporary_longitude"))
+        if isinstance(data, dict):
+            for k in ("instruments", "music_styles", "bands", "concerts"):
+                if data.get(k) is None:
+                    data.pop(k, None)
+            for k in ("has_band", "is_guso_member", "temporary_location_enabled", "subscription_tier", "subscription_status"):
+                if data.get(k) is None:
+                    data.pop(k, None)
+        return data
+
     pseudo: str
     artist_type: Optional[str] = None
     spectacle_genres: Optional[List[str]] = None  # Build 307

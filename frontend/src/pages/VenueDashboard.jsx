@@ -433,6 +433,9 @@ export default function VenueDashboard() {
                                  user?.subscription_status === "cancelled" || 
                                  (user?.subscription_status === "active" && daysUntilRenewal !== null && daysUntilRenewal < 0);
 
+  // Build 327o — boutons « S'abonner » seulement dans le dernier mois de gratuité
+  const showSubscribeCta = user?.subscription_status !== "trial" || (trialDaysLeft !== null && trialDaysLeft <= 30);
+
   // Block tabs if subscription expired (except profile)
   const canAccessTab = (tabValue) => {
     if (isSubscriptionExpired && tabValue !== 'profile') {
@@ -3009,8 +3012,8 @@ export default function VenueDashboard() {
           </div>
         )}
 
-        {/* Subscription Card - Masqué si abonnement actif */}
-        {(!user?.subscription_status || user?.subscription_status !== "active" || isSubscriptionExpired) && (
+        {/* Subscription Card - Masqué si abonnement actif ; en essai, visible seulement le dernier mois (Build 327o) */}
+        {(!user?.subscription_status || user?.subscription_status !== "active" || isSubscriptionExpired) && showSubscribeCta && (
           <div className="glassmorphism rounded-2xl p-6 mb-8 neon-border">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
@@ -3050,12 +3053,14 @@ export default function VenueDashboard() {
                   </p>
                 </div>
               </div>
-              <Button asChild className="bg-secondary hover:bg-secondary/90 rounded-full">
+              {showSubscribeCta && (
+              <Button asChild className="bg-secondary hover:bg-secondary/90 rounded-full" data-testid="trial-subscribe-btn">
                 <Link to="/pricing">
                   <CreditCard className="w-4 h-4 mr-2" />
                   S&apos;abonner maintenant
                 </Link>
               </Button>
+              )}
             </div>
           </div>
         )}

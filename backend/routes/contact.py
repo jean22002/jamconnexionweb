@@ -30,11 +30,27 @@ class ContactMessage(BaseModel):
     subject: str
     message: str = Field(min_length=10, max_length=5000)
     role: Optional[str] = Field(default=None, max_length=30)
+    venue_name: Optional[str] = Field(default=None, max_length=120)
+    venue_id: Optional[str] = Field(default=None, max_length=80)
 
 
 @router.get("/contact/subjects")
 async def contact_subjects():
     return [{"value": k, "label": v} for k, v in SUBJECTS.items()]
+
+
+@router.get("/contact/venues")
+@limiter.limit("60/minute")
+async def contact_venue_search(request: Request, q: str = ""):
+    import re
+    from routes.venues import db
+    from utils.visibility import NOT_TEST
+    q = " ".join(q.split())[:60]
+    if len(q) < 2:
+        return []
+    query = {"name": {"$regex": re.escape(q), "$options": "i"}, **NOT_TEST()}
+    docs = await db.venues.find(query, {"_id": 0, "id": 1, "name": 1, "city": 1}).sort("name", 1).to_list(8)
+    return docs
 
 
 @router.post("/contact")
@@ -50,6 +66,7 @@ async def send_contact_message(request: Request, data: ContactMessage):
 <p><strong>Nom :</strong> {escape(data.name)}<br>
 <strong>Email :</strong> {escape(data.email)}<br>
 <strong>Profil :</strong> {escape(data.role or 'non précisé')}<br>
+<strong>Établissement :</strong> {escape(data.venue_name or 'non précisé')}{' (inscrit sur Jam Connexion, id ' + escape(data.venue_id) + ')' if data.venue_id else ''}<br>
 <strong>Envoyé le :</strong> {sent_at}</p>
 <hr style="border:none;border-top:1px solid #ddd;">
 <p>{body}</p>
@@ -58,7 +75,7 @@ async def send_contact_message(request: Request, data: ContactMessage):
 </div>"""
     ok = await send_email(
         to_email=CONTACT_EMAIL,
-        subject=f"[Contact] {label} — {data.name[:60]}",
+        subject=f"[Contact] {label} — {(data.venue_name or data.name)[:60]}",
         html_content=html,
         from_email=f"Jam Connexion <{SENDER_EMAIL}>",
         reply_to=data.email,

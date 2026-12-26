@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ContactButton } from "../components/contact/ContactButton";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { Button } from "../components/ui/button";
@@ -653,7 +654,10 @@ export default function Landing() {
               © 2026 Jam Connexion. Tous droits réservés.
             </p>
 
-            <JamSocialLinks />
+            <div className="flex items-center gap-4 flex-wrap justify-center">
+              <JamSocialLinks />
+              <ContactButton testId="landing-footer-contact-btn" />
+            </div>
             
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
               <Link to="/pricing" className="text-muted-foreground hover:text-white text-sm transition-colors">

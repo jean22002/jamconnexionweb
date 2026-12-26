@@ -1088,3 +1088,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 ## 26/12/2026 — 422 à la création de groupe (prod)
 - Modèles musicien tolérants : "" → None (age, members_count, cachet…), concerts sans ville/date acceptés, listes null ignorées.
 - Front : message d’erreur détaillé + retrait du groupe affiché si la sauvegarde échoue.
+
+## 26/12/2026 — Bouton Contact pied de page
+- ContactButton (components/contact) à côté des réseaux (SiteSocialFooter + Landing) ouvre le formulaire : nom de l’établissement avec recherche auto (GET /api/contact/venues?q=), objet, raison. Page /contact réutilise ContactForm. Email admin inclut l’établissement.

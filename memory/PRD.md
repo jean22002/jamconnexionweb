@@ -1099,3 +1099,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 26/12/2026 — Fix modification projet Solo (« You already have a band with this name »)
 - Projet Solo sans id direct : le dialog recréait le projet (POST) au lieu de le modifier. Dashboard passe id || band_id || {musicien}-{nom} ; dialog fait toujours PUT en édition. POST /bands attribue désormais un id.
+
+## 26/12/2026 — Disponibilités : sélection puis « Enregistrer »
+- BandAvailabilityAdmin : clics = sélection locale (dates cerclées), barre « N dates modifiées · Annuler / Enregistrer », sélection possible sur plusieurs mois. POST /api/bands/{id}/availability/batch {block, unblock} (dates prises par un événement ignorées). Requêtes du calcul de disponibilités parallélisées.

@@ -94,18 +94,19 @@ async def _busy_dates(musician: dict, band: dict, start: str, end: str) -> set[s
     """Dates occupées du SEUL projet consulté (concerts, candidatures acceptées, événements du groupe)."""
     keys, name = _keys(band), (band.get("name") or "").strip()
     rng = {"$gte": start, "$lte": end}
-    busy: set[str] = set()
-    async for c in db.concerts.find({"$or": [{"band_id": {"$in": keys}}, {"band_ids": {"$in": keys}}, {"bands.id": {"$in": keys}}], "date": rng}, {"_id": 0, "date": 1}):
-        busy.add(str(c.get("date"))[:10])
-    async for e in db.band_events.find({"band_id": {"$in": keys}, "date": rng}, {"_id": 0, "date": 1}):
-        busy.add(str(e.get("date"))[:10])
+    import asyncio
+    concerts, events, apps = await asyncio.gather(
+        db.concerts.find({"$or": [{"band_id": {"$in": keys}}, {"band_ids": {"$in": keys}}, {"bands.id": {"$in": keys}}], "date": rng}, {"_id": 0, "date": 1}).to_list(1000),
+        db.band_events.find({"band_id": {"$in": keys}, "date": rng}, {"_id": 0, "date": 1}).to_list(1000),
+        db.applications.find(
+            {"musician_id": musician["id"], "status": "accepted", "$or": [{"band_id": {"$in": keys}}, {"band_name": name}]},
+            {"_id": 0, "planning_slot_id": 1}).to_list(500),
+    )
+    busy: set[str] = {str(x.get("date"))[:10] for x in concerts + events}
     for c in musician.get("concerts") or []:
         d = str(c.get("date") or "")[:10]
         if start <= d <= end and (c.get("band_id") in keys or (c.get("band_name") or "").strip() == name):
             busy.add(d)
-    apps = await db.applications.find(
-        {"musician_id": musician["id"], "status": "accepted", "$or": [{"band_id": {"$in": keys}}, {"band_name": name}]},
-        {"_id": 0, "planning_slot_id": 1}).to_list(500)
     sids = [a["planning_slot_id"] for a in apps if a.get("planning_slot_id")]
     if sids:
         async for s in db.planning_slots.find({"id": {"$in": sids}, "date": rng}, {"_id": 0, "date": 1}):
@@ -120,8 +121,8 @@ async def _status_map(musician: dict, band: dict, month: str) -> dict:
     first = date(y, m, 1)
     last = (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1))
     today, horizon = _today(), _today() + timedelta(days=HORIZON_DAYS)
-    settings = await _settings(_keys(band))
-    busy = await _busy_dates(musician, band, first.isoformat(), last.isoformat())
+    import asyncio
+    settings, busy = await asyncio.gather(_settings(_keys(band)), _busy_dates(musician, band, first.isoformat(), last.isoformat()))
     blocked = set(settings.get("blocked_dates") or [])
     out, d = {}, first
     while d <= last:
@@ -190,6 +191,35 @@ async def toggle_date(band_id: str, body: DateIn, user: dict = Depends(get_curre
          "$setOnInsert": {"share": False}} if op == "$addToSet" else {op: {"blocked_dates": body.date}},
         upsert=op == "$addToSet")
     return {"date": body.date, "status": "available" if status == "blocked" else "blocked"}
+
+
+class BatchIn(BaseModel):
+    block: list[str] = []
+    unblock: list[str] = []
+
+
+@router.post("/bands/{band_id}/availability/batch")
+async def batch_dates(band_id: str, body: BatchIn, user: dict = Depends(get_current_user)):
+    """Enregistre en une fois plusieurs dates marquées / libérées."""
+    musician, band = await _require_admin(band_id, user)
+    today = _today().isoformat()
+    dates = set(body.block) | set(body.unblock)
+    if len(dates) > 400 or any(not DATE_RE.match(d) or d < today for d in dates):
+        raise HTTPException(status_code=422, detail="Choisissez des dates à venir")
+    maps = {m: (await _status_map(musician, band, m))["days"] for m in {d[:7] for d in body.block}}
+    block = sorted(d for d in set(body.block) if maps[d[:7]].get(d) == "available")
+    unblock = sorted(set(body.unblock) - set(block))
+    keys = _keys(band)
+    if block:
+        await db.band_availability.update_one(
+            {"band_keys": {"$in": keys}},
+            {"$addToSet": {"blocked_dates": {"$each": block}},
+             "$set": {"band_keys": keys, "band_name": band.get("name"), "admin_musician_id": musician["id"]},
+             "$setOnInsert": {"share": False}},
+            upsert=True)
+    if unblock:
+        await db.band_availability.update_one({"band_keys": {"$in": keys}}, {"$pull": {"blocked_dates": {"$in": unblock}}})
+    return {"blocked": block, "unblocked": unblock, "skipped": sorted(set(body.block) - set(block))}
 
 
 # ---------- Calendrier anonymisé ----------

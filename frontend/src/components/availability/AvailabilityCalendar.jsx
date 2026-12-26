@@ -31,7 +31,7 @@ const Legend = ({ withBlocked, withProposed }) => (
 );
 
 // Build 325 — calendrier anonymisé : uniquement des dates et des statuts
-export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'], onDayClick, withBlocked = false, withProposed = false, reloadKey = 0 }) => {
+export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'], onDayClick, withBlocked = false, withProposed = false, reloadKey = 0, overrides = {}, onLoaded }) => {
   const now = new Date();
   const [month, setMonth] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
   const [days, setDays] = useState(null);
@@ -47,9 +47,10 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
         if (!isLive()) return;
         setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.status])));
         setProposals(Object.fromEntries(r.data.days.filter((d) => d.proposal).map((d) => [d.date, d.proposal])));
+        onLoaded?.();
       })
       .catch((e) => isLive() && setError(e?.response?.data?.detail?.toString() || 'Impossible de charger les disponibilités'));
-  }, [bandId, token, month]);
+  }, [bandId, token, month]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setDays(null); }, [month]);
   useEffect(() => {
     let live = true;
@@ -76,7 +77,8 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
           {WEEK.map((w) => <div key={w} className="text-center text-[11px] text-muted-foreground pb-1">{w}</div>)}
           {cells.map((d, i) => {
             if (!d) return <div key={`e${i}`} />;
-            const base = days[d] || 'unknown';
+            const base = overrides[d] || days[d] || 'unknown';
+            const pending = !!overrides[d];
             const prop = proposals[d];
             const s = prop && ACTIVE.includes(prop) && base !== 'past' ? 'proposed' : base;
             const can = clickable.includes(s);
@@ -84,8 +86,8 @@ export const AvailabilityCalendar = ({ bandId, token, clickable = ['available'],
             return (
               <button key={d} type="button" disabled={!can} onClick={() => onDayClick?.(d, s)}
                 aria-label={`${Number(d.slice(8))} ${MONTHS[month.getMonth()]} : ${label}`} title={label}
-                className={`aspect-square rounded-lg border text-xs sm:text-sm flex flex-col items-center justify-center transition-colors ${STATUS[s].cls} ${can ? 'cursor-pointer' : 'cursor-default'}`}
-                data-testid={`availability-day-${d}`} data-status={s} data-proposal={prop || undefined}>
+                className={`aspect-square rounded-lg border text-xs sm:text-sm flex flex-col items-center justify-center transition-colors ${STATUS[s].cls} ${can ? 'cursor-pointer' : 'cursor-default'} ${pending ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
+                data-testid={`availability-day-${d}`} data-status={s} data-pending={pending || undefined} data-proposal={prop || undefined}>
                 <span className="font-medium">{Number(d.slice(8))}</span>
                 <span className="text-[9px] leading-none opacity-80">{prop === 'interested' ? '★' : STATUS[s].mark}</span>
                 {prop === 'declined' && <span className="text-[8px] leading-none text-red-300" data-testid={`availability-declined-${d}`}>déclinée</span>}

@@ -22,6 +22,9 @@ class PaymentValidationMixin:
             ms = data.get("music_styles")
             if isinstance(ms, str):
                 data["music_styles"] = [s.strip() for s in ms.replace(";", ",").split(",") if s.strip()]
+            for k in ("payment_method", "payment_mode"):
+                if isinstance(data.get(k), str) and not data[k].strip():
+                    data[k] = None
             for k in ("amount", "ticket_price"):
                 if isinstance(data.get(k), str):
                     v = data[k].strip().replace(",", ".").replace("€", "").strip()

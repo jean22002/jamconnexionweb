@@ -62,7 +62,8 @@ export function useVenueBands(token, concertForm, setConcertForm) {
       ...concertForm,
       bands: [...existingBands, {
         name: band.name,
-        musician_id: band.admin_id || null,
+        id: band.id || band.band_id || null, // Build 327t — rattache le concert au planning du groupe
+        musician_id: band.musician_id || null,
         members_count: band.members_count || null,
         photo: band.photo || null
       }]

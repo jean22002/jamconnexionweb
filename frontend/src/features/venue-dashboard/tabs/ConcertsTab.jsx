@@ -181,9 +181,9 @@ export default function ConcertsTab({
                         <div className="flex items-center gap-2">
                           <Music className="w-4 h-4 text-purple-400" />
                           <span className="font-medium">{band.name}</span>
-                          {band.musician_id ? (
-                            <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">
-                              ✓ Dans la BDD
+                          {band.id || band.musician_id ? (
+                            <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full" data-testid={`concert-band-linked-${index}`}>
+                              ✓ Inscrit · ajouté à son planning
                             </span>
                           ) : (
                             <span className="text-xs bg-gray-500/20 text-gray-400 px-2 py-0.5 rounded-full">
@@ -207,6 +207,7 @@ export default function ConcertsTab({
                 {/* Recherche dans la BDD */}
                 <div className="space-y-2">
                   <Label className="text-sm">Rechercher un groupe inscrit</Label>
+                  <p className="text-xs text-muted-foreground">Choisissez le groupe dans la liste : le concert apparaîtra automatiquement dans son planning et ses membres seront prévenus.</p>
                   <NoAutocompleteInput
                     value={searchBandQuery}
                     onChange={(e) => setSearchBandQuery(e.target.value)}
@@ -219,7 +220,9 @@ export default function ConcertsTab({
                     <div className="max-h-40 overflow-y-auto bg-black/40 rounded-lg border border-white/10">
                       {searchedBands.map((band, idx) => (
                         <button
-                          key={`${band.name}-${idx}`}
+                          type="button"
+                          data-testid={`concert-band-result-${idx}`}
+                          key={`${band.id || band.name}-${idx}`}
                           onClick={() => addBandFromDB(band)}
                           className="w-full text-left px-3 py-2 hover:bg-white/5 flex items-center justify-between transition-colors"
                         >
@@ -228,7 +231,8 @@ export default function ConcertsTab({
                             <span>{band.name}</span>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            {band.members_count && <span>{band.members_count} membres</span>}
+                            {band.city && <span>{band.city}{band.department ? ` (${band.department})` : ''}</span>}
+                            {band.members_count && <span>• {band.members_count} membres</span>}
                             {band.musician_name && <span>• {band.musician_name}</span>}
                           </div>
                         </button>
@@ -239,7 +243,7 @@ export default function ConcertsTab({
 
                 {/* Ajout manuel */}
                 <div className="space-y-2 pt-3 border-t border-white/10">
-                  <Label className="text-sm">Ou ajouter un groupe non inscrit</Label>
+                  <Label className="text-sm">Ou ajouter un groupe non inscrit <span className="text-xs text-muted-foreground">(n'apparaîtra dans aucun planning)</span></Label>
                   <div className="flex gap-2">
                     <Input
                       value={manualBandName}

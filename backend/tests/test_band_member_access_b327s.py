@@ -48,3 +48,34 @@ def test_code_joined_member_without_admin_id_is_not_admin():
     finally:
         db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
         db.band_invite_codes.delete_one({"id": f"TEST_{bid}"})
+
+
+def test_manual_concert_with_listed_band_shows_in_band_planning():
+    db = _test_db()
+    venue_h = {"Authorization": "Bearer " + requests.post(f"{BASE_URL}/api/auth/login", json={"email": "test.etablissement@jamconnexion-test.fr", "password": "Jc-g28_WZrkYDxzzqNt"}).json()["token"]}
+    admin_h, member_h = _login("musicien.pro.test@jamconnexion-test.fr"), _login("musicien.test@jamconnexion-test.fr")
+    admin_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=admin_h).json()["id"]
+    member_uid = requests.get(f"{BASE_URL}/api/auth/me", headers=member_h).json()["id"]
+    bid = f"band_TEST_{uuid.uuid4().hex[:8]}"
+    band = {"id": bid, "band_id": bid, "name": f"TEST_ Liste {bid[-4:]}", "admin_id": admin_uid}
+    db.musicians.update_one({"user_id": admin_uid}, {"$push": {"bands": band}})
+    db.musicians.update_one({"user_id": member_uid}, {"$push": {"bands": dict(band)}})
+    cid = None
+    try:
+        found = requests.get(f"{BASE_URL}/api/bands/search", params={"query": band["name"]}).json()
+        hit = next(b for b in found if (b.get("id") or b.get("band_id")) == bid)
+        r = requests.post(f"{BASE_URL}/api/concerts", headers=venue_h, json={
+            "date": "2027-02-14", "start_time": "21:00", "end_time": "23:00", "title": "TEST_ manuel",
+            "bands": [{"name": hit["name"], "id": hit.get("id") or hit.get("band_id"), "musician_id": hit.get("musician_id")}]})
+        assert r.status_code == 200, r.text
+        cid = r.json()["id"]
+        assert db.concerts.find_one({"id": cid})["band_id"] == bid
+        ev = requests.get(f"{BASE_URL}/api/bands/{bid}/events", params={"month": 2, "year": 2027}, headers=member_h).json()
+        assert any(e.get("id") == cid for e in ev)
+        assert db.notifications.count_documents({"recipient_id": member_uid, "data.event_id": cid}) >= 1 or \
+            db.notifications.count_documents({"user_id": member_uid, "data.event_id": cid}) >= 1
+    finally:
+        db.musicians.update_many({}, {"$pull": {"bands": {"id": bid}}})
+        if cid:
+            db.concerts.delete_one({"id": cid})
+            db.notifications.delete_many({"data.event_id": cid})

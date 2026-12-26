@@ -606,6 +606,11 @@ async def create_concert_event(data: ConcertEvent, request: Request, current_use
         plateau = await get_active_plateau_or_400(payload["plateau_id"])
         payload["plateau_title"] = plateau.get("title")
 
+    # Build 327t — groupe choisi dans la liste : rattaché au planning du groupe
+    linked = [b["id"] for b in (payload.get("bands") or []) if b.get("id")]
+    if linked and not payload.get("band_id"):
+        payload["band_id"], payload["band_ids"] = linked[0], linked
+
     concert_doc = {
         "id": concert_id,
         "venue_id": venue["id"],
@@ -624,6 +629,17 @@ async def create_concert_event(data: ConcertEvent, request: Request, current_use
     if plateau:
         from routes.plateaus import book_plateau_concert
         await book_plateau_concert(concert_doc, venue, plateau)
+    elif linked and not application_id:
+        try:  # prévenir les membres du groupe (création manuelle)
+            from routes.bands import _band_people, _notify_band
+            for bid in linked:
+                name, _a, members = await _band_people(bid)
+                if members:
+                    await _notify_band(bid, name, members, current_user["id"], "created",
+                                       {"id": concert_id, "title": payload.get("title") or "Concert", "date": payload.get("date"),
+                                        "time": payload.get("start_time"), "venue_name": venue.get("name"), "city": venue.get("city")})
+        except Exception as e:
+            logger.warning(f"band notify failed: {e}")
     
     # 🔔 Broadcast temps réel : Nouveau concert créé
     try:

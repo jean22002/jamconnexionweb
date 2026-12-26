@@ -40,6 +40,24 @@ async def protect_member_bands(db, musician, user_id, incoming):
     return result, member_ids
 
 
+async def _ensure_invite_code(db, musician, bid):
+    """Groupe administré sans code : réutilise celui de la fiche groupe ou en crée un, puis l'enregistre."""
+    import secrets, string
+    doc = await db.bands.find_one({"id": bid}, {"_id": 0, "id": 1, "invite_code": 1})
+    code = (doc or {}).get("invite_code")
+    while not code:
+        cand = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+        if not await db.bands.find_one({"invite_code": cand}, {"_id": 1}):
+            code = cand
+    if doc:
+        await db.bands.update_one({"id": bid}, {"$set": {"invite_code": code}})
+    await db.musicians.update_one(
+        {"id": musician.get("id")}, {"$set": {"bands.$[b].invite_code": code}},
+        array_filters=[{"$or": [{"b.id": bid}, {"b.band_id": bid}]}],
+    )
+    return code
+
+
 async def annotate_bands(db, musician, user_id):
     bands = []
     for band in musician.get("bands", []) or []:
@@ -47,6 +65,8 @@ async def annotate_bands(db, musician, user_id):
             continue
         admin = await is_band_admin(db, musician, band, user_id)
         entry = {**band, "is_admin": admin}
+        if admin and not entry.get("invite_code") and band.get("band_type") != "Solo" and _bid(band):
+            entry["invite_code"] = await _ensure_invite_code(db, musician, _bid(band))
         if not admin:
             entry.pop("invite_code", None)
         bands.append(entry)

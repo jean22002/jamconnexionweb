@@ -1077,3 +1077,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 26/12/2026 — Fix création bœuf/karaoké « organisé par l’établissement »
 - Erreur « payment_method invalide » : le formulaire envoie payment_method="" ; le modèle (PaymentValidationMixin._lenient_inputs) convertit désormais "" en None pour payment_method/payment_mode. Vérifié par curl (jams, karaoke, host-series).
+
+## 26/12/2026 — Fix groupe : code d’invitation manquant + « Impossible de charger les paramètres » à l’édition
+- moderation.py : admin de groupe reconnu via leader_id / admin_id du profil (fiche bands n’a pas admin_id) → plus de 403.
+- utils/band_admin.annotate_bands : un groupe administré sans code en reçoit un automatiquement (enregistré profil + fiche bands) au chargement du profil.

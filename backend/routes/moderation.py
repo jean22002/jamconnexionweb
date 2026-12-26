@@ -49,6 +49,19 @@ class ModerationSettingsUpdate(BaseModel):
     enabled: Optional[bool] = None
 
 
+
+async def _is_band_admin(band, user) -> bool:
+    if not band:
+        return False
+    if band.get("admin_id") == user["id"]:
+        return True
+    musician = await db.musicians.find_one({"user_id": user["id"]}, {"_id": 0, "id": 1, "bands": 1})
+    if not musician:
+        return False
+    if band.get("leader_id") == musician.get("id"):
+        return True
+    return any((b.get("band_id") == band["id"] or b.get("id") == band["id"]) and b.get("admin_id") == user["id"] for b in musician.get("bands", []))
+
 # Routes
 
 @router.get("/settings/{entity_type}/{entity_id}")
@@ -67,7 +80,7 @@ async def get_moderation_settings(
     
     elif entity_type == "band":
         band = await db.bands.find_one({"id": entity_id}, {"_id": 0})
-        if not band or band.get("admin_id") != user["id"]:
+        if not await _is_band_admin(band, user):
             raise HTTPException(status_code=403, detail="Non autorisé - Vous devez être admin du groupe")
     
     # Récupérer ou créer les paramètres par défaut
@@ -112,7 +125,7 @@ async def update_moderation_settings(
     
     elif entity_type == "band":
         band = await db.bands.find_one({"id": entity_id}, {"_id": 0})
-        if not band or band.get("admin_id") != user["id"]:
+        if not await _is_band_admin(band, user):
             raise HTTPException(status_code=403, detail="Non autorisé - Vous devez être admin du groupe")
     
     # Préparer les données de mise à jour (seulement les champs non-null)
@@ -159,7 +172,7 @@ async def reset_moderation_settings(
     
     elif entity_type == "band":
         band = await db.bands.find_one({"id": entity_id}, {"_id": 0})
-        if not band or band.get("admin_id") != user["id"]:
+        if not await _is_band_admin(band, user):
             raise HTTPException(status_code=403, detail="Non autorisé")
     
     # Supprimer les paramètres existants

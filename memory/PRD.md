@@ -1057,3 +1057,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
   - 327n (25/12/2026) : doublon du trophée (lien /leaderboard) retiré de l'en-tête du dashboard établissement.
   - 327o (26/12/2026) : dashboard établissement — boutons « S'abonner » (carte + bandeau d'essai) affichés seulement dans les 30 derniers jours de gratuité (showSubscribeCta) ; le compteur de jours d'essai reste visible ; aucun changement Stripe/prix.
   - 327p (26/12/2026) : README « vidéo you tube explication » (/app/vidéo you tube explication.md + /app/memory/VIDEO_YOUTUBE_EXPLICATION.md) : 15 vidéos d'1 min + bonus organisateurs, captures à filmer, textes du narrateur, prompt voix IA, rangement playlist « Comment ça marche ».
+  - 327q (26/12/2026) : scripts vidéo Musiciens (15 vidéos M1-M15) et Création projet ou groupe (P1-P4) — fichiers « /app/vidéo you tube explication - *.md » (copies dans /app/memory).

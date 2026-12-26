@@ -53,6 +53,10 @@ async def is_band_member(band_id: str, user_id: str) -> bool:
     Cherche d'abord dans `musicians.bands[]` (embedded), puis dans la collection `db.bands`
     (notamment pour les profils Solo migrés où le leader est seul membre).
     """
+    # Build 327s — membre ayant rejoint par code : le groupe est copié dans SON profil
+    if await db.musicians.find_one({"user_id": user_id, "$or": [{"bands.band_id": band_id}, {"bands.id": band_id}]}, {"_id": 1}):
+        return True
+
     # 1) Embedded check (legacy)
     musician = await db.musicians.find_one(
         {"bands.band_id": band_id},
@@ -135,7 +139,8 @@ async def get_band_events(
     # Récupérer les concerts du groupe
     concerts = await db.concerts.find(
         {
-            "$or": [{"band_id": band_id}, {"band_ids": band_id}],
+            "$or": [{"band_id": band_id}, {"band_ids": band_id}, {"bands.id": band_id}, {"bands.band_id": band_id}],
+            "status": {"$ne": "cancelled"},
             **date_filter
         },
         {"_id": 0}
@@ -1124,13 +1129,17 @@ async def _band_people(band_id: str) -> tuple[str, set, set]:
                 members.add(uid)
                 if m.get("is_admin") or m.get("role") == "leader":
                     admins.add(uid)
+    # Build 327s — un membre entré par code n'est jamais administrateur, même si sa copie n'a pas d'admin_id
+    joined = set()
+    async for c in db.band_invite_codes.find({"band_id": band_id}, {"_id": 0, "used_by": 1}):
+        joined |= set(c.get("used_by") or [])
     async for mus in db.musicians.find({"$or": [{"bands.band_id": band_id}, {"bands.id": band_id}]}, {"_id": 0, "user_id": 1, "bands": 1}):
         b = next((x for x in mus.get("bands") or [] if band_id in (x.get("band_id"), x.get("id"))), None)
         if not b:
             continue
         name = name or b.get("name") or ""
         members.add(mus["user_id"])
-        if b.get("admin_id") in (None, "", mus["user_id"]):
+        if b.get("admin_id") == mus["user_id"] or (not b.get("admin_id") and mus["user_id"] not in joined):
             admins.add(mus["user_id"])
         elif b.get("admin_id"):
             admins.add(b["admin_id"])

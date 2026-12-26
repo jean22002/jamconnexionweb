@@ -1042,9 +1042,10 @@ export default function MusicianDashboard() {
       return;
     }
 
-    // Si c'est une nouvelle création et que is_admin est activé, enregistrer l'admin_id
-    if (editingBandIndex === null && currentBand.is_admin) {
+    // Le créateur du groupe en est automatiquement l'administrateur
+    if (editingBandIndex === null) {
       currentBand.admin_id = user.id;
+      currentBand.is_admin = true;
     }
 
     // Vérifier si l'utilisateur est admin avant de permettre la modification
@@ -1801,23 +1802,10 @@ export default function MusicianDashboard() {
                       />
                     </div>
 
-                    {/* Switch Administrateur - uniquement lors de la création */}
                     {editingBandIndex === null && (
-                      <div className="p-4 bg-primary/10 rounded-lg border border-primary/30">
-                        <div className="flex items-start gap-3">
-                          <Switch 
-                            checked={currentBand.is_admin || false} 
-                            onCheckedChange={(checked) => setCurrentBand({ ...currentBand, is_admin: checked })}
-                          />
-                          <div className="flex-1">
-                            <Label className="cursor-pointer text-base">👑 Je suis l&apos;administrateur de ce groupe</Label>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              En tant qu&apos;administrateur, vous serez le seul à pouvoir modifier les informations du groupe. 
-                              Vous recevrez également les notifications des établissements et pourrez communiquer avec eux.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <p className="text-xs text-muted-foreground p-3 bg-primary/10 rounded-lg border border-primary/30" data-testid="band-creator-admin-note">
+                        👑 Vous serez automatiquement l&apos;administrateur de ce groupe : vous seul pourrez le modifier et partager son code.
+                      </p>
                     )}
 
                     {/* Affichage si édition par non-admin */}

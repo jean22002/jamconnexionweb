@@ -374,6 +374,8 @@ async def update_musician_profile(data: MusicianProfile, request: Request, curre
             existing_band = await db.bands.find_one({"id": band_id}, {"_id": 0})
             
             if not existing_band:
+                # Le créateur est automatiquement l'administrateur
+                band_data["admin_id"] = current_user["id"]
                 # Générer un code d'invitation unique
                 invite_code = generate_invite_code()
                 while await db.bands.find_one({"invite_code": invite_code}):

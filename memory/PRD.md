@@ -1081,3 +1081,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 ## 26/12/2026 — Fix groupe : code d’invitation manquant + « Impossible de charger les paramètres » à l’édition
 - moderation.py : admin de groupe reconnu via leader_id / admin_id du profil (fiche bands n’a pas admin_id) → plus de 403.
 - utils/band_admin.annotate_bands : un groupe administré sans code en reçoit un automatiquement (enregistré profil + fiche bands) au chargement du profil.
+
+## 26/12/2026 — Créateur du groupe = admin automatique
+- Switch « Je suis l’administrateur » supprimé ; admin_id = créateur côté front (handleSaveBand) et back (PUT /musicians, nouveau groupe).

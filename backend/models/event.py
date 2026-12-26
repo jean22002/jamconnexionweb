@@ -14,6 +14,23 @@ class PaymentValidationMixin:
       - method ∈ {facture, guso} → mode obligatoire
     """
 
+    @model_validator(mode="before")
+    @classmethod
+    def _lenient_inputs(cls, data):
+        # Build 327ae — formulaires : styles saisis en texte, montant laissé vide
+        if isinstance(data, dict):
+            ms = data.get("music_styles")
+            if isinstance(ms, str):
+                data["music_styles"] = [s.strip() for s in ms.replace(";", ",").split(",") if s.strip()]
+            for k in ("amount", "ticket_price"):
+                if isinstance(data.get(k), str):
+                    v = data[k].strip().replace(",", ".").replace("€", "").strip()
+                    try:
+                        data[k] = float(v) if v else None
+                    except ValueError:
+                        data[k] = None
+        return data
+
     @model_validator(mode="after")
     def _validate_payment_fields(self):
         method = getattr(self, "payment_method", None)
@@ -220,6 +237,8 @@ class KaraokeEvent(BaseModel, PaymentValidationMixin):
     description: Optional[str] = None
     music_styles: List[str] = []
     host_name: Optional[str] = None
+    conditions: Optional[str] = None  # Build 327ae
+    price: Optional[str] = None
     # Comptabilité
     payment_method: Optional[str] = None
     payment_mode: Optional[str] = None  # especes, cheque, virement (si payment_method ∈ facture/guso)
@@ -244,6 +263,8 @@ class KaraokeEventResponse(BaseModel, PaymentTextMixin):
     description: Optional[str] = None
     music_styles: List[str] = []
     host_name: Optional[str] = None
+    conditions: Optional[str] = None
+    price: Optional[str] = None
     participants_count: int = 0
     created_at: str
     # Comptabilité historique

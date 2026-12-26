@@ -2207,13 +2207,13 @@ export default function VenueDashboard() {
         return;
       }
       
-      const seriesDates = weeklyDates(jamForm.date, jamForm.repeat_until);
+      const seriesDates = weeklyDates(jamForm.date, jamForm.repeat_enabled ? jamForm.repeat_until : "");
       if (seriesDates.length > 1) {
-        const { repeat_until, ...event } = jamForm;
+        const { repeat_until, repeat_enabled, ...event } = jamForm;
         const res = await axios.post(`${API}/host-series/jams`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
         toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
       } else {
-        const { repeat_until, ...event } = jamForm;
+        const { repeat_until, repeat_enabled, ...event } = jamForm;
         await axios.post(`${API}/jams`, event, { headers: { Authorization: `Bearer ${token}` } });
         toast.success("Boeuf musical créé!");
       }
@@ -2291,13 +2291,13 @@ export default function VenueDashboard() {
         return;
       }
       
-      const seriesDates = weeklyDates(karaokeForm.date, karaokeForm.repeat_until);
+      const seriesDates = weeklyDates(karaokeForm.date, karaokeForm.repeat_enabled ? karaokeForm.repeat_until : "");
       if (seriesDates.length > 1) {
-        const { repeat_until, ...event } = karaokeForm;
+        const { repeat_until, repeat_enabled, ...event } = karaokeForm;
         const res = await axios.post(`${API}/host-series/karaoke`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
         toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
       } else {
-        const { repeat_until, ...event } = karaokeForm;
+        const { repeat_until, repeat_enabled, ...event } = karaokeForm;
         await axios.post(`${API}/karaoke`, event, { headers: { Authorization: `Bearer ${token}` } });
         toast.success("Soirée karaoké créée!");
       }
@@ -2328,13 +2328,13 @@ export default function VenueDashboard() {
         return;
       }
       
-      const seriesDates = weeklyDates(spectacleForm.date, spectacleForm.repeat_until);
+      const seriesDates = weeklyDates(spectacleForm.date, spectacleForm.repeat_enabled ? spectacleForm.repeat_until : "");
       if (seriesDates.length > 1) {
-        const { repeat_until, ...event } = spectacleForm;
+        const { repeat_until, repeat_enabled, ...event } = spectacleForm;
         const res = await axios.post(`${API}/host-series/spectacle`, { event, dates: seriesDates }, { headers: { Authorization: `Bearer ${token}` } });
         toast.success(`${res.data.created} dates créées${res.data.skipped?.length ? ` (${res.data.skipped.length} déjà prises, ignorées)` : ""}`);
       } else {
-        const { repeat_until, ...event } = spectacleForm;
+        const { repeat_until, repeat_enabled, ...event } = spectacleForm;
         await axios.post(`${API}/spectacle`, event, { headers: { Authorization: `Bearer ${token}` } });
         toast.success("Spectacle créé!");
       }

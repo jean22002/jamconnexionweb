@@ -132,9 +132,19 @@ export const RepeatWeeklyField = ({ form, setForm }) => {
   const day = form.date ? new Date(`${form.date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : "";
   return (
     <div className="space-y-2 p-3 rounded-lg border border-white/10 bg-black/10" data-testid="repeat-weekly-field">
-      <Label>Répéter chaque semaine{day ? ` (tous les ${day}s)` : ""} jusqu'au</Label>
-      <Input type="date" value={form.repeat_until || ""} min={form.date || undefined} onChange={(e) => setForm({ ...form, repeat_until: e.target.value })} className="bg-black/20 border-white/10" data-testid="repeat-until-input" />
-      {dates.length > 1 && <p className="text-xs text-primary" data-testid="repeat-dates-count">{dates.length} dates seront créées{form.organizer_type === "host" ? " et proposées en une seule fois" : ""}</p>}
+      {/* Build 327ae — la répétition n'est proposée que si la case est cochée */}
+      <label className="flex items-center gap-2 cursor-pointer text-sm">
+        <input type="checkbox" className="w-4 h-4" checked={!!form.repeat_enabled} data-testid="repeat-weekly-checkbox"
+          onChange={(e) => setForm({ ...form, repeat_enabled: e.target.checked, repeat_until: e.target.checked ? form.repeat_until : "" })} />
+        Dupliquer cette date chaque semaine{day ? ` (tous les ${day}s)` : ""}
+      </label>
+      {form.repeat_enabled && (
+        <>
+          <Label>Jusqu'au</Label>
+          <Input type="date" value={form.repeat_until || ""} min={form.date || undefined} onChange={(e) => setForm({ ...form, repeat_until: e.target.value })} className="bg-black/20 border-white/10" data-testid="repeat-until-input" />
+          {dates.length > 1 && <p className="text-xs text-primary" data-testid="repeat-dates-count">{dates.length} dates seront créées{form.organizer_type === "host" ? " et proposées en une seule fois" : ""}</p>}
+        </>
+      )}
     </div>
   );
 };

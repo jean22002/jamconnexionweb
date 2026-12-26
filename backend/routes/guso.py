@@ -404,12 +404,19 @@ def _profile_out(data: dict, m: dict) -> dict:
 @router.get("/profile")
 async def get_profile(user: dict = Depends(get_current_user)):
     m = await _musician(user)
-    return _profile_out(await vault.full_profile(db, user["id"]), m)
+    data = await vault.full_profile(db, user["id"])
+    if not _is_pro(m):  # Build 327v — rubrique visible mais verrouillée hors PRO : aucune donnée renvoyée
+        out = _profile_out({}, m)
+        out["locked"], out["has_data"] = True, any(data.get(k) for k in vault.FIELDS)
+        return out
+    return {**_profile_out(data, m), "locked": False}
 
 
 @router.put("/profile")
 async def put_profile(body: dict, user: dict = Depends(get_current_user)):
     m = await _musician(user)
+    if not _is_pro(m):
+        raise HTTPException(status_code=403, detail="Les informations administratives GUSO sont réservées à l'offre Musicien PRO.")
     data = await vault.save_with_birth_date(db, user, m["id"], _in(body))
     await vault.audit(db, user["id"], "profile_updated", musician_id=m["id"])
     return _profile_out(data, m)

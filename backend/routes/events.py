@@ -2483,3 +2483,59 @@ async def quick_payment_status(kind: str, event_id: str, body: PaymentStatusBody
         from utils.jam_host import sync_host_payment
         await sync_host_payment(db, event_id, col)  # comptabilité de l'animateur
     return {"payment_status": body.payment_status, "amount": upd.get("amount", ev.get("amount"))}
+
+
+# ============= Build 327af — SÉRIES HEBDOMADAIRES : modifier / supprimer toutes les dates =============
+_SERIES_FIXED = {"id", "venue_id", "venue_name", "date", "series_id", "created_at", "payment_status", "invoice_file",
+                 "jam_host_status", "participants_count", "_id"}
+
+
+def _series_handlers():
+    return {"jams": (JamEvent, update_jam_event, delete_jam_event),
+            "karaoke": (KaraokeEvent, update_karaoke, delete_karaoke),
+            "spectacle": (SpectacleEvent, update_spectacle, delete_spectacle)}
+
+
+async def _series_events(kind: str, series_id: str, from_date: str, current_user: dict):
+    if current_user["role"] != "venue":
+        raise HTTPException(status_code=403, detail="Réservé aux établissements")
+    venue = await db.venues.find_one({"user_id": current_user["id"]}, {"_id": 0, "id": 1})
+    if not venue or kind not in _series_handlers():
+        raise HTTPException(status_code=404, detail="Série introuvable")
+    evs = await db[kind].find({"venue_id": venue["id"], "series_id": series_id, "date": {"$gte": from_date}},
+                              {"_id": 0}).sort("date", 1).to_list(200)
+    if not evs:
+        raise HTTPException(status_code=404, detail="Série introuvable")
+    return evs
+
+
+@router.get("/venues/me/series/{kind}/{series_id}")
+async def get_venue_series(kind: str, series_id: str, current_user: dict = Depends(get_current_user)):
+    evs = await _series_events(kind, series_id, "", current_user)
+    today = datetime.now(timezone.utc).date().isoformat()
+    return {"count": len(evs), "upcoming": len([e for e in evs if e["date"] >= today]), "dates": [e["date"] for e in evs]}
+
+
+@router.put("/venues/me/series/{kind}/{series_id}")
+async def update_venue_series(kind: str, series_id: str, body: dict, request: Request, current_user: dict = Depends(get_current_user)):
+    """Applique les champs modifiés (hors date) à toutes les dates de la série à partir de from_date."""
+    from_date = str(body.pop("from_date", "") or datetime.now(timezone.utc).date().isoformat())
+    changes = {k: v for k, v in body.items() if k not in _SERIES_FIXED}
+    Model, update_fn, _d = _series_handlers()[kind]
+    updated = 0
+    for ev in await _series_events(kind, series_id, from_date, current_user):
+        await update_fn(ev["id"], Model(**{**ev, **changes}), request, current_user)
+        updated += 1
+    return {"updated": updated}
+
+
+@router.delete("/venues/me/series/{kind}/{series_id}")
+async def delete_venue_series(kind: str, series_id: str, request: Request, from_date: str = "", current_user: dict = Depends(get_current_user)):
+    """Supprime toutes les dates de la série à partir de from_date (par défaut : aujourd'hui)."""
+    from_date = from_date or datetime.now(timezone.utc).date().isoformat()
+    _M, _u, delete_fn = _series_handlers()[kind]
+    deleted = 0
+    for ev in await _series_events(kind, series_id, from_date, current_user):
+        await delete_fn(ev["id"], request, current_user)
+        deleted += 1
+    return {"deleted": deleted}

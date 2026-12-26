@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { JamOrganizerField } from "../tabs/JamOrganizerField";
 import { RegisteredSuggestion, findRegistered, bandFromMatch } from "../components/RegisteredSuggestion";
+import { StyleChips } from "../components/StyleChips";
+import { SeriesActions, useSeriesInfo } from "../components/SeriesActions";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -90,7 +93,9 @@ export function EventDetailsDialog({
   setKaraokes,
   setSpectacles
 }) {
-  
+  const [applySeries, setApplySeries] = useState(false);
+  const seriesInfo = useSeriesInfo(isOpen ? selectedEvent : null, selectedEventType);
+
   const handleClose = (open) => {
     if (!open) {
       setSelectedEvent(null);
@@ -229,56 +234,7 @@ export function EventDetailsDialog({
                     Styles musicaux
                   </Label>
                   {isEditing ? (
-                    <>
-                      <Select 
-                        value="" 
-                        onValueChange={(value) => {
-                          if (value && !selectedEvent.music_styles?.includes(value)) {
-                            setSelectedEvent({ 
-                              ...selectedEvent, 
-                              music_styles: [...(selectedEvent.music_styles || []), value] 
-                            });
-                          }
-                        }}
-                      >
-                        <SelectTrigger className="bg-black/20 border-white/10">
-                          <SelectValue placeholder="Sélectionnez un style" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-background border-white/10 max-h-[300px] overflow-y-auto">
-                          {MUSIC_STYLES_LIST.map(style => (
-                            <SelectItem 
-                              key={style} 
-                              value={style}
-                              disabled={selectedEvent.music_styles?.includes(style)}
-                            >
-                              {style}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {selectedEvent.music_styles && selectedEvent.music_styles.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {selectedEvent.music_styles.map((style, idx) => (
-                            <span 
-                              key={idx} 
-                              className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm flex items-center gap-2"
-                            >
-                              {style}
-                              <button 
-                                type="button"
-                                onClick={() => setSelectedEvent({ 
-                                  ...selectedEvent, 
-                                  music_styles: selectedEvent.music_styles.filter((_, i) => i !== idx) 
-                                })}
-                                className="hover:text-primary-foreground"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </>
+                    <StyleChips value={selectedEvent.music_styles || []} onChange={(v) => setSelectedEvent({ ...selectedEvent, music_styles: v })} testId="edit-style-chips" />
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {selectedEvent.music_styles && selectedEvent.music_styles.length > 0 ? (
@@ -488,6 +444,12 @@ export function EventDetailsDialog({
             )}
 
             {/* Champs spécifiques au Bœuf */}
+            {isEditing && ['jam', 'karaoke'].includes(selectedEventType) && (
+              <div className="space-y-2" data-testid="edit-event-styles">
+                <Label>Styles musicaux</Label>
+                <StyleChips value={selectedEvent.music_styles || []} onChange={(v) => setSelectedEvent({ ...selectedEvent, music_styles: v })} testId="edit-event-style-chips" />
+              </div>
+            )}
             {['karaoke', 'spectacle'].includes(selectedEventType) && (isEditing ? (
               <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} kind={selectedEventType} />
             ) : selectedEvent.organizer_type === "host" && selectedEvent.jam_host_name ? (
@@ -817,6 +779,8 @@ export function EventDetailsDialog({
                        sera ajouté dans la prochaine partie pour ne pas dépasser la limite de tokens */}
             
             {/* Boutons d'action */}
+            <SeriesActions info={seriesInfo} event={selectedEvent} kind={selectedEventType} isEditing={isEditing}
+              applyAll={applySeries} setApplyAll={setApplySeries} onDone={() => { setIsEditing(false); handleClose(false); }} />
             <div className="flex gap-2 mt-6">
               {!isEditing && selectedEventType !== 'application' && (
                 <>
@@ -852,9 +816,10 @@ export function EventDetailsDialog({
                   </Button>
                   <Button
                     className="flex-1"
-                    onClick={() => handleSaveEvent(selectedEventType)}
+                    onClick={() => (applySeries && seriesInfo ? seriesInfo.saveAll(selectedEvent).then(() => { setIsEditing(false); handleClose(false); }) : handleSaveEvent(selectedEventType))}
+                    data-testid="event-save-btn"
                   >
-                    Enregistrer
+                    {applySeries && seriesInfo ? `Enregistrer les ${seriesInfo.fromHere} dates` : "Enregistrer"}
                   </Button>
                 </>
               )}

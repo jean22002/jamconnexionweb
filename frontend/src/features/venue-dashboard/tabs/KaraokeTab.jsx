@@ -1,4 +1,5 @@
 import { PaymentQuickButton } from "../components/PaymentQuickButton";
+import { StyleChips } from "../components/StyleChips";
 import { Button } from "../../../components/ui/button";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { JamOrganizerField, RepeatWeeklyField, HOST_STATUS } from "./JamOrganizerField";
@@ -86,12 +87,7 @@ export default function KaraokeTab({
               </div>
               <div className="space-y-2">
                 <Label>Styles musicaux (optionnel)</Label>
-                <Input 
-                  value={karaokeForm.music_styles} 
-                  onChange={(e) => setKaraokeForm({ ...karaokeForm, music_styles: e.target.value })} 
-                  placeholder="Ex: Pop, Rock, Variété française"
-                  className="bg-black/20 border-white/10" 
-                />
+                <StyleChips value={karaokeForm.music_styles} onChange={(v) => setKaraokeForm({ ...karaokeForm, music_styles: v })} testId="karaoke-style-chips" />
               </div>
 
               {/* Nouveaux champs : Conditions & Tarif */}

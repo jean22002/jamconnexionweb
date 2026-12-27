@@ -163,14 +163,19 @@ async def seed_video_demo(db, email: str) -> dict:
         "musician_image": m["image"], "band_id": b, "band_name": n, "message": msg, "contact_via_messages_only": True,
         "status": "pending", "created_at": (now - timedelta(hours=i * 5 + 2)).isoformat(), **vid} for i, (m, b, n, msg) in enumerate(apps)])
 
-    # avis d'un musicien sur l'établissement
-    lea = people["lea"]
-    await db.reviews.insert_one({"id": str(uuid.uuid4()), "venue_id": venue["id"], "musician_id": lea["id"], "musician_name": lea["name"],
-                                 "musician_image": lea["image"], "event_id": past["id"], "event_title": past["title"], "event_type": "concert",
-                                 "overall_rating": 4.5, "ambiance_rating": 5, "quality_rating": 4, "professionalism_rating": 5,
-                                 "comment": "Super accueil, son au top et un public à l'écoute. On revient quand vous voulez !",
-                                 "venue_response": None, "venue_response_date": None, "is_reported": False,
-                                 "created_at": (now - timedelta(days=7)).isoformat(), **vid})
+    # avis de musiciens sur l'établissement (un avec réponse de l'établissement)
+    reviews = [
+        ("lea", 4.5, 5, 4, 5, "Super accueil, son au top et un public à l'écoute. On revient quand vous voulez !", None, 7),
+        ("hugo", 5, 5, 5, 5, "Une des meilleures scènes de Montpellier : backline nickel, équipe aux petits soins et cachet réglé le soir même.",
+         "Merci Hugo, ce fut un plaisir de vous recevoir ! À très vite pour une nouvelle date 🎸", 6),
+        ("sacha", 4, 4, 4, 4, "Bœuf très convivial, beaux échanges entre musiciens. Petit bémol sur l'ampli basse un peu fatigué, mais l'ambiance compense largement.", None, 3),
+    ]
+    await db.reviews.insert_many([{
+        "id": str(uuid.uuid4()), "venue_id": venue["id"], "musician_id": people[k]["id"], "musician_name": people[k]["name"],
+        "musician_image": people[k]["image"], "event_id": past["id"], "event_title": past["title"], "event_type": "concert",
+        "overall_rating": o, "ambiance_rating": a, "quality_rating": q_, "professionalism_rating": pro, "comment": c,
+        "venue_response": r, "venue_response_date": (now - timedelta(days=d - 1)).isoformat() if r else None, "is_reported": False,
+        "created_at": (now - timedelta(days=d)).isoformat(), **vid} for k, o, a, q_, pro, c, r, d in reviews])
 
     # mélomanes fictifs inscrits aux événements (compteur de participants)
     melos = await _fake_melomanes(db, vid, loc, iso)
@@ -187,7 +192,7 @@ async def seed_video_demo(db, email: str) -> dict:
         await db.venues.update_one({"id": venue["id"]}, {"$push": {"gallery": url, "gallery_tags": {"url": url, "tag": tag}}})
     await db.venues.update_one({"id": venue["id"]}, {"$set": {"video_demo_gallery": urls}})
     return {"ok": True, "venue": venue["name"], "created": {"boeufs": 2, "karaoke": 1, "spectacle": 1, "concerts": 2, "candidatures": 3,
-                                                            "photos": len(urls), "avis": 1, "groupe": BAND_NAME,
+                                                            "photos": len(urls), "avis": len(reviews), "groupe": BAND_NAME,
                                                             "participants": nb_part},
             "photos_skipped": 3 - len(urls)}
 

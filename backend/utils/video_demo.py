@@ -250,12 +250,28 @@ VENUES = [
 MLOC = {"city": "Montpellier", "postal_code": "34000", "department": "34", "region": "Occitanie", "latitude": 43.6108, "longitude": 3.8767}
 
 
+async def _fake_venues(db, vid: dict, iso: str) -> list:
+    venues = []
+    for i, (v, img) in enumerate(zip(VENUES, ("interieur", "scene", "facade"))):
+        uid, vid_ = str(uuid.uuid4()), str(uuid.uuid4())
+        await db.users.insert_one({"id": uid, "email": f"venue.{uid[:8]}@demo-video.jamconnexion-test.fr", "name": v["name"], "role": "venue",
+                                   "password": hash_password(secrets.token_urlsafe(24)), "email_verified": True, "is_test_account": True,
+                                   "created_at": iso, **vid})
+        await db.venues.insert_one({"id": vid_, "user_id": uid, "name": v["name"], "address": v["address"], "music_styles": v["styles"],
+                                    "description": "Bar musical à Montpellier.", "has_stage": True, "has_pa_system": True,
+                                    "profile_image": _upload(img, uid, "profile", "profiles"),
+                                    "subscription_status": "active", "created_at": iso, "is_test_account": True,
+                                    **MLOC, "latitude": MLOC["latitude"] + i * 0.004, "longitude": MLOC["longitude"] - i * 0.005, **vid})
+        venues.append({"id": vid_, "user_id": uid, "name": v["name"], "styles": v["styles"]})
+    return venues
+
+
 async def purge_musician_demo(db, email: str) -> dict:
-    user = await db.users.find_one({"email": email.strip().lower(), "role": "musician"}, {"_id": 0, "id": 1})
+    user = await db.users.find_one({"email": email.strip().lower(), "role": {"$in": ["musician", "melomane"]}}, {"_id": 0, "id": 1})
     if not user:
-        return {"ok": False, "detail": "Aucun musicien avec cet email"}
+        return {"ok": False, "detail": "Aucun musicien ou mélomane avec cet email"}
     q = {"video_demo": True, "video_demo_owner": user["id"]}
-    deleted = {c: (await db[c].delete_many(q)).deleted_count for c in COLLECTIONS}
+    deleted = {c: (await db[c].delete_many(q)).deleted_count for c in COLLECTIONS + ("venue_subscriptions",)}
     await db.musicians.update_one({"user_id": user["id"]}, {"$pull": {"concerts": {"video_demo": True}}})
     fake = [u["id"] async for u in db.users.find(q, {"_id": 0, "id": 1})]
     await db.venues.delete_many(q)
@@ -277,17 +293,7 @@ async def seed_musician_demo(db, email: str) -> dict:
     act = (solo or {}).get("name") or musician.get("pseudo") or "Mon projet"
     act_id = (solo or {}).get("id")
 
-    venues = []
-    for i, v in enumerate(VENUES):
-        uid, vid_ = str(uuid.uuid4()), str(uuid.uuid4())
-        await db.users.insert_one({"id": uid, "email": f"venue.{uid[:8]}@demo-video.jamconnexion-test.fr", "name": v["name"], "role": "venue",
-                                   "password": hash_password(secrets.token_urlsafe(24)), "email_verified": True, "is_test_account": True,
-                                   "created_at": iso, **vid})
-        await db.venues.insert_one({"id": vid_, "user_id": uid, "name": v["name"], "address": v["address"], "music_styles": v["styles"],
-                                    "description": "Bar musical à Montpellier.", "has_stage": True, "has_pa_system": True,
-                                    "subscription_status": "active", "created_at": iso, "is_test_account": True,
-                                    **MLOC, "latitude": MLOC["latitude"] + i * 0.004, "longitude": MLOC["longitude"] - i * 0.005, **vid})
-        venues.append({"id": vid_, "name": v["name"], "styles": v["styles"]})
+    venues = await _fake_venues(db, vid, iso)
 
     # 3 candidatures : en attente, acceptée, refusée
     slots, apps = [], []
@@ -350,3 +356,47 @@ async def seed_musician_demo(db, email: str) -> dict:
     return {"ok": True, "musician": musician.get("pseudo"), "created": {"etablissements": 3, "candidatures": 3, "concerts": 4,
                                                                         "comptabilite": len(entries), "participants": nb_part,
                                                                         "conversations": 2}}
+
+
+# ---------- Démo mélomane : sorties, participations, Jacks ----------
+async def seed_melomane_demo(db, email: str) -> dict:
+    user = await db.users.find_one({"email": email.strip().lower(), "role": "melomane"}, {"_id": 0, "id": 1})
+    melo = await db.melomanes.find_one({"user_id": user["id"]}, {"_id": 0, "id": 1}) if user else None
+    if not melo:
+        return {"ok": False, "detail": "Aucun mélomane avec cet email"}
+    await purge_musician_demo(db, email)
+    now = datetime.now(timezone.utc)
+    iso = now.isoformat()
+    vid = {"video_demo": True, "video_demo_owner": user["id"]}
+    venues = await _fake_venues(db, vid, iso)
+    r, j, g = venues
+
+    def ev(v, days, **kw):
+        return {"id": str(uuid.uuid4()), "venue_id": v["id"], "venue_name": v["name"], "date": _day(now, days), "organizer_type": "venue",
+                "created_at": iso, **kw, **vid}
+    events = [
+        ("concerts", "concert", ev(r, 3, title="Concert Les Nuits Blanches", start_time="21:30", music_styles=["Rock", "Blues"],
+                                   bands=[{"name": "Les Nuits Blanches", "members_count": 4}], status="confirmed", entry_price="5 €"), True),
+        ("jams", "jam", ev(j, 6, title="Jam session jazz & funk", start_time="21:00", end_time="00:00", music_styles=["Jazz", "Funk"]), True),
+        ("karaoke", "karaoke", ev(g, 10, title="Karaoké des années 80", start_time="21:00", music_styles=["Pop", "Variété"]), True),
+        ("spectacle", "spectacle", ev(r, 17, title="Soirée stand-up", start_time="20:30", type="Stand-up",
+                                      artist_name="Les Drôles du Sud", price="10 €"), True),
+        ("concerts", "concert", ev(g, 24, title="Apéro-concert Duo Sunset", start_time="19:00", music_styles=["Pop", "Folk"],
+                                   bands=[{"name": "Duo Sunset", "members_count": 2}], status="confirmed"), False),
+        ("jams", "jam", ev(r, -5, title="Bœuf blues du jeudi", start_time="20:30", end_time="23:30", music_styles=["Blues"]), True),
+        ("concerts", "concert", ev(j, -13, title="Concert Trio Swing", start_time="21:00", music_styles=["Jazz"],
+                                   bands=[{"name": "Trio Swing", "members_count": 3}], status="confirmed"), True),
+    ]
+    for coll, _k, doc, _p in events:
+        await db[coll].insert_one(dict(doc))
+    mine = [(d["id"], k) for _c, k, d, joined in events if joined]
+    await db.event_participations.insert_many([{
+        "id": str(uuid.uuid4()), "event_id": eid, "event_type": kind, "user_id": user["id"], "user_role": "melomane",
+        "participant_id": user["id"], "participant_type": "melomane", "active": True, "created_at": iso, **vid} for eid, kind in mine])
+    others = await _fake_melomanes(db, vid, MLOC, iso)
+    nb = await _participations(db, others, [(d["id"], k, n) for (_c, k, d, _p), n in zip(events, (8, 5, 7, 4, 3, 6, 5))], vid, iso)
+    await db.venue_subscriptions.insert_many([{"id": str(uuid.uuid4()), "venue_id": v["id"], "subscriber_id": user["id"],
+                                               "subscriber_role": "melomane", "created_at": (now - timedelta(days=20 - i * 6)).isoformat(), **vid}
+                                              for i, v in enumerate(venues)])
+    return {"ok": True, "melomane": email, "created": {"etablissements": 3, "sorties": len(events), "participations": len(mine),
+                                                         "jacks": 3, "participants": nb}}

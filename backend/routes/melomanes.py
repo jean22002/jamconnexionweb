@@ -342,9 +342,9 @@ async def get_my_participations(current_user: dict = Depends(get_current_user_lo
         elif event_type == "concert":
             event = await db.concerts.find_one({"id": event_id}, {"_id": 0})
         elif event_type == "karaoke":
-            event = await db.karaoke_events.find_one({"id": event_id}, {"_id": 0})
+            event = await db.karaoke.find_one({"id": event_id}, {"_id": 0})
         elif event_type == "spectacle":
-            event = await db.spectacle_events.find_one({"id": event_id}, {"_id": 0})
+            event = await db.spectacle.find_one({"id": event_id}, {"_id": 0})
         
         if event:
             # Get venue details
@@ -358,7 +358,7 @@ async def get_my_participations(current_user: dict = Depends(get_current_user_lo
                 "venue_city": venue.get("city") if venue else None,
                 "event_date": event.get("date"),
                 "event_time": event.get("start_time"),
-                "event_title": event.get("title") if event_type == "concert" else None
+                "event_title": event.get("title")
             })
         else:
             enriched_participations.append(participation)

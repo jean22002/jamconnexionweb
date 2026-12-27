@@ -17,7 +17,31 @@ MUSICIANS = [
      "bio": "Bassiste funk et jazz, toujours partant pour un bœuf."},
 ]
 BAND_NAME = "Les Nuits Blanches"
-COLLECTIONS = ("jams", "karaoke", "spectacle", "concerts", "planning_slots", "applications", "reviews", "notifications")
+MELOMANES = ["Camille D.", "Julien P.", "Inès B.", "Thomas L.", "Manon R.", "Lucas G.", "Chloé V.", "Nathan M."]
+COLLECTIONS = ("jams", "karaoke", "spectacle", "concerts", "planning_slots", "applications", "reviews", "notifications",
+               "event_participations", "musician_accounting")
+
+
+async def _fake_melomanes(db, vid: dict, loc: dict, iso: str) -> list:
+    ids = []
+    for name in MELOMANES:
+        uid = str(uuid.uuid4())
+        await db.users.insert_one({"id": uid, "email": f"melo.{uid[:8]}@demo-video.jamconnexion-test.fr", "name": name, "role": "melomane",
+                                   "password": hash_password(secrets.token_urlsafe(24)), "email_verified": True, "is_test_account": True,
+                                   "weekend_digest_opt_out": True, "winback_opt_out": True, "created_at": iso, **vid})
+        await db.melomanes.insert_one({"id": str(uuid.uuid4()), "user_id": uid, "pseudo": name, "favorite_styles": ["Rock", "Jazz"],
+                                       "created_at": iso, "is_test_account": True, **loc, **vid})
+        ids.append(uid)
+    return ids
+
+
+async def _participations(db, users: list, events: list, vid: dict, iso: str) -> int:
+    docs = [{"id": str(uuid.uuid4()), "event_id": eid, "event_type": kind, "user_id": uid, "user_role": "melomane",
+             "participant_id": uid, "participant_type": "melomane", "active": True, "created_at": iso, **vid}
+            for eid, kind, n in events for uid in users[:n]]
+    if docs:
+        await db.event_participations.insert_many(docs)
+    return len(docs)
 
 
 def _upload(name: str, user_id: str, image_type: str, folder: str) -> str:
@@ -43,6 +67,7 @@ async def purge_video_demo(db, email: str) -> dict:
     mids = [m["id"] async for m in db.musicians.find({"user_id": {"$in": fake}}, {"_id": 0, "id": 1})]
     await db.bands.delete_many(q)
     await db.musicians.delete_many({"user_id": {"$in": fake}})
+    await db.melomanes.delete_many({"user_id": {"$in": fake}})
     await db.notifications.delete_many({"user_id": {"$in": fake}})
     await db.users.delete_many(q)
     return {"ok": True, "deleted": {**deleted, "photos": len(urls), "musiciens": len(mids)}}
@@ -98,10 +123,11 @@ async def seed_video_demo(db, email: str) -> dict:
          "description": "Standards et grooves, tous niveaux bienvenus.", "organizer_type": "venue"},
     ]
     await db.jams.insert_many([dict(j) for j in jams])
-    await db.karaoke.insert_one({**base, "id": str(uuid.uuid4()), "title": "Karaoké des années 80", "date": _day(now, 8), "start_time": "21:00",
+    kid, sid = str(uuid.uuid4()), str(uuid.uuid4())
+    await db.karaoke.insert_one({**base, "id": kid, "title": "Karaoké des années 80", "date": _day(now, 8), "start_time": "21:00",
                                  "end_time": "01:00", "music_styles": ["Pop", "Variété"], "description": "Micro ouvert, tubes des années 80 et 90 !",
                                  "organizer_type": "venue"})
-    await db.spectacle.insert_one({**base, "id": str(uuid.uuid4()), "title": "Soirée stand-up", "date": _day(now, 15), "start_time": "20:30",
+    await db.spectacle.insert_one({**base, "id": sid, "title": "Soirée stand-up", "date": _day(now, 15), "start_time": "20:30",
                                    "type": "Stand-up", "artist_name": "Les Drôles du Sud", "price": "10 €",
                                    "description": "Trois humoristes, une heure trente de rires.", "organizer_type": "venue",
                                    "amount": 300.0, "payment_method": "facture", "payment_mode": "virement", "payment_status": "pending"})
@@ -146,6 +172,11 @@ async def seed_video_demo(db, email: str) -> dict:
                                  "venue_response": None, "venue_response_date": None, "is_reported": False,
                                  "created_at": (now - timedelta(days=7)).isoformat(), **vid})
 
+    # mélomanes fictifs inscrits aux événements (compteur de participants)
+    melos = await _fake_melomanes(db, vid, loc, iso)
+    nb_part = await _participations(db, melos, [(jams[0]["id"], "jam", 7), (jams[1]["id"], "jam", 4), (kid, "karaoke", 8),
+                                                (sid, "spectacle", 5), (past["id"], "concert", 6), (future["id"], "concert", 3)], vid, iso)
+
     # 3 photos de galerie étiquetées (dans la limite de 5)
     room = max(0, 5 - len(venue.get("gallery") or []))
     photos = [("scene", "scene"), ("facade", "facade"), ("interieur", "interieur")][:room]
@@ -156,5 +187,104 @@ async def seed_video_demo(db, email: str) -> dict:
         await db.venues.update_one({"id": venue["id"]}, {"$push": {"gallery": url, "gallery_tags": {"url": url, "tag": tag}}})
     await db.venues.update_one({"id": venue["id"]}, {"$set": {"video_demo_gallery": urls}})
     return {"ok": True, "venue": venue["name"], "created": {"boeufs": 2, "karaoke": 1, "spectacle": 1, "concerts": 2, "candidatures": 3,
-                                                            "photos": len(urls), "avis": 1, "groupe": BAND_NAME},
+                                                            "photos": len(urls), "avis": 1, "groupe": BAND_NAME,
+                                                            "participants": nb_part},
             "photos_skipped": 3 - len(urls)}
+
+
+# ---------- Démo musicien : candidatures, planning, comptabilité ----------
+VENUES = [
+    {"name": "Le Rockstore Café", "address": "20 rue de Verdun", "styles": ["Rock", "Blues"]},
+    {"name": "Jazz'In Comédie", "address": "5 place de la Comédie", "styles": ["Jazz", "Funk"]},
+    {"name": "La Guinguette du Lez", "address": "Berges du Lez", "styles": ["Pop", "Chanson française"]},
+]
+MLOC = {"city": "Montpellier", "postal_code": "34000", "department": "34", "region": "Occitanie", "latitude": 43.6108, "longitude": 3.8767}
+
+
+async def purge_musician_demo(db, email: str) -> dict:
+    user = await db.users.find_one({"email": email.strip().lower(), "role": "musician"}, {"_id": 0, "id": 1})
+    if not user:
+        return {"ok": False, "detail": "Aucun musicien avec cet email"}
+    q = {"video_demo": True, "video_demo_owner": user["id"]}
+    deleted = {c: (await db[c].delete_many(q)).deleted_count for c in COLLECTIONS}
+    await db.musicians.update_one({"user_id": user["id"]}, {"$pull": {"concerts": {"video_demo": True}}})
+    fake = [u["id"] async for u in db.users.find(q, {"_id": 0, "id": 1})]
+    await db.venues.delete_many(q)
+    await db.melomanes.delete_many({"user_id": {"$in": fake}})
+    await db.users.delete_many(q)
+    return {"ok": True, "deleted": deleted}
+
+
+async def seed_musician_demo(db, email: str) -> dict:
+    user = await db.users.find_one({"email": email.strip().lower(), "role": "musician"}, {"_id": 0, "id": 1})
+    musician = await db.musicians.find_one({"user_id": user["id"]}, {"_id": 0}) if user else None
+    if not musician:
+        return {"ok": False, "detail": "Aucun musicien avec cet email"}
+    await purge_musician_demo(db, email)
+    now = datetime.now(timezone.utc)
+    iso = now.isoformat()
+    vid = {"video_demo": True, "video_demo_owner": user["id"]}
+    solo = next((b for b in musician.get("bands") or [] if b.get("band_type") == "Solo"), None)
+    act = (solo or {}).get("name") or musician.get("pseudo") or "Mon projet"
+    act_id = (solo or {}).get("id")
+
+    venues = []
+    for i, v in enumerate(VENUES):
+        uid, vid_ = str(uuid.uuid4()), str(uuid.uuid4())
+        await db.users.insert_one({"id": uid, "email": f"venue.{uid[:8]}@demo-video.jamconnexion-test.fr", "name": v["name"], "role": "venue",
+                                   "password": hash_password(secrets.token_urlsafe(24)), "email_verified": True, "is_test_account": True,
+                                   "created_at": iso, **vid})
+        await db.venues.insert_one({"id": vid_, "user_id": uid, "name": v["name"], "address": v["address"], "music_styles": v["styles"],
+                                    "description": "Bar musical à Montpellier.", "has_stage": True, "has_pa_system": True,
+                                    "subscription_status": "active", "created_at": iso, "is_test_account": True,
+                                    **MLOC, "latitude": MLOC["latitude"] + i * 0.004, "longitude": MLOC["longitude"] - i * 0.005, **vid})
+        venues.append({"id": vid_, "name": v["name"], "styles": v["styles"]})
+
+    # 3 candidatures : en attente, acceptée, refusée
+    slots, apps = [], []
+    for (v, days, title, status) in [(venues[0], 18, "Soirée Rock du vendredi", "pending"),
+                                     (venues[1], 9, "Jeudi Jazz & Groove", "accepted"),
+                                     (venues[2], 25, "Apéro-concert en terrasse", "rejected")]:
+        sl = {"id": str(uuid.uuid4()), "venue_id": v["id"], "venue_name": v["name"], "date": _day(now, days), "time": "21:00", "title": title,
+              "music_styles": v["styles"], "payment": "250 €", "payment_method": "facture", "num_bands_needed": 1, "application_type": "bands",
+              "is_open": status == "pending", "artist_categories": [], "spectacle_genres": [], "created_at": iso, **vid}
+        slots.append(sl)
+        apps.append({"id": str(uuid.uuid4()), "planning_slot_id": sl["id"], "musician_id": musician["id"], "musician_name": musician.get("pseudo"),
+                     "musician_image": musician.get("profile_image"), "band_id": act_id, "band_name": act,
+                     "message": "Bonjour, je serais ravi de jouer chez vous, set de 2 h avec mon matériel.", "contact_via_messages_only": True,
+                     "status": status, "created_at": (now - timedelta(days=3 - len(apps))).isoformat(), **vid})
+    await db.planning_slots.insert_many([dict(x) for x in slots])
+    await db.applications.insert_many([dict(x) for x in apps])
+
+    # planning : concerts à venir (dont celui de la candidature acceptée) + 2 passés
+    gigs = [(venues[1], 9, "Concert " + act, 250.0, "pending", "Jeudi Jazz & Groove", apps[1]["id"], slots[1]["id"]),
+            (venues[0], 30, "Concert " + act, 300.0, "pending", None, None, None),
+            (venues[2], -12, "Apéro-concert " + act, 200.0, "paid", None, None, None),
+            (venues[0], -26, "Concert " + act, 280.0, "paid", None, None, None)]
+    concerts, entries = [], []
+    for v, days, title, amount, pay, slot_title, app_id, slot_id in gigs:
+        cid = str(uuid.uuid4())
+        doc = {"id": cid, "venue_id": v["id"], "venue_name": v["name"], "date": _day(now, days), "start_time": "21:00", "title": title,
+               "music_styles": v["styles"], "musician_id": musician["id"], "band_id": act_id, "band_name": act,
+               "bands": [{"id": act_id, "name": act, "musician_id": musician["id"], "members_count": 1}], "status": "confirmed",
+               "amount": amount, "payment": f"{int(amount)} €", "payment_method": "facture", "payment_mode": "virement",
+               "payment_status": "Payé" if pay == "paid" else "pending", "created_at": iso, **vid}
+        if app_id:
+            doc.update(source="application_accepted", application_id=app_id, planning_slot_id=slot_id)
+        concerts.append(doc)
+        await db.musicians.update_one({"id": musician["id"]}, {"$push": {"concerts": {
+            "id": cid, "event_kind": "concert", "title": title, "date": doc["date"], "start_time": "21:00", "time": "21:00",
+            "venue_id": v["id"], "venue_name": v["name"], "city": MLOC["city"], "region": MLOC["region"], "department": MLOC["department"],
+            "band_name": act, "band_id": act_id, "status": "confirmed", "amount": amount, "payment": doc["payment"],
+            "payment_method": "facture", "payment_mode": "virement", "is_guso": False, "payment_status": doc["payment_status"],
+            "source": "venue", "video_demo": True}}})
+        entries.append({"musician_id": user["id"], "event_id": cid, "event_type": "concert", "amount": amount, "payment_method": "facture",
+                        "payment_status": pay, "is_guso": False, "notes": f"{title} — {v['name']}", "created_at": now, "updated_at": now, **vid})
+    await db.concerts.insert_many([dict(c) for c in concerts])
+    await db.musician_accounting.insert_many(entries)
+
+    melos = await _fake_melomanes(db, vid, MLOC, iso)
+    nb_part = await _participations(db, melos, [(concerts[0]["id"], "concert", 6), (concerts[1]["id"], "concert", 4),
+                                                (concerts[2]["id"], "concert", 8), (concerts[3]["id"], "concert", 5)], vid, iso)
+    return {"ok": True, "musician": musician.get("pseudo"), "created": {"etablissements": 3, "candidatures": 3, "concerts": 4,
+                                                                        "comptabilite": len(entries), "participants": nb_part}}

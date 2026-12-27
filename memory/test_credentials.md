@@ -50,3 +50,4 @@ Production : à créer par le fondateur depuis l'admin après publication (mots 
 
 ## Démo vidéo (27/12/2026, preview)
 - demo.video@jamconnexion-test.fr / JcTest-qwvfEhPsrAPa — établissement « La Note Bleue » Montpellier (compte test), rempli via Admin › Comptes de test › Données fictives pour vidéo.
+- demo.musicien@jamconnexion-test.fr / JcTest-qwvfEhPsrAPa — musicien « Alex Moreau » Montpellier (compte test), rempli via Données fictives (Musicien).

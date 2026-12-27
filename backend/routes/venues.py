@@ -1154,7 +1154,7 @@ async def get_my_venue_karaoke(request: Request, current_user: dict = Depends(ge
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     karaoke = await db.karaoke.find({"venue_id": venue["id"]}, {"_id": 0}).sort("date", 1).to_list(100)
-    return karaoke
+    return await _with_participants(karaoke, "karaoke")
 
 
 @router.get("/venues/me/spectacle")
@@ -1168,7 +1168,18 @@ async def get_my_venue_spectacle(request: Request, current_user: dict = Depends(
         raise HTTPException(status_code=404, detail="Venue profile not found")
     
     spectacles = await db.spectacle.find({"venue_id": venue["id"]}, {"_id": 0}).sort("date", 1).to_list(100)
-    return spectacles
+    return await _with_participants(spectacles, "spectacle")
+
+
+async def _with_participants(events: list, kind: str) -> list:
+    """Compteur de participants actifs, comme pour les bœufs et concerts."""
+    ids = [e["id"] for e in events if e.get("id")]
+    counts = {r["_id"]: r["n"] async for r in db.event_participations.aggregate([
+        {"$match": {"event_id": {"$in": ids}, "event_type": kind, "active": {"$ne": False}}},
+        {"$group": {"_id": "$event_id", "n": {"$sum": 1}}}])} if ids else {}
+    for e in events:
+        e["participants_count"] = counts.get(e.get("id"), 0)
+    return events
 
 
 # ============= VENUE STATISTICS =============

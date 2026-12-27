@@ -1109,3 +1109,5 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 27/12/2026 — Données fictives vidéo
 - utils/video_demo.py seed/purge (marque video_demo + video_demo_venue) ; POST /api/admin/test-accounts/video-demo et /video-demo/delete {email}. Crée 3 musiciens fictifs (is_test_account), groupe « Les Nuits Blanches » (admin Hugo), 2 bœufs, 1 karaoké, 1 spectacle, 2 concerts (1 passé payé, 1 futur en attente de confirmation du groupe), créneau + 3 candidatures, 1 avis, 3 photos galerie étiquetées (limite 5). Images dans backend/assets/video_demo. UI : components/VideoDemoBlock.jsx dans AdminTestAccountsTab. Compte preview demo.video@… (La Note Bleue, Montpellier).
+- Ajout 27/12 : mélomanes fictifs (8) inscrits aux événements (event_participations) ; démo musicien (kind=musician) : 3 établissements fictifs, 3 candidatures (attente/acceptée/refusée), 4 concerts planning + comptabilité, participants. Compte preview demo.musicien@… (Alex Moreau, PRO de test).
+- Fix 27/12 : /venues/me/karaoke et /venues/me/spectacle renvoient participants_count (compteur toujours à 0 avant).

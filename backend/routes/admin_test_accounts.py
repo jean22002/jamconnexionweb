@@ -25,23 +25,24 @@ async def create_test_accounts(admin: dict = Depends(get_admin_user)):
 
 class VideoDemoIn(BaseModel):
     email: str
+    kind: str = "venue"
 
 
 @router.post("/video-demo")
 async def video_demo(body: VideoDemoIn, admin: dict = Depends(get_admin_user)):
-    from utils.video_demo import seed_video_demo
-    res = await seed_video_demo(db, body.email)
+    from utils.video_demo import seed_video_demo, seed_musician_demo
+    res = await (seed_musician_demo if body.kind == "musician" else seed_video_demo)(db, body.email)
     if not res["ok"]:
         raise HTTPException(status_code=404, detail=res["detail"])
     await log_action(user_id=admin["id"], user_role="admin", action="create", resource_type="test_accounts",
-                     resource_id="video_demo", details={"venue": res["venue"]}, request=None, status="success")
+                     resource_id="video_demo", details={"kind": body.kind, "email": body.email}, request=None, status="success")
     return res
 
 
 @router.post("/video-demo/delete")
 async def video_demo_delete(body: VideoDemoIn, admin: dict = Depends(get_admin_user)):
-    from utils.video_demo import purge_video_demo
-    res = await purge_video_demo(db, body.email)
+    from utils.video_demo import purge_video_demo, purge_musician_demo
+    res = await (purge_musician_demo if body.kind == "musician" else purge_video_demo)(db, body.email)
     if not res["ok"]:
         raise HTTPException(status_code=404, detail=res["detail"])
     await log_action(user_id=admin["id"], user_role="admin", action="delete", resource_type="test_accounts",

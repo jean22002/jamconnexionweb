@@ -83,6 +83,10 @@ async def purge_video_demo(db, email: str) -> dict:
     if not venue:
         return {"ok": False, "detail": "Aucun établissement avec cet email"}
     q = {"video_demo": True, "video_demo_venue": venue["id"]}
+    # événements créés en acceptant une candidature fictive
+    slot_ids = [x["id"] async for x in db.planning_slots.find(q, {"_id": 0, "id": 1})]
+    for c in ("concerts", "karaoke", "spectacle"):
+        await db[c].delete_many({"venue_id": venue["id"], "planning_slot_id": {"$in": slot_ids}})
     deleted = {c: (await db[c].delete_many(q)).deleted_count for c in COLLECTIONS}
     urls = venue.get("video_demo_gallery") or []
     await db.venues.update_one({"id": venue["id"]}, {"$pull": {"gallery": {"$in": urls}, "gallery_tags": {"url": {"$in": urls}}},
@@ -271,6 +275,9 @@ async def purge_musician_demo(db, email: str) -> dict:
     if not user:
         return {"ok": False, "detail": "Aucun musicien ou mélomane avec cet email"}
     q = {"video_demo": True, "video_demo_owner": user["id"]}
+    slot_ids = [x["id"] async for x in db.planning_slots.find(q, {"_id": 0, "id": 1})]
+    for c in ("concerts", "karaoke", "spectacle"):
+        await db[c].delete_many({"planning_slot_id": {"$in": slot_ids}})
     deleted = {c: (await db[c].delete_many(q)).deleted_count for c in COLLECTIONS + ("venue_subscriptions",)}
     await db.musicians.update_one({"user_id": user["id"]}, {"$pull": {"concerts": {"video_demo": True}}})
     fake = [u["id"] async for u in db.users.find(q, {"_id": 0, "id": 1})]

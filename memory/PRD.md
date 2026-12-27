@@ -1116,3 +1116,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 27/12 : démo mélomane (kind=melomane) : 3 établissements fictifs (photos), 7 sorties, 6 participations (2 passées), 3 Jacks (venue_subscriptions), autres mélomanes inscrits. Compte preview demo.melomane@… (Emma Laurent). Fix : /melomanes/me/participations lisait karaoke_events/spectacle_events (inexistants) → karaoké et spectacles sans détails ; titre renvoyé pour tous les types.
 
 - 27/12 : Candidatures — créneau avec candidature acceptée : badge « ✅ Transformé en concert/karaoké/spectacle » (converted_kind dans GET /venues/{id}/planning) ; « Supprimer » archive le créneau (archived=True, masqué) sans toucher l’événement ni l’artiste retenu, candidats en attente refusés + prévenus (avant : erreur 400).
+- 27/12 : purge démo supprime aussi les concerts/karaoké/spectacles créés en acceptant une candidature fictive (orphelins « Concert Léa Martin » nettoyés).

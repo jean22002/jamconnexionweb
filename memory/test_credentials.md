@@ -47,3 +47,6 @@ Production : à créer par le fondateur depuis l'admin après publication (mots 
 
 ## Build 323a — PRO de test
 - Admin > Comptes de test > « Musicien test PRO + 2 soirées » (POST /api/admin/test-accounts/pro-demo) : test.musicien passe PRO (test_pro, sans Stripe) + bœuf animé 80 € (J+14, avec facture PDF d'exemple) et soirée DJ 150 € (J+21) chez test.etablissement, sans notification. Rejouable (remplace le jeu précédent).
+
+## Démo vidéo (27/12/2026, preview)
+- demo.video@jamconnexion-test.fr / JcTest-qwvfEhPsrAPa — établissement « La Note Bleue » Montpellier (compte test), rempli via Admin › Comptes de test › Données fictives pour vidéo.

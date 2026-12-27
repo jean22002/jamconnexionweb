@@ -1106,3 +1106,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 ## 26/12/2026 — Email du jeudi : inclut le jeudi soir (weekend_range = jeudi → dimanche), texte « de ce jeudi soir au dimanche », script vidéo mis à jour.
 
 ## 27/12/2026 — Email du jeudi : section « 🌙 Ce soir » (sorties du jeudi) en tête puis « Ce week-end ». Admin : badge rouge du nombre de messages de contact en attente sur l’onglet Messages (GET /api/admin/contact-messages/count, mis à jour au traitement).
+
+## 27/12/2026 — Données fictives vidéo
+- utils/video_demo.py seed/purge (marque video_demo + video_demo_venue) ; POST /api/admin/test-accounts/video-demo et /video-demo/delete {email}. Crée 3 musiciens fictifs (is_test_account), groupe « Les Nuits Blanches » (admin Hugo), 2 bœufs, 1 karaoké, 1 spectacle, 2 concerts (1 passé payé, 1 futur en attente de confirmation du groupe), créneau + 3 candidatures, 1 avis, 3 photos galerie étiquetées (limite 5). Images dans backend/assets/video_demo. UI : components/VideoDemoBlock.jsx dans AdminTestAccountsTab. Compte preview demo.video@… (La Note Bleue, Montpellier).

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Copy, FlaskConical, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
+import { VideoDemoBlock } from './VideoDemoBlock';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -65,6 +66,7 @@ export const AdminTestAccountsTab = ({ token }) => {
             {demo && <p className="text-xs" data-testid="test-pro-demo-result">{demo.map((e) => `${e.event_kind} le ${e.date} (${e.cachet} €)`).join(' · ')}</p>}
           </div>
         )}
+        <VideoDemoBlock token={token} />
         {created && (
           <div className="border border-amber-400/40 bg-amber-400/10 rounded-xl p-4 space-y-2" data-testid="test-accounts-passwords">
             <p className="font-semibold text-amber-200">Mots de passe affichés une seule fois : copiez-les maintenant.</p>

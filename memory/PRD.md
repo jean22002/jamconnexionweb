@@ -1102,3 +1102,5 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 26/12/2026 — Disponibilités : sélection puis « Enregistrer »
 - BandAvailabilityAdmin : clics = sélection locale (dates cerclées), barre « N dates modifiées · Annuler / Enregistrer », sélection possible sur plusieurs mois. POST /api/bands/{id}/availability/batch {block, unblock} (dates prises par un événement ignorées). Requêtes du calcul de disponibilités parallélisées.
+
+## 26/12/2026 — Email du jeudi : inclut le jeudi soir (weekend_range = jeudi → dimanche), texte « de ce jeudi soir au dimanche », script vidéo mis à jour.

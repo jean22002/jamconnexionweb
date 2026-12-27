@@ -5,7 +5,7 @@ Playlist YouTube : **« Comment ça marche »**, thème « Sortir et se faire co
 
 **Comment fonctionne l'email du jeudi :**
 - envoyé **chaque jeudi à 12 h 30** ;
-- il liste les **sorties du vendredi au dimanche** autour de la personne : concerts, bœufs, karaokés, spectacles, **12 au maximum** ;
+- il liste les **sorties du jeudi soir au dimanche** autour de la personne : concerts, bœufs, karaokés, spectacles, **12 au maximum** ;
 - pour chaque sortie : date, heure, type, nom de la soirée, artiste ou animateur, prix d'entrée, établissement, ville et distance ;
 - rayon : celui choisi par le mélomane dans ses alertes, **30 km** pour les musiciens et DJ ;
 - **aucun email** s'il n'y a pas de sortie ce week-end-là, et un seul email par semaine ;
@@ -28,7 +28,7 @@ Mêmes règles que les autres vidéos : compte de démonstration, **données fic
 5. (52-60 s) Bas de l'email : lien « Ne plus recevoir l'email du jeudi ».
 
 **Narration :**
-> Chaque jeudi midi, Jam Connexion vous envoie vos sorties du week-end. … Concerts, bœufs, karaokés et spectacles : jusqu'à douze idées autour de chez vous, avec l'heure, l'artiste, le prix d'entrée et la distance. … Une soirée vous tente ? Cliquez : la fiche de l'établissement s'ouvre, et un clic sur « Je participe » l'ajoute à vos sorties. … Mélomane, vous choisissez le rayon dans vos alertes. Musicien, vous recevez les sorties à trente kilomètres. … Pas de sortie ce week-end ? Pas d'email : promis, on ne vous envoie jamais un message vide. … Et si vous préférez arrêter, un lien en bas de l'email suffit. … Bon week-end en musique !
+> Chaque jeudi midi, Jam Connexion vous envoie vos sorties, du jeudi soir au dimanche. … Concerts, bœufs, karaokés et spectacles : jusqu'à douze idées autour de chez vous, avec l'heure, l'artiste, le prix d'entrée et la distance. … Une soirée vous tente ? Cliquez : la fiche de l'établissement s'ouvre, et un clic sur « Je participe » l'ajoute à vos sorties. … Mélomane, vous choisissez le rayon dans vos alertes. Musicien, vous recevez les sorties à trente kilomètres. … Pas de sortie ce week-end ? Pas d'email : promis, on ne vous envoie jamais un message vide. … Et si vous préférez arrêter, un lien en bas de l'email suffit. … Bon week-end en musique !
 
 ### Vidéo J2 — Apparaître dans l'email du jeudi (établissements)
 **À capturer :**

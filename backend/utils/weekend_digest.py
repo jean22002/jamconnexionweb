@@ -16,8 +16,8 @@ def optout_token(user_id: str) -> str:
 
 
 def weekend_range(today: datetime) -> tuple[str, str]:
-    friday = today + timedelta(days=(4 - today.weekday()) % 7)
-    return friday.strftime("%Y-%m-%d"), (friday + timedelta(days=2)).strftime("%Y-%m-%d")
+    thursday = today + timedelta(days=(3 - today.weekday()) % 7)
+    return thursday.strftime("%Y-%m-%d"), (thursday + timedelta(days=3)).strftime("%Y-%m-%d")
 
 
 def _row(e: dict, app_url: str) -> str:
@@ -46,7 +46,7 @@ def _html(name: str, city: str, events: list, user_id: str, app_url: str) -> str
     optout = f"{app_url}/api/email/weekend-optout?u={user_id}&t={optout_token(user_id)}"
     return f"""
 <p>Bonjour {name or ''},</p>
-<p>Voici les sorties de ce week-end autour de <strong>{city or 'chez vous'}</strong>, proposées par les établissements inscrits sur Jamconnexion :</p>
+<p>Voici les sorties de ce jeudi soir au dimanche autour de <strong>{city or 'chez vous'}</strong>, proposées par les établissements inscrits sur Jamconnexion :</p>
 <table style="border-collapse:collapse">{rows}</table>
 <p><a href="{app_url}" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Voir tout sur Jam Connexion</a></p>
 <p>Bon week-end en musique 🎶<br/>L'équipe Jam Connexion</p>

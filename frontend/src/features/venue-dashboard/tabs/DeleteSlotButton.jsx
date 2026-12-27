@@ -5,6 +5,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "../../../components/ui/alert-dialog";
 
+export const CONVERTED_LABEL = { concert: "concert", karaoke: "karaoké", spectacle: "spectacle" };
+
 export const DeleteSlotButton = ({ slot, onConfirm }) => (
   <AlertDialog>
     <AlertDialogTrigger asChild>
@@ -21,7 +23,9 @@ export const DeleteSlotButton = ({ slot, onConfirm }) => (
       <AlertDialogHeader>
         <AlertDialogTitle>Supprimer ce créneau ?</AlertDialogTitle>
         <AlertDialogDescription>
-          {slot.title || "Créneau"} du {slot.date}. Les artistes qui ont postulé seront prévenus. Cette action est définitive.
+          {slot.converted_kind
+            ? `${slot.title || "Créneau"} du ${slot.date} a déjà été transformé en ${CONVERTED_LABEL[slot.converted_kind]} : la carte sera retirée de cet onglet, l’événement créé et l'artiste retenu sont conservés. Les autres candidats en attente seront prévenus.`
+            : `${slot.title || "Créneau"} du ${slot.date}. Les artistes qui ont postulé seront prévenus. Cette action est définitive.`}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

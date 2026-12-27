@@ -438,6 +438,7 @@ class PlanningSlotResponse(BaseModel):
     id: str
     venue_id: str
     venue_name: Optional[str] = None
+    converted_kind: Optional[str] = None
     venue_city: Optional[str] = None
     venue_region: Optional[str] = None
     venue_department: Optional[str] = None

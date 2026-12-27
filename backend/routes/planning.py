@@ -541,7 +541,7 @@ async def get_venue_planning(venue_id: str, include_past: bool = False):
     """Get planning slots for a specific venue (only future slots by default)"""
     from datetime import datetime, timezone
     
-    query = {"venue_id": venue_id}
+    query = {"venue_id": venue_id, "archived": {"$ne": True}}
     
     # By default, only show future slots
     if not include_past:
@@ -560,10 +560,12 @@ async def get_venue_planning(venue_id: str, include_past: bool = False):
             "planning_slot_id": s["id"],
             "status": "accepted"
         })
+        from utils.artist_categories import slot_kind
         result.append(PlanningSlotResponse(
             **s, 
             applications_count=apps_count,
-            accepted_bands_count=accepted_count
+            accepted_bands_count=accepted_count,
+            converted_kind=(slot_kind(s) if slot_kind(s) in ("karaoke", "spectacle") else "concert") if accepted_count else None,
         ))
     
     return result
@@ -841,13 +843,13 @@ async def delete_planning_slot(slot_id: str, request: Request, current_user: dic
     slot = await db.planning_slots.find_one({"id": slot_id, "venue_id": venue["id"]}, {"_id": 0})
     if not slot:
         raise HTTPException(status_code=404, detail="Planning slot not found")
-    if await db.applications.count_documents({"planning_slot_id": slot_id, "status": "accepted"}):
-        raise HTTPException(status_code=400, detail={
-            "message": "Ce créneau a une candidature acceptée : annulez-la d'abord avant de supprimer le créneau.",
-            "code": "SLOT_HAS_ACCEPTED_APPLICATION",
-        })
+    # créneau déjà transformé en événement : on le retire de l'onglet sans toucher l'événement ni la candidature acceptée
+    converted = await db.applications.count_documents({"planning_slot_id": slot_id, "status": "accepted"}) > 0
     # Build 289 — prévenir les candidats en attente puis retirer leurs candidatures
-    pending = await db.applications.find({"planning_slot_id": slot_id}, {"_id": 0, "musician_id": 1}).to_list(500)
+    pending = await db.applications.find({"planning_slot_id": slot_id, "status": {"$ne": "accepted"}} if converted else {"planning_slot_id": slot_id},
+                                         {"_id": 0, "musician_id": 1, "status": 1}).to_list(500)
+    if converted:
+        pending = [a for a in pending if a.get("status") == "pending"]
     for app in pending:
         musician = await db.musicians.find_one({"id": app["musician_id"]}, {"_id": 0, "user_id": 1})
         if musician:
@@ -856,6 +858,10 @@ async def delete_planning_slot(slot_id: str, request: Request, current_user: dic
                 f"Le créneau du {fr_date(slot.get('date'))} chez {venue['name']} a été supprimé par l'établissement.",
                 None,
             )
+    if converted:
+        await db.applications.update_many({"planning_slot_id": slot_id, "status": "pending"}, {"$set": {"status": "rejected"}})
+        await db.planning_slots.update_one({"id": slot_id, "venue_id": venue["id"]}, {"$set": {"archived": True, "is_open": False}})
+        return {"message": "Planning slot archived", "archived": True, "removed_applications": len(pending)}
     await db.applications.delete_many({"planning_slot_id": slot_id})
     await db.planning_slots.delete_one({"id": slot_id, "venue_id": venue["id"]})
     return {"message": "Planning slot deleted", "removed_applications": len(pending)}

@@ -4,7 +4,7 @@ import { Switch } from "../../../components/ui/switch";
 import { Label } from "../../../components/ui/label";
 import { useState, useMemo } from "react";
 import { CalendarIcon, Copy, Pencil, Users } from "lucide-react";
-import { DeleteSlotButton } from "./DeleteSlotButton";
+import { DeleteSlotButton, CONVERTED_LABEL } from "./DeleteSlotButton";
 
 export default function CandidaturesTab({
   planningSlots,
@@ -90,7 +90,11 @@ export default function CandidaturesTab({
                       {slot.time && (
                         <span className="text-sm text-muted-foreground">🕐 {slot.time}</span>
                       )}
-                      {slot.is_open ? (
+                      {slot.converted_kind ? (
+                        <span className="px-2 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs rounded-full font-semibold" data-testid={`slot-converted-badge-${slot.id}`}>
+                          ✅ Transformé en {CONVERTED_LABEL[slot.converted_kind]}
+                        </span>
+                      ) : slot.is_open ? (
                         <span className="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">Ouvert</span>
                       ) : (
                         <span className="px-2 py-1 bg-red-500/20 text-red-400 text-xs rounded-full">Fermé</span>

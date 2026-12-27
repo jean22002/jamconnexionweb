@@ -2460,8 +2460,8 @@ export default function VenueDashboard() {
 
   const deletePlanningSlot = async (id) => {
     try {
-      await axios.delete(`${API}/planning/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success("Créneau supprimé");
+      const r = await axios.delete(`${API}/planning/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(r.data?.archived ? "Créneau retiré, l'événement créé est conservé" : "Créneau supprimé");
       fetchEvents();
     } catch (error) {
       const d = error.response?.data?.detail;

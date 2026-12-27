@@ -1,5 +1,6 @@
 import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { StyleChips } from "../components/StyleChips";
+import { InstrumentChips } from "../components/InstrumentChips";
 import { Button } from "../../../components/ui/button";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
 import { Plus, Edit, Trash2, Calendar, Clock, Music, Users } from "lucide-react";
@@ -69,6 +70,10 @@ export default function JamsTab({
               <div className="space-y-2">
                 <Label>Styles musicaux</Label>
                 <StyleChips value={jamForm.music_styles} onChange={(v) => setJamForm({ ...jamForm, music_styles: v })} testId="jam-style-chips" />
+              </div>
+              <div className="space-y-2">
+                <Label>Instruments / matériel déjà sur place</Label>
+                <InstrumentChips value={jamForm.instruments_available || []} onChange={(v) => setJamForm({ ...jamForm, instruments_available: v, has_instruments: v.length > 0 })} testId="jam-instrument-chips" />
               </div>
               <div className="space-y-2">
                 <Label>Règles / Informations</Label>

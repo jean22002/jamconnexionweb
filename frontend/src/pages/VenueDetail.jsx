@@ -1056,6 +1056,7 @@ export default function VenueDetail() {
                     )}
                     {concert.price && <p className="text-sm text-secondary mt-2">{concert.price}</p>}
                     {concert.description && <p className="text-sm text-muted-foreground mt-2">{concert.description}</p>}
+                    {concert.instruments_available?.length > 0 && <p className="text-sm text-secondary mt-2">🎸 Sur place : {concert.instruments_available.join(", ")}</p>}
                     
                     {/* Afficher le nombre de participants */}
                     <p className="text-sm text-green-400 mt-2">
@@ -1134,6 +1135,7 @@ export default function VenueDetail() {
                     )}
                     {concert.price && <p className="text-sm text-secondary mt-2">{concert.price}</p>}
                     {concert.description && <p className="text-sm text-muted-foreground mt-2">{concert.description}</p>}
+                    {concert.instruments_available?.length > 0 && <p className="text-sm text-secondary mt-2">🎸 Sur place : {concert.instruments_available.join(", ")}</p>}
                     
                     {/* Afficher le nombre de participants */}
                     <p className="text-sm text-green-400 mt-2">
@@ -1212,6 +1214,7 @@ export default function VenueDetail() {
                     )}
                     {concert.price && <p className="text-sm text-secondary mt-2">{concert.price}</p>}
                     {concert.description && <p className="text-sm text-muted-foreground mt-2">{concert.description}</p>}
+                    {concert.instruments_available?.length > 0 && <p className="text-sm text-secondary mt-2">🎸 Sur place : {concert.instruments_available.join(", ")}</p>}
                     
                     {/* Afficher le nombre de participants */}
                     <p className="text-sm text-green-400 mt-2">

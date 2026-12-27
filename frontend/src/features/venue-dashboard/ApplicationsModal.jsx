@@ -198,6 +198,13 @@ export default function ApplicationsModal({
                             </div>
                           </div>
 
+                          {app.musician_id && (
+                            <a href={`/musician/${app.musician_id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 mt-3 mr-2 px-3 py-1.5 rounded-md text-xs font-medium border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
+                              data-testid={`view-applicant-profile-${app.id}`}>
+                              👤 Voir le profil
+                            </a>
+                          )}
                           {(!app.status || app.status === "pending") && <div className="flex gap-2 mt-3">
                             <Button
                               onClick={() => handleAcceptApplication(app.id)}

@@ -1,5 +1,7 @@
 import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { RegisteredSuggestion } from "../components/RegisteredSuggestion";
+import { StyleChips } from "../components/StyleChips";
+import { InstrumentChips } from "../components/InstrumentChips";
 import { GusoAssistant } from '../../../components/guso/GusoAssistant';
 import { useState, useEffect } from "react";
 import { TechSheetRequestButton } from "../../../components/TechSheetRequestButton";
@@ -115,15 +117,14 @@ export default function ConcertsTab({
                     placeholder="ex: 10€, Gratuit, PAF"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Styles musicaux</Label>
-                  <Input 
-                    value={concertForm.music_styles?.join(", ") || ""} 
-                    onChange={(e) => setConcertForm({ ...concertForm, music_styles: e.target.value.split(",").map(s => s.trim()).filter(Boolean) })} 
-                    className="bg-black/20 border-white/10"
-                    placeholder="Rock, Jazz, Blues"
-                  />
-                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Styles musicaux</Label>
+                <StyleChips value={concertForm.music_styles || []} onChange={(v) => setConcertForm({ ...concertForm, music_styles: v })} testId="concert-style-chips" />
+              </div>
+              <div className="space-y-2">
+                <Label>Instruments / matériel déjà sur place</Label>
+                <InstrumentChips value={concertForm.instruments_available || []} onChange={(v) => setConcertForm({ ...concertForm, instruments_available: v })} testId="concert-instrument-chips" />
               </div>
 
               {/* Option Plateau (plusieurs groupes) */}

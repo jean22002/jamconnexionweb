@@ -456,7 +456,7 @@ export default function VenueDashboard() {
 
   const [concertForm, setConcertForm] = useState({
     date: "", start_time: "", end_time: "", title: "", description: "",
-    bands: [], price: "", music_styles: [],
+    bands: [], price: "", music_styles: [], instruments_available: [],
     is_plateau: false, // Nouveau champ : plusieurs groupes sur scène
     // Catering
     has_catering: false, catering_drinks: 0, catering_respect: false, catering_tbd: false,
@@ -2268,7 +2268,7 @@ export default function VenueDashboard() {
       triggerBadgeCheck();
       
       setShowConcertDialog(false);
-      setConcertForm({ date: "", start_time: "", end_time: "", title: "", description: "", bands: [], price: "", music_styles: [] });
+      setConcertForm({ date: "", start_time: "", end_time: "", title: "", description: "", bands: [], price: "", music_styles: [], instruments_available: [] });
       fetchEvents();
     } catch (error) {
       const errorMsg = typeof error.response?.data?.detail === 'string' 

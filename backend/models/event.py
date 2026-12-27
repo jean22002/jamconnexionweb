@@ -150,6 +150,7 @@ class ConcertEvent(BaseModel, PaymentValidationMixin):
     bands: List[ConcertBand] = []
     price: Optional[str] = None
     music_styles: List[str] = []
+    instruments_available: List[str] = []
     # Catering
     has_catering: bool = False
     catering_drinks: int = 0
@@ -195,6 +196,7 @@ class ConcertEventResponse(BaseModel, PaymentTextMixin):
     bands: List[Dict[str, Any]] = []
     price: Optional[str] = None
     music_styles: List[str] = []
+    instruments_available: List[str] = []
     participants_count: int = 0
     created_at: str
     # Catering

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../compo
 import { JamOrganizerField } from "../tabs/JamOrganizerField";
 import { RegisteredSuggestion, findRegistered, bandFromMatch } from "../components/RegisteredSuggestion";
 import { StyleChips } from "../components/StyleChips";
+import { InstrumentChips } from "../components/InstrumentChips";
 import { SeriesActions, useSeriesInfo } from "../components/SeriesActions";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -449,6 +450,15 @@ export function EventDetailsDialog({
                 <Label>Styles musicaux</Label>
                 <StyleChips value={selectedEvent.music_styles || []} onChange={(v) => setSelectedEvent({ ...selectedEvent, music_styles: v })} testId="edit-event-style-chips" />
               </div>
+            )}
+            {isEditing && ['jam', 'concert'].includes(selectedEventType) && (
+              <div className="space-y-2" data-testid="edit-event-instruments">
+                <Label>Instruments / matériel déjà sur place</Label>
+                <InstrumentChips value={selectedEvent.instruments_available || []} onChange={(v) => setSelectedEvent({ ...selectedEvent, instruments_available: v, has_instruments: v.length > 0 })} testId="edit-instrument-chips" />
+              </div>
+            )}
+            {!isEditing && selectedEvent.instruments_available?.length > 0 && (
+              <p className="text-sm text-secondary" data-testid="event-instruments-view">🎸 Sur place : {selectedEvent.instruments_available.join(", ")}</p>
             )}
             {['karaoke', 'spectacle'].includes(selectedEventType) && (isEditing ? (
               <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} kind={selectedEventType} />

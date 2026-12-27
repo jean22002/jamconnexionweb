@@ -41,13 +41,20 @@ def _extra(e: dict) -> str:
     return (" &nbsp;·&nbsp; ".join(parts) + "<br/>") if parts else ""
 
 
-def _html(name: str, city: str, events: list, user_id: str, app_url: str) -> str:
+def _section(title: str, events: list, app_url: str) -> str:
     rows = "".join(_row(e, app_url) for e in events)
+    return (f"<h3 style='margin:18px 0 6px;color:#d946ef'>{title}</h3>" if title else "") + f'<table style="border-collapse:collapse">{rows}</table>'
+
+
+def _html(name: str, city: str, events: list, user_id: str, app_url: str, tonight: str = "") -> str:
+    now = [e for e in events if e["date"] == tonight]
+    later = [e for e in events if e["date"] != tonight]
+    body = (_section("🌙 Ce soir", now, app_url) if now else "") + (_section("Ce week-end" if now else "", later, app_url) if later else "")
     optout = f"{app_url}/api/email/weekend-optout?u={user_id}&t={optout_token(user_id)}"
     return f"""
 <p>Bonjour {name or ''},</p>
 <p>Voici les sorties de ce jeudi soir au dimanche autour de <strong>{city or 'chez vous'}</strong>, proposées par les établissements inscrits sur Jamconnexion :</p>
-<table style="border-collapse:collapse">{rows}</table>
+{body}
 <p><a href="{app_url}" style="background:#d946ef;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Voir tout sur Jam Connexion</a></p>
 <p>Bon week-end en musique 🎶<br/>L'équipe Jam Connexion</p>
 <p style="font-size:11px;color:#888"><a href="{optout}">Ne plus recevoir l'email du jeudi</a></p>"""
@@ -84,7 +91,7 @@ async def send_weekend_digests(db, today: datetime | None = None) -> int:
             continue
         try:
             await send_email(u["email"], f"🎶 Vos sorties du week-end autour de {center.get('city') or 'chez vous'}",
-                             _html(name, center.get("city"), events, user_id, app_url))
+                             _html(name, center.get("city"), events, user_id, app_url, today.strftime("%Y-%m-%d")))
             sent += 1
         except Exception as e:
             logger.warning(f"[weekend] {user_id}: {e}")

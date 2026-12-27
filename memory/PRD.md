@@ -1104,3 +1104,5 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - BandAvailabilityAdmin : clics = sélection locale (dates cerclées), barre « N dates modifiées · Annuler / Enregistrer », sélection possible sur plusieurs mois. POST /api/bands/{id}/availability/batch {block, unblock} (dates prises par un événement ignorées). Requêtes du calcul de disponibilités parallélisées.
 
 ## 26/12/2026 — Email du jeudi : inclut le jeudi soir (weekend_range = jeudi → dimanche), texte « de ce jeudi soir au dimanche », script vidéo mis à jour.
+
+## 27/12/2026 — Email du jeudi : section « 🌙 Ce soir » (sorties du jeudi) en tête puis « Ce week-end ». Admin : badge rouge du nombre de messages de contact en attente sur l’onglet Messages (GET /api/admin/contact-messages/count, mis à jour au traitement).

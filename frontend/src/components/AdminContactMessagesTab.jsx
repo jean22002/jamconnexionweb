@@ -12,7 +12,7 @@ const TYPE_LABELS = { venue: 'Établissement', musician: 'Musicien', melomane: '
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 // Messages reçus via le formulaire de contact, avec statut traité / en attente
-export const AdminContactMessagesTab = () => {
+export const AdminContactMessagesTab = ({ onPendingChange }) => {
   const [filter, setFilter] = useState('pending');
   const [data, setData] = useState({ items: [], counts: { pending: 0, treated: 0 } });
   const [loading, setLoading] = useState(true);
@@ -22,6 +22,7 @@ export const AdminContactMessagesTab = () => {
     setLoading(true);
     try {
       const r = await axios.get(`${API}/admin/contact-messages`, { params: { status: filter }, headers });
+      onPendingChange?.(r.data.counts?.pending || 0);
       setData(r.data);
     } catch {
       toast.error('Impossible de charger les messages');

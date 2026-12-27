@@ -64,6 +64,13 @@ export default function AdminDashboard() {
   const [adminNotes, setAdminNotes] = useState('');
   const [updating, setUpdating] = useState(false);
 
+  const [pendingContacts, setPendingContacts] = useState(0);
+  useEffect(() => {
+    if (!token) return;
+    axios.get(`${API}/api/admin/contact-messages/count`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setPendingContacts(r.data.pending || 0)).catch(() => {});
+  }, [token]);
+
   useEffect(() => {
     if (!user || user.role !== 'admin') {
       toast.error("Accès réservé aux administrateurs");
@@ -273,7 +280,12 @@ export default function AdminDashboard() {
         <Tabs defaultValue="reports" className="w-full">
           <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1">
             <TabsTrigger value="reports">Signalements</TabsTrigger>
-            <TabsTrigger value="contact-messages" data-testid="admin-tab-contact-messages">Messages</TabsTrigger>
+            <TabsTrigger value="contact-messages" data-testid="admin-tab-contact-messages">
+              Messages
+              {pendingContacts > 0 && (
+                <span className="ml-1.5 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-semibold inline-flex items-center justify-center" data-testid="admin-contact-pending-badge">{pendingContacts}</span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="stats">Statistiques</TabsTrigger>
             <TabsTrigger value="apple" data-testid="admin-tab-apple">Déclarations Apple</TabsTrigger>
             <TabsTrigger value="backups" data-testid="admin-tab-backups">Sauvegardes</TabsTrigger>
@@ -287,7 +299,7 @@ export default function AdminDashboard() {
           </TabsList>
 
           <TabsContent value="contact-messages">
-            <AdminContactMessagesTab />
+            <AdminContactMessagesTab onPendingChange={setPendingContacts} />
           </TabsContent>
 
           <TabsContent value="reports">

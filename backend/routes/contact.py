@@ -144,6 +144,11 @@ async def admin_contact_messages(status: str = "all", admin: dict = Depends(get_
     return {"items": items, "counts": counts}
 
 
+@router.get("/admin/contact-messages/count")
+async def admin_contact_pending_count(admin: dict = Depends(get_admin_user)):
+    return {"pending": await db.contact_messages.count_documents({"status": "pending"})}
+
+
 @router.patch("/admin/contact-messages/{msg_id}")
 async def admin_update_contact_message(msg_id: str, data: ContactStatus, admin: dict = Depends(get_admin_user)):
     if data.status not in ("pending", "treated"):

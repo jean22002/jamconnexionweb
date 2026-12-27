@@ -54,7 +54,7 @@ export default function GusoRequestPage() {
           <dl className="grid sm:grid-cols-3 gap-3 text-sm">
             <div><dt className="text-muted-foreground">Établissement employeur</dt><dd className="font-semibold" data-testid="guso-request-venue">{r.venue_name}</dd></div>
             <div><dt className="text-muted-foreground">Groupe / projet</dt><dd className="font-semibold" data-testid="guso-request-band">{r.band_name || '—'}</dd></div>
-            <div><dt className="text-muted-foreground">Date du concert</dt><dd className="font-semibold" data-testid="guso-request-date">{frDay(r.concert_date)}</dd></div>
+            <div><dt className="text-muted-foreground">Date du show</dt><dd className="font-semibold" data-testid="guso-request-date">{frDay(r.concert_date)}</dd></div>
           </dl>
           <span className={`inline-block text-xs px-2 py-1 rounded-full ${GUSO_STATUS_STYLE[r.status]}`} data-testid="guso-request-status">{r.status_label}</span>
           {r.incomplete_note && open && <p className="text-sm text-orange-300" data-testid="guso-request-note">Message de l'établissement : {r.incomplete_note}</p>}

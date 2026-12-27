@@ -99,11 +99,11 @@ export default function PlanningTab({
 
             {/* Heure */}
             <div className="space-y-2">
-              <Label>Heure du concert</Label>
+              <Label>Heure du show</Label>
               <TimeSelect
                 value={planningForm.time}
                 onChange={(value) => setPlanningForm({ ...planningForm, time: value })}
-                placeholder="Heure du concert"
+                placeholder="Heure du show"
               />
             </div>
 
@@ -112,7 +112,7 @@ export default function PlanningTab({
               <Label>Titre de l&apos;événement (optionnel)</Label>
               <Input
                 type="text"
-                placeholder="Ex: Soirée Rock, Concert acoustique..."
+                placeholder="Ex : Soirée Rock, Show acoustique, Stand-up..."
                 value={planningForm.title}
                 onChange={(e) => setPlanningForm({ ...planningForm, title: e.target.value })}
                 className="bg-black/20 border-white/10"

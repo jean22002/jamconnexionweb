@@ -1117,3 +1117,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 - 27/12 : Candidatures — créneau avec candidature acceptée : badge « ✅ Transformé en concert/karaoké/spectacle » (converted_kind dans GET /venues/{id}/planning) ; « Supprimer » archive le créneau (archived=True, masqué) sans toucher l’événement ni l’artiste retenu, candidats en attente refusés + prévenus (avant : erreur 400).
 - 27/12 : purge démo supprime aussi les concerts/karaoké/spectacles créés en acceptant une candidature fictive (orphelins « Concert Léa Martin » nettoyés).
+- 27/12 : libellés « Heure du concert » → « Heure du show » (formulaire créneau), « Transformer en show ? » (acceptation), « Date du show » (page GUSO).

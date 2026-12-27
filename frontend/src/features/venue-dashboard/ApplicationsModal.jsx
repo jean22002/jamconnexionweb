@@ -245,7 +245,7 @@ export default function ApplicationsModal({
       <Dialog open={showConvertModal} onOpenChange={setShowConvertModal}>
         <DialogContent className="glassmorphism border-white/10 max-w-md">
           <DialogHeader>
-            <DialogTitle>Transformer en concert ?</DialogTitle>
+            <DialogTitle>Transformer en show ?</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 mt-4">
@@ -286,7 +286,7 @@ export default function ApplicationsModal({
               <p className="text-sm">
                 <strong>⚠️ Action :</strong>
                 <br />
-                Le créneau de candidature sera transformé en concert programmé avec les groupes sélectionnés.
+                Le créneau de candidature sera transformé en show programmé avec les artistes sélectionnés.
               </p>
             </div>
 

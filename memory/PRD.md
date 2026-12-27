@@ -1112,3 +1112,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Ajout 27/12 : mélomanes fictifs (8) inscrits aux événements (event_participations) ; démo musicien (kind=musician) : 3 établissements fictifs, 3 candidatures (attente/acceptée/refusée), 4 concerts planning + comptabilité, participants. Compte preview demo.musicien@… (Alex Moreau, PRO de test).
 - Fix 27/12 : /venues/me/karaoke et /venues/me/spectacle renvoient participants_count (compteur toujours à 0 avant).
 - 27/12 : démo établissement = 3 avis fictifs (Léa 4,5, Hugo 5 avec réponse de l’établissement, Sacha 4).
+- 27/12 : conversations fictives (chat conversations+messages, aussi champs legacy recipient_id) : établissement ↔ Hugo/Léa/Sacha, musicien ↔ 2 établissements. Fix : GET /messages/conversation/{partner} inclut les messages du système chat (mobile) ; MessagesImproved dédoublonne le chargement « plus de messages » (messages affichés en double).

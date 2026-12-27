@@ -20,8 +20,8 @@ export const VideoDemoBlock = ({ token }) => {
       const r = await axios.post(`${API}/api/admin/test-accounts/${path}`, { email, kind }, { headers: { Authorization: `Bearer ${token}` } });
       const c = r.data.created;
       setResult(!c ? 'Données fictives supprimées' : kind === 'musician'
-        ? `${r.data.musician} : ${c.candidatures} candidatures, ${c.concerts} concerts au planning, ${c.comptabilite} lignes de comptabilité, ${c.participants} participants`
-        : `${r.data.venue} : ${c.boeufs} bœufs, ${c.karaoke} karaoké, ${c.spectacle} spectacle, ${c.concerts} concerts, ${c.candidatures} candidatures, ${c.photos} photos, ${c.avis} avis, groupe « ${c.groupe} », ${c.participants} participants${r.data.photos_skipped ? ` (${r.data.photos_skipped} photo(s) non ajoutée(s) : galerie pleine)` : ''}`);
+        ? `${r.data.musician} : ${c.candidatures} candidatures, ${c.concerts} concerts au planning, ${c.comptabilite} lignes de comptabilité, ${c.participants} participants, ${c.conversations} conversations`
+        : `${r.data.venue} : ${c.boeufs} bœufs, ${c.karaoke} karaoké, ${c.spectacle} spectacle, ${c.concerts} concerts, ${c.candidatures} candidatures, ${c.photos} photos, ${c.avis} avis, groupe « ${c.groupe} », ${c.participants} participants, ${c.conversations} conversations${r.data.photos_skipped ? ` (${r.data.photos_skipped} photo(s) non ajoutée(s) : galerie pleine)` : ''}`);
       toast.success(ok);
     } catch (e) {
       toast.error(e?.response?.data?.detail?.toString() || 'Action impossible');

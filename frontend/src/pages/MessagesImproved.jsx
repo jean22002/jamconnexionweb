@@ -148,7 +148,7 @@ export default function MessagesImproved() {
       const newMessages = response.data;
       
       if (append) {
-        setMessages(prev => [...newMessages, ...prev]);
+        setMessages(prev => [...newMessages.filter(m => !prev.some(p => p.id === m.id)), ...prev]);
         setMessageOffset(offset + MESSAGE_LIMIT);
       } else {
         setMessages(newMessages);

@@ -276,16 +276,21 @@ async def get_conversation(
     current_user: dict = Depends(get_current_user_local)
 ):
     """Get messages in a conversation with a specific partner (with pagination for infinite scroll)"""
+    # messages du système chat (conversation à deux, sans recipient_id) inclus
+    conv_ids = [c["id"] for c in await db.conversations.find(
+        {"type": "direct", "participants.user_id": {"$all": [current_user["id"], partner_id]}}, {"_id": 0, "id": 1}).to_list(20)]
     messages = await db.messages.find(
         {
             "$or": [
                 {"sender_id": current_user["id"], "recipient_id": partner_id},
-                {"sender_id": partner_id, "recipient_id": current_user["id"]}
+                {"sender_id": partner_id, "recipient_id": current_user["id"]},
+                {"conversation_id": {"$in": conv_ids}},
             ]
         },
         {"_id": 0}
     ).sort("created_at", -1).skip(offset).limit(limit).to_list(limit)
-    
+    messages = await _enrich_legacy_messages(messages, current_user["id"])
+
     # Return in chronological order (oldest first)
     return [MessageResponse(**m) for m in reversed(messages)]
 

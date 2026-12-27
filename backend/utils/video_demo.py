@@ -19,7 +19,31 @@ MUSICIANS = [
 BAND_NAME = "Les Nuits Blanches"
 MELOMANES = ["Camille D.", "Julien P.", "Inès B.", "Thomas L.", "Manon R.", "Lucas G.", "Chloé V.", "Nathan M."]
 COLLECTIONS = ("jams", "karaoke", "spectacle", "concerts", "planning_slots", "applications", "reviews", "notifications",
-               "event_participations", "musician_accounting")
+               "event_participations", "musician_accounting", "conversations", "messages")
+
+
+async def _conversation(db, a: dict, b: dict, lines: list, vid: dict, now: datetime) -> None:
+    """Conversation à deux : lines = [(0|1 expéditeur, texte, minutes avant maintenant)], le dernier message reste non lu."""
+    cid = f"conv_{uuid.uuid4().hex[:12]}"
+    people = [a, b]
+    msgs = []
+    for i, (who, text, ago) in enumerate(lines):
+        at = now - timedelta(minutes=ago)
+        last = i == len(lines) - 1
+        msgs.append({"id": f"msg_{uuid.uuid4().hex[:12]}", "conversation_id": cid, "sender_id": people[who]["user_id"],
+                     "sender_name": people[who]["name"], "sender_avatar": people[who].get("avatar"), "sender_image": people[who].get("avatar"),
+                     "recipient_id": people[1 - who]["user_id"], "recipient_name": people[1 - who]["name"], "content": text, "type": "text",
+                     "attachment": None, "is_read": not last, "read_by": [people[who]["user_id"]] + ([] if last else [people[1 - who]["user_id"]]),
+                     "created_at": at, "updated_at": at, **vid})
+    await db.messages.insert_many(msgs)
+    end = msgs[-1]
+    reader = people[1 - lines[-1][0]]["user_id"]
+    await db.conversations.insert_one({
+        "id": cid, "type": "direct",
+        "participants": [{**{k: p.get(k) for k in ("user_id", "role", "name", "avatar")}, "last_read_at": end["created_at"] if p["user_id"] != reader else None} for p in people],
+        "last_message": {"content": end["content"], "sender_id": end["sender_id"], "created_at": end["created_at"]},
+        "unread_count": {p["user_id"]: (1 if p["user_id"] == reader else 0) for p in people},
+        "created_at": msgs[0]["created_at"], "updated_at": end["created_at"], **vid})
 
 
 async def _fake_melomanes(db, vid: dict, loc: dict, iso: str) -> list:
@@ -177,6 +201,26 @@ async def seed_video_demo(db, email: str) -> dict:
         "venue_response": r, "venue_response_date": (now - timedelta(days=d - 1)).isoformat() if r else None, "is_reported": False,
         "created_at": (now - timedelta(days=d)).isoformat(), **vid} for k, o, a, q_, pro, c, r, d in reviews])
 
+    # conversations fictives établissement ↔ musiciens
+    me = {"user_id": user["id"], "role": "venue", "name": venue["name"], "avatar": venue.get("profile_image")}
+    mus = {k: {"user_id": v["user_id"], "role": "musician", "name": v["name"], "avatar": v["image"]} for k, v in people.items()}
+    await _conversation(db, me, mus["hugo"], [
+        (0, f"Bonjour Hugo ! On a ajouté « {BAND_NAME} » le {future['date'][8:10]}/{future['date'][5:7]} à 21 h 30, vous pouvez confirmer depuis le planning du groupe ?", 2900),
+        (1, "Bonjour ! Super nouvelle, on est dispo. Je confirme ce soir avec le reste du groupe 👍", 2850),
+        (0, "Parfait. Vous jouez 2 sets de 45 min, la batterie et les amplis sont sur place.", 2840),
+        (1, "Top, on vient juste avec guitares et pédaliers. On peut faire la balance vers 19 h ?", 1500),
+        (0, "Oui, 19 h c'est parfait. Repas offert pour les 4 musiciens 🍔", 1480),
+        (1, "Génial, merci ! On partage l'événement sur nos réseaux dès demain.", 90)], vid, now)
+    await _conversation(db, me, mus["lea"], [
+        (1, "Bonjour, j'ai postulé pour la soirée Pop-Rock du samedi. Vous avez pu écouter mes vidéos ?", 1300),
+        (0, "Bonjour Léa ! Oui, on adore ton répertoire. Tu es seule ou accompagnée ?", 1200),
+        (1, "En solo guitare-voix, ou en duo avec un pianiste si vous préférez une formule plus festive.", 1180),
+        (0, "Le duo serait top ! On revient vers toi d'ici vendredi pour te confirmer.", 45)], vid, now)
+    await _conversation(db, me, mus["sacha"], [
+        (1, "Merci pour le bœuf de jeudi dernier, ambiance géniale ! Vous en refaites un bientôt ?", 4300),
+        (0, "Merci à toi Sacha ! Prochain bœuf jazz & funk le " + f"{jams[1]['date'][8:10]}/{jams[1]['date'][5:7]}" + ", on compte sur ta basse 😉", 4200),
+        (1, "Je serai là ! Je ramène un ami batteur ?", 25)], vid, now)
+
     # mélomanes fictifs inscrits aux événements (compteur de participants)
     melos = await _fake_melomanes(db, vid, loc, iso)
     nb_part = await _participations(db, melos, [(jams[0]["id"], "jam", 7), (jams[1]["id"], "jam", 4), (kid, "karaoke", 8),
@@ -193,7 +237,7 @@ async def seed_video_demo(db, email: str) -> dict:
     await db.venues.update_one({"id": venue["id"]}, {"$set": {"video_demo_gallery": urls}})
     return {"ok": True, "venue": venue["name"], "created": {"boeufs": 2, "karaoke": 1, "spectacle": 1, "concerts": 2, "candidatures": 3,
                                                             "photos": len(urls), "avis": len(reviews), "groupe": BAND_NAME,
-                                                            "participants": nb_part},
+                                                            "participants": nb_part, "conversations": 3},
             "photos_skipped": 3 - len(urls)}
 
 
@@ -288,8 +332,21 @@ async def seed_musician_demo(db, email: str) -> dict:
     await db.concerts.insert_many([dict(c) for c in concerts])
     await db.musician_accounting.insert_many(entries)
 
+    me = {"user_id": user["id"], "role": "musician", "name": musician.get("pseudo"), "avatar": musician.get("profile_image")}
+    vu = [{"user_id": u["id"], "role": "venue", "name": u["name"], "avatar": None}
+          async for u in db.users.find({**vid, "role": "venue"}, {"_id": 0, "id": 1, "name": 1})]
+    by = {u["name"]: u for u in vu}
+    await _conversation(db, by[VENUES[1]["name"]], me, [
+        (0, f"Bonjour {musician.get('pseudo')} ! Votre candidature pour le Jeudi Jazz & Groove est acceptée 🎉", 2000),
+        (1, "Merci beaucoup ! Je suis ravi. À quelle heure puis-je arriver pour la balance ?", 1950),
+        (0, "À partir de 19 h. Nous avons la sono, il vous faut juste votre instrument.", 1900),
+        (1, "Parfait, je serai là à 19 h. Je vous envoie ma fiche technique ce soir.", 60)], vid, now)
+    await _conversation(db, by[VENUES[0]["name"]], me, [
+        (1, "Bonjour, j'ai postulé pour la Soirée Rock du vendredi. Vous avez pu écouter mon profil ?", 700),
+        (0, "Bonjour ! Oui, très chouette. On boucle la programmation cette semaine, on vous tient au courant.", 30)], vid, now)
     melos = await _fake_melomanes(db, vid, MLOC, iso)
     nb_part = await _participations(db, melos, [(concerts[0]["id"], "concert", 6), (concerts[1]["id"], "concert", 4),
                                                 (concerts[2]["id"], "concert", 8), (concerts[3]["id"], "concert", 5)], vid, iso)
     return {"ok": True, "musician": musician.get("pseudo"), "created": {"etablissements": 3, "candidatures": 3, "concerts": 4,
-                                                                        "comptabilite": len(entries), "participants": nb_part}}
+                                                                        "comptabilite": len(entries), "participants": nb_part,
+                                                                        "conversations": 2}}

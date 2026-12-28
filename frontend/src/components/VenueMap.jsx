@@ -6,6 +6,7 @@ import { MapPin, Navigation, Music, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import 'leaflet/dist/leaflet.css';
+import { spreadOverlapping, PlacesCountBadge } from '../utils/mapSpread';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -191,6 +192,7 @@ export default function VenueMap({ className = '' }) {
       )}
 
       {/* Map */}
+      <div className="relative z-0">
       <MapContainer
         center={mapCenter}
         zoom={mapZoom}
@@ -216,10 +218,10 @@ export default function VenueMap({ className = '' }) {
         )}
 
         {/* Venue markers */}
-        {filteredVenues.map((venue) => (
+        {spreadOverlapping(filteredVenues).map((venue) => (
           <Marker
             key={venue.id}
-            position={[venue.latitude, venue.longitude]}
+            position={venue._pos}
             icon={venueIcon}
             eventHandlers={{
               click: () => setSelectedVenue(venue)
@@ -277,6 +279,8 @@ export default function VenueMap({ className = '' }) {
           </Marker>
         ))}
       </MapContainer>
+      <PlacesCountBadge count={filteredVenues.length} />
+      </div>
 
       {/* Selected venue card (mobile friendly) */}
       {selectedVenue && (

@@ -7,6 +7,7 @@ import GuideModal from "../components/GuideModal";
 import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge } from '../utils/mapSpread';
+import { VenuePopupCard } from '../components/VenuePopupCard';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "../components/ui/button";
@@ -1166,12 +1167,8 @@ export default function MelomaneDashboard() {
                               {venue.name}
                             </div>
                           </Tooltip>
-                          <Popup>
-                            <div className="min-w-[200px]">
-                              <h3 className="font-semibold text-lg mb-1">{venue.name}</h3>
-                              <p className="text-sm text-gray-600 mb-1">{venue.city}</p>
-                              <Link to={`/venue/${venue.id}`}><Button size="sm" className="w-full bg-primary text-white">Voir détails</Button></Link>
-                            </div>
+                          <Popup className="venue-popup">
+                            <VenuePopupCard venue={venue} distanceKm={venue.distance_km} />
                           </Popup>
                         </Marker>
                       );

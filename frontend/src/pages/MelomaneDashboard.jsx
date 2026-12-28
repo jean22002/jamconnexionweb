@@ -1095,7 +1095,7 @@ export default function MelomaneDashboard() {
                   )}
                   {searchedCenter && showRadiusCircle && (
                     <Circle center={[searchedCenter.latitude, searchedCenter.longitude]} radius={searchRadius * 1000}
-                      pathOptions={{ color: 'hsl(290 80% 60%)', fillColor: 'hsl(290 80% 60%)', fillOpacity: 0.1, weight: 2, dashArray: '5, 10' }} />
+                      pathOptions={{ color: 'hsl(290 80% 60%)', fillColor: 'hsl(290 80% 60%)', fillOpacity: 0.1, weight: 2 }} />
                   )}
                   
                   {/* User position marker */}
@@ -1107,7 +1107,7 @@ export default function MelomaneDashboard() {
                           className: 'user-pulse-marker',
                           html: `
                             <div style="position: relative; display: flex; align-items: center; justify-content: center;">
-                              <div style="width: 20px; height: 20px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border-radius: 50%; box-shadow: 0 0 20px rgba(34, 197, 94, 0.8); border: 3px solid white; animation: pulse 2s ease-in-out infinite;"></div>
+                              <div style="width: 20px; height: 20px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border-radius: 50%; box-shadow: 0 0 20px rgba(34, 197, 94, 0.8); border: 3px solid white;"></div>
                             </div>
                           `,
                           iconSize: [20, 20],
@@ -1133,7 +1133,7 @@ export default function MelomaneDashboard() {
                             fillColor: 'hsl(290 80% 60%)',
                             fillOpacity: 0.1,
                             weight: 2,
-                            dashArray: '5, 10'
+                            interactive: false
                           }}
                         />
                       )}

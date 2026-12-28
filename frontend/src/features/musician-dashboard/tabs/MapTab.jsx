@@ -793,7 +793,7 @@ export default function MapTab({
                       fillColor: 'hsl(290 80% 60%)',
                       fillOpacity: 0.1,
                       weight: 2,
-                      dashArray: '5, 10'
+                      interactive: false
                     }}
                   />
                 )}

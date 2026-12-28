@@ -17,7 +17,7 @@ export const useMapStyle = () => {
 
 export const JcTiles = ({ style }) => {
   const st = STYLES[style];
-  const common = { maxNativeZoom: st.maxZoom || 19, maxZoom: 19, keepBuffer: 4, updateWhenZooming: false };
+  const common = { maxNativeZoom: st.maxZoom || 19, maxZoom: (st.maxZoom || 18) + 1, keepBuffer: 4, updateWhenZooming: false };
   return (
     <>
       <TileLayer key={style} url={st.url} attribution={st.attribution} {...common} />

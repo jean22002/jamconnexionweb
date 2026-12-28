@@ -1124,3 +1124,5 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 28/12 : marqueur lieu remplacé par une épingle fine « totem » (totemIcon dans utils/mapSpread.js) sur cartes musicien, mélomane et /map.
 - 28/12 : fluidité carte — suppression du filtre CSS d’assombrissement des tuiles (cause des saccades) ; components/map/JcTiles.jsx : fonds clairs « Plan » (OSM standard) et « Minimal » (Esri Light Gray + labels), sélecteur map-style-toggle mémorisé (localStorage jc-map-style), keepBuffer 4, updateWhenZooming false, wheelPxPerZoomLevel 90. CARTO rejeté (filigrane API KEY REQUIRED). Appliqué cartes musicien, mélomane, /map.
 - 28/12 : fond « Plan » supprimé (trop chargé) : seul le fond minimaliste reste, sélecteur masqué, ancien choix « plan » ignoré.
+- 28/12 : ralentissement en zoom proche (ex. Narbonne) : cercle de rayon pointillé (dashArray) supprimé → trait plein non interactif (le pointillé sur un très grand cercle SVG coûte très cher au zoom) ; animation box-shadow du point utilisateur mélomane retirée.
+- 28/12 : zoom max limité à 17 (tuiles minimal natives jusqu’à 16, au-delà agrandissement flou et coûteux).

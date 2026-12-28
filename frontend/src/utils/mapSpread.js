@@ -1,3 +1,4 @@
+import L from "leaflet";
 // Comme sur l'app : pas de regroupement, les lieux aux mêmes coordonnées sont légèrement écartés en cercle.
 export const spreadOverlapping = (venues, radius = 0.00035) => {
   const groups = {};
@@ -21,3 +22,17 @@ export const PlacesCountBadge = ({ count }) => (
     {count} lieu{count > 1 ? "x" : ""}
   </div>
 );
+
+// Épingle fine type « totem » : petite tête ronde sur une tige, ancrée en bas
+export const totemIcon = L.divIcon({
+  className: "venue-totem-marker",
+  html: `<div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">
+    <div style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);border:2px solid #fff"></div>
+    <div style="width:2px;height:12px;background:#fff;margin-top:-1px"></div>
+    <div style="width:6px;height:3px;border-radius:50%;background:rgba(236,72,153,.8)"></div>
+  </div>`,
+  iconSize: [16, 31],
+  iconAnchor: [8, 31],
+  popupAnchor: [0, -28],
+  tooltipAnchor: [0, -24],
+});

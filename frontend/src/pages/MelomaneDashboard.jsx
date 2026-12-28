@@ -6,7 +6,7 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip } from "react-l
 import GuideModal from "../components/GuideModal";
 import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
-import { spreadOverlapping, PlacesCountBadge } from '../utils/mapSpread';
+import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -56,19 +56,7 @@ import { useAdConsent } from "../hooks/useAdConsent";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // Venue marker icon
-const venueIcon = L.divIcon({
-  className: 'venue-guitar-marker',
-  html: `
-    <div style="position: relative; display: flex; align-items: center; justify-content: center;">
-      <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; border: 2px solid white;">
-        <span style="font-size: 18px;">🎸</span>
-      </div>
-    </div>
-  `,
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
-  popupAnchor: [0, -16]
-});
+const venueIcon = totemIcon;
 
 export default function MelomaneDashboard() {
   const { user, token, logout } = useAuth();

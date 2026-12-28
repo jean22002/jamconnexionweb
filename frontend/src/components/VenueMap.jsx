@@ -6,6 +6,7 @@ import { MapPin, Navigation, Music, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import 'leaflet/dist/leaflet.css';
+import { JcTiles, MapStyleToggle, useMapStyle } from './map/JcTiles';
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -34,6 +35,7 @@ function MapController({ center, zoom }) {
 }
 
 export default function VenueMap({ className = '' }) {
+  const [mapStyle, setMapStyle] = useMapStyle();
   const [venues, setVenues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedVenue, setSelectedVenue] = useState(null);
@@ -191,10 +193,7 @@ export default function VenueMap({ className = '' }) {
         className="w-full h-[600px] rounded-2xl overflow-hidden border border-white/10"
         zoomControl={true}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <JcTiles style={mapStyle} />
         
         <MapController center={mapCenter} zoom={mapZoom} />
 
@@ -271,6 +270,7 @@ export default function VenueMap({ className = '' }) {
           </Marker>
         ))}
       </MapContainer>
+      <MapStyleToggle style={mapStyle} onChange={setMapStyle} pos="top-16 right-4" />
       <PlacesCountBadge count={filteredVenues.length} />
       </div>
 

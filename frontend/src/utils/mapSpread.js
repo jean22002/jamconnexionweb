@@ -28,7 +28,7 @@ export const totemIcon = L.divIcon({
   className: "venue-totem-marker",
   html: `<div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">
     <div style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);border:2px solid #fff"></div>
-    <div style="width:2px;height:12px;background:#fff;margin-top:-1px"></div>
+    <div style="width:2px;height:12px;background:#7e22ce;margin-top:-1px"></div>
     <div style="width:6px;height:3px;border-radius:50%;background:rgba(236,72,153,.8)"></div>
   </div>`,
   iconSize: [16, 31],

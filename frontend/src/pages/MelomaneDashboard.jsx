@@ -8,6 +8,7 @@ import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
+import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "../components/ui/button";
@@ -59,6 +60,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const venueIcon = totemIcon;
 
 export default function MelomaneDashboard() {
+  const [mapStyle, setMapStyle] = useMapStyle();
   const { user, token, logout } = useAuth();
   const [showGuideModal, setShowGuideModal] = useState(false);
   useFirstVisitGuide(user, () => setShowGuideModal(true));
@@ -1083,8 +1085,8 @@ export default function MelomaneDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="h-[500px] rounded-2xl overflow-hidden neon-border relative z-0">
-                <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: 'hsl(240 25% 10%)' }}>
-                  <TileLayer className="jc-dark-tiles" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+                <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: '#f2efe9' }} wheelPxPerZoomLevel={90}>
+                  <JcTiles style={mapStyle} />
                   <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled />
                   {searchedCenter && (
                     <Marker position={[searchedCenter.latitude, searchedCenter.longitude]} icon={L.divIcon({ className: '', html: '<div style="width:18px;height:18px;border-radius:50%;background:#d946ef;border:3px solid white;box-shadow:0 0 12px rgba(217,70,239,.8)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })}>
@@ -1162,6 +1164,7 @@ export default function MelomaneDashboard() {
                       );
                     })}
                 </MapContainer>
+                <MapStyleToggle style={mapStyle} onChange={setMapStyle} />
                 <PlacesCountBadge count={venues.filter((v) => v.latitude != null && v.longitude != null).length} />
 
                 {/* Map controls overlay */}

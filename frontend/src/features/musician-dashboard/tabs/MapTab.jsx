@@ -6,6 +6,7 @@ import { isOrganizerType } from "../../../data/organizers";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Tooltip } from "react-leaflet";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
+import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -106,6 +107,7 @@ export default function MapTab({
   availableSlots = [],
   aside = null
 }) {
+  const [mapStyle, setMapStyle] = useMapStyle();
   const [selectedStyles, setSelectedStyles] = useState([]);
   const refPoint = searchedCenter || geoPosition;
   
@@ -748,8 +750,8 @@ export default function MapTab({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="h-[500px] rounded-2xl overflow-hidden neon-border relative z-0">
-          <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: 'hsl(240 25% 10%)' }}>
-            <TileLayer className="jc-dark-tiles" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: '#f2efe9' }} wheelPxPerZoomLevel={90}>
+            <JcTiles style={mapStyle} />
             
             {/* Detect manual map movement */}
             <MapEventHandler onMapMove={() => setUserHasMovedMap(true)} />
@@ -838,6 +840,7 @@ export default function MapTab({
                 );
               })}
           </MapContainer>
+          <MapStyleToggle style={mapStyle} onChange={setMapStyle} />
           <PlacesCountBadge count={(styleFilteredVenues || []).filter((v) => v.latitude != null && v.longitude != null).length} />
 
           {/* Map controls overlay */}

@@ -6,11 +6,9 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip } from "react-l
 import GuideModal from "../components/GuideModal";
 import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
-import MarkerClusterGroup from 'react-leaflet-cluster';
+import { spreadOverlapping, PlacesCountBadge } from '../utils/mapSpread';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import 'leaflet.markercluster/dist/MarkerCluster.css';
-import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -1152,39 +1150,11 @@ export default function MelomaneDashboard() {
                   )}
                   
                   {/* Venue markers with clustering */}
-                  <MarkerClusterGroup
-                    chunkedLoading
-                    maxClusterRadius={60}
-                    spiderfyOnMaxZoom={true}
-                    showCoverageOnHover={false}
-                    zoomToBoundsOnClick={true}
-                    iconCreateFunction={(cluster) => {
-                      const count = cluster.getChildCount();
-                      let sizeClass = 'w-10 h-10 text-sm';
-                      
-                      if (count > 20) {
-                        sizeClass = 'w-16 h-16 text-lg';
-                      } else if (count > 10) {
-                        sizeClass = 'w-12 h-12 text-base';
-                      }
-                      
-                      return L.divIcon({
-                        html: `
-                          <div class="${sizeClass} rounded-full bg-gradient-to-br from-purple-500 to-pink-500 border-4 border-white shadow-lg flex items-center justify-center font-bold text-white">
-                            ${count}
-                          </div>
-                        `,
-                        className: 'custom-cluster-icon',
-                        iconSize: L.point(40, 40, true)
-                      });
-                    }}
-                  >
-                    {venues.map((venue) => {
-                      if (!venue.latitude || !venue.longitude) return null;
+                    {spreadOverlapping(venues).map((venue) => {
                       return (
                         <Marker 
                           key={venue.id} 
-                          position={[venue.latitude, venue.longitude]} 
+                          position={venue._pos} 
                           icon={venueIcon}
                         >
                           <Tooltip 
@@ -1206,8 +1176,8 @@ export default function MelomaneDashboard() {
                         </Marker>
                       );
                     })}
-                  </MarkerClusterGroup>
                 </MapContainer>
+                <PlacesCountBadge count={venues.filter((v) => v.latitude != null && v.longitude != null).length} />
 
                 {/* Map controls overlay */}
                 <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">

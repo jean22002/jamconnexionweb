@@ -4,7 +4,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { isOrganizerType } from "../../../data/organizers";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Tooltip } from "react-leaflet";
-import MarkerClusterGroup from 'react-leaflet-cluster';
+import { spreadOverlapping, PlacesCountBadge } from '../../../utils/mapSpread';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -14,8 +14,6 @@ import LazyImage from "../../../components/LazyImage";
 import { Radio, MapPinOff, Locate, Search, Loader2, X, MapPin, Music, ChevronDown, ChevronUp, Crown, CalendarIcon } from "lucide-react";
 
 // Import cluster styles
-import 'leaflet.markercluster/dist/MarkerCluster.css';
-import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import './MapTab.css';
 
 // Component to detect manual map movements (drag, zoom)
@@ -824,45 +822,12 @@ export default function MapTab({
                 </Popup>
               </Marker>
             ))}
-            <MarkerClusterGroup
-              chunkedLoading
-              maxClusterRadius={60}
-              spiderfyOnMaxZoom={true}
-              showCoverageOnHover={false}
-              zoomToBoundsOnClick={true}
-              iconCreateFunction={(cluster) => {
-                const count = cluster.getChildCount();
-                let size = 'small';
-                let sizeClass = 'w-10 h-10 text-sm';
-                
-                if (count > 20) {
-                  size = 'large';
-                  sizeClass = 'w-16 h-16 text-lg';
-                } else if (count > 10) {
-                  size = 'medium';
-                  sizeClass = 'w-12 h-12 text-base';
-                }
-                
-                return L.divIcon({
-                  html: `
-                    <div class="${sizeClass} rounded-full bg-gradient-to-br from-purple-500 to-pink-500 border-4 border-white shadow-lg flex items-center justify-center font-bold text-white">
-                      ${count}
-                    </div>
-                  `,
-                  className: 'custom-cluster-icon',
-                  iconSize: L.point(40, 40, true)
-                });
-              }}
-            >
-              {styleFilteredVenues && styleFilteredVenues.length > 0 && styleFilteredVenues.map((venue) => {
-                if (venue.latitude == null || venue.longitude == null) {
-                  return null;
-                }
+              {spreadOverlapping(styleFilteredVenues || []).map((venue) => {
                 const isNearby = nearbyVenues.some(nv => nv.id === venue.id);
                 return (
                   <Marker 
                     key={venue.id} 
-                    position={[venue.latitude, venue.longitude]} 
+                    position={venue._pos} 
                     icon={venueIcon}
                   >
                     <Tooltip 
@@ -911,8 +876,8 @@ export default function MapTab({
                   </Marker>
                 );
               })}
-            </MarkerClusterGroup>
           </MapContainer>
+          <PlacesCountBadge count={(styleFilteredVenues || []).filter((v) => v.latitude != null && v.longitude != null).length} />
 
           {/* Map controls overlay */}
           <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">

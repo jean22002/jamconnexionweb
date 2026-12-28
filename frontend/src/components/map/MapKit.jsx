@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
 import { useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { Music, X, Search, ChevronDown, ChevronUp, MapPin } from "lucide-react";
@@ -62,7 +61,7 @@ export const VenueBottomCard = ({ venue, onClose }) => (
       <p className="text-xs text-muted-foreground truncate">📍 {[venue.city, venue.postal_code].filter(Boolean).join(" ")}{venue.distance_km != null ? ` · ${fmtKm(venue.distance_km)}` : ""}</p>
       {venue.music_styles?.length > 0 && <div className="flex gap-1 mt-1">{venue.music_styles.slice(0, 2).map((s) => <span key={s} className="text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary">{s}</span>)}</div>}
     </div>
-    <Link to={`/venue/${venue.id}`} className="px-3 py-1.5 rounded-full bg-primary text-white text-sm font-semibold" data-testid="map-venue-card-open">Voir</Link>
+    <a href={`/venue/${venue.id}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.location.assign(`/venue/${venue.id}`); }} className="px-3 py-1.5 rounded-full bg-primary text-white text-sm font-semibold" data-testid="map-venue-card-open">Voir</a>
     <button type="button" onClick={onClose} className="p-1 rounded-full hover:bg-white/10" aria-label="Fermer" data-testid="map-venue-card-close"><X className="w-4 h-4" /></button>
   </div>
 );

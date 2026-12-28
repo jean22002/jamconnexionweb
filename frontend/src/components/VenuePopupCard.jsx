@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Music } from "lucide-react";
 
 // Fiche au clic sur un lieu de la carte, comme sur l'app : photo, nom, ville, styles, lien profil
@@ -25,8 +24,8 @@ export const VenuePopupCard = ({ venue, distanceKm }) => (
       </div>
     )}
     {distanceKm != null && <p className="text-xs text-purple-600 font-medium mb-1">📍 {Number(distanceKm).toFixed(1).replace(".", ",")} km</p>}
-    <Link to={`/venue/${venue.id}`} className="text-sm font-semibold text-cyan-600 hover:underline" data-testid={`venue-popup-link-${venue.id}`}>
+    <a href={`/venue/${venue.id}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.location.assign(`/venue/${venue.id}`); }} className="text-sm font-semibold text-cyan-600 hover:underline" data-testid={`venue-popup-link-${venue.id}`}>
       Voir le profil →
-    </Link>
+    </a>
   </div>
 );

@@ -68,3 +68,6 @@
   border-top: none !important;
   border-right: none !important;
 }
+
+/* nom masqué quand plusieurs lieux se chevauchent */
+.venue-name-tooltip:has(.jc-tip-hidden) { display: none !important; }

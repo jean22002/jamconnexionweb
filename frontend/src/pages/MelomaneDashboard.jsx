@@ -11,6 +11,7 @@ import { VenuePopupCard } from '../components/VenuePopupCard';
 import { AloneTooltip } from '../components/map/AloneTooltip';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
+import '../features/musician-dashboard/tabs/MapTab.css';
 import "leaflet/dist/leaflet.css";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";

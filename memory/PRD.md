@@ -1127,3 +1127,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 28/12 : ralentissement en zoom proche (ex. Narbonne) : cercle de rayon pointillé (dashArray) supprimé → trait plein non interactif (le pointillé sur un très grand cercle SVG coûte très cher au zoom) ; animation box-shadow du point utilisateur mélomane retirée.
 - 28/12 : zoom max limité à 17 (tuiles minimal natives jusqu’à 16, au-delà agrandissement flou et coûteux).
 - 28/12 : nom au survol (AloneTooltip, components/map/AloneTooltip.jsx + useIsAlone) seulement si le lieu est seul à < 40 px à ce zoom ; sinon pas de nom (cartes musicien et mélomane).
+- 28/12 : fix crash « this._tooltip._source » au dézoom + clic : AloneTooltip reste toujours monté, masqué via CSS .venue-name-tooltip:has(.jc-tip-hidden).

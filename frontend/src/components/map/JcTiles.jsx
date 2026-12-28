@@ -4,15 +4,13 @@ import { TileLayer } from "react-leaflet";
 // Fonds clairs sans clé, sans filtre CSS (l'ancien assombrissement en direct faisait saccader le zoom)
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
 const STYLES = {
-  plan: { label: "Plan", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
   minimal: { label: "Minimal", url: `${ESRI}World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, labels: `${ESRI}World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
     attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap", maxZoom: 16 },
 };
 const KEY = "jc-map-style";
 
 export const useMapStyle = () => {
-  const [style, setStyle] = useState(() => (STYLES[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : "plan"));
+  const [style, setStyle] = useState(() => (STYLES[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : "minimal"));
   const choose = (s) => { localStorage.setItem(KEY, s); setStyle(s); };
   return [style, choose];
 };
@@ -28,7 +26,7 @@ export const JcTiles = ({ style }) => {
   );
 };
 
-export const MapStyleToggle = ({ style, onChange, pos = "top-3 right-3" }) => (
+export const MapStyleToggle = ({ style, onChange, pos = "top-3 right-3" }) => Object.keys(STYLES).length < 2 ? null : (
   <div className={`absolute ${pos} z-[1000] flex rounded-full bg-white/90 shadow p-0.5 text-xs`} data-testid="map-style-toggle">
     {Object.entries(STYLES).map(([k, v]) => (
       <button key={k} type="button" onClick={() => onChange(k)} data-testid={`map-style-${k}`}

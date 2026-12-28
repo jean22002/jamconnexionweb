@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { NotificationsList } from "../components/NotificationsList";
@@ -9,6 +9,7 @@ import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
 import { AloneTooltip } from '../components/map/AloneTooltip';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import '../features/musician-dashboard/tabs/MapTab.css';
@@ -74,7 +75,6 @@ export default function MelomaneDashboard() {
   useNotifications(token, user);
   
   const [venues, setVenues] = useState([]);
-  const spread = useMemo(() => spreadOverlapping(venues), [venues]);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -166,6 +166,27 @@ export default function MelomaneDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venues, refPoint, searchRadius]);
 
+  const [venueQuery, setVenueQuery] = useState('');
+  const [mapStyles, setMapStyles] = useState([]);
+  const [activeVenue, setActiveVenue] = useState(null);
+  const [cityNotFound, setCityNotFound] = useState(false);
+  const [mapOpen, setMapOpen] = useState(() => localStorage.getItem('melomane-map-open') !== '0');
+  const mapRef = useRef(null);
+  const allMapStyles = useMemo(() => [...new Set(venues.flatMap((v) => v.music_styles || []))].sort(), [venues]);
+  const shownVenues = useMemo(() => filterVenues(
+    mapStyles.length ? venues.filter((v) => (v.music_styles || []).some((st) => mapStyles.includes(st))) : venues,
+    { query: venueQuery, refPoint, radiusKm: searchRadius }), [venues, mapStyles, venueQuery, refPoint, searchRadius]);
+  const spread = useMemo(() => spreadOverlapping(shownVenues), [shownVenues]);
+  // « Centrer » : on oublie la ville, la position GPS est relue
+  const centerOnMe = () => {
+    setSearchedCenter(null);
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((p) => {
+      const pos = { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy };
+      setGeoPosition(pos); setGeoEnabled(true); setMapCenter([pos.latitude, pos.longitude]);
+    }, () => geoPosition && setMapCenter([geoPosition.latitude, geoPosition.longitude]), { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  };
+
   const handleSearchCity = async () => {
     if (!searchCity.trim()) return;
     setSearchingCity(true);
@@ -177,9 +198,9 @@ export default function MelomaneDashboard() {
         const found = { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon), name: data[0].display_name.split(',')[0] };
         setSearchedCenter(found);
         setMapCenter([found.latitude, found.longitude]);
-        toast.success(`Carte centrée sur ${found.name}`);
+        setCityNotFound(false);
       } else {
-        toast.error(`Ville "${searchCity}" non trouvée`);
+        setCityNotFound(true);
       }
     } catch (e) {
       toast.error("Erreur lors de la recherche");
@@ -923,6 +944,25 @@ export default function MelomaneDashboard() {
 
           {/* Map Tab */}
           <TabsContent value="map">
+            <MapCollapseHeader title="Carte des établissements" count={spread.length} open={mapOpen}
+              onToggle={() => { localStorage.setItem('melomane-map-open', mapOpen ? '0' : '1'); setMapOpen(!mapOpen); }} />
+            {mapOpen && (<>
+            <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3">
+              <VenueTextSearch value={venueQuery} onChange={setVenueQuery} testId="melomane-venue-search" />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Rechercher une ville..." value={searchCity} onChange={(e) => { setSearchCity(e.target.value); setCityNotFound(false); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSearchCity(); }} className="pl-9 h-10 bg-black/20 border-white/10"
+                    data-testid="melomane-search-city" disabled={searchingCity} />
+                </div>
+                <Button onClick={handleSearchCity} disabled={!searchCity.trim() || searchingCity} variant="outline"
+                  className="h-10 px-4 border-white/20" data-testid="melomane-search-city-btn" aria-label="Rechercher la ville">
+                  {searchingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                </Button>
+              </div>
+              <CityNotFound show={cityNotFound} />
+            </div>
             {/* Geolocation Controls */}
             <div className="glassmorphism rounded-xl p-4 mb-6">
               <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
@@ -1012,20 +1052,12 @@ export default function MelomaneDashboard() {
                 </div>
 
                 {/* Center on user */}
-                <Button 
-                  onClick={() => {
-                    if (geoPosition) {
-                      setSearchedCenter(null);
-                      setMapCenter([geoPosition.latitude, geoPosition.longitude]);
-                    }
-                  }}
-                  variant="outline" 
-                  className="rounded-full gap-2 border-white/20"
-                  disabled={!geoPosition}
-                >
-                  <Locate className="w-4 h-4" />
-                  Centrer
-                </Button>
+                {(geoEnabled || searchedCenter) && (
+                  <Button onClick={centerOnMe} variant="outline" className="rounded-full gap-2 border-white/20" data-testid="melomane-center-btn">
+                    <Locate className="w-4 h-4" />
+                    Centrer
+                  </Button>
+                )}
 
                 {/* Radius Control */}
                 <div className="flex-1 flex items-center gap-4">
@@ -1040,25 +1072,6 @@ export default function MelomaneDashboard() {
                   />
                 </div>
 
-                {/* Search by city */}
-                <div className="flex gap-2 flex-1">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      placeholder="Rechercher une ville..." 
-                      value={searchCity} 
-                      onChange={(e) => setSearchCity(e.target.value)} 
-                      onKeyDown={(e) => { if (e.key === 'Enter') handleSearchCity(); }}
-                      className="pl-9 h-10 bg-black/20 border-white/10" 
-                      data-testid="melomane-search-city"
-                      disabled={searchingCity}
-                    />
-                  </div>
-                  <Button onClick={handleSearchCity} disabled={!searchCity.trim() || searchingCity} variant="outline"
-                    className="h-10 px-4 border-white/20" data-testid="melomane-search-city-btn" aria-label="Rechercher la ville">
-                    {searchingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                  </Button>
-                </div>
               </div>
 
               {/* Error message */}
@@ -1068,29 +1081,22 @@ export default function MelomaneDashboard() {
                 </div>
               )}
 
-              {/* Position info */}
-              {refPoint && (
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground" data-testid="melomane-map-position-info">
-                  {searchedCenter ? (
-                    <span>Autour de : <strong className="text-white">{searchedCenter.name}</strong></span>
-                  ) : (
-                    <>
-                      <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
-                      <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
-                    </>
-                  )}
-                  {nearbyVenues.length > 0 && (
-                    <span className="text-secondary font-medium">{nearbyVenues.length} établissement(s) à proximité</span>
-                  )}
+              {searchedCenter && (
+                <div className="mt-3 text-xs text-muted-foreground" data-testid="melomane-map-position-info">
+                  Autour de : <strong className="text-white">{searchedCenter.name}</strong> · <span className="text-secondary font-medium">{shownVenues.length} établissement{shownVenues.length > 1 ? 's' : ''} à proximité</span>
                 </div>
               )}
             </div>
+            <div className="glassmorphism rounded-xl p-3 mb-6"><StyleFilterChips styles={allMapStyles} selected={mapStyles} onChange={setMapStyles} /></div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-8">
               <div className="h-[500px] rounded-2xl overflow-hidden neon-border relative z-0">
                 <MapContainer center={mapCenter} zoom={geoPosition ? 12 : 6} className="h-full w-full" style={{ background: '#f2efe9' }} wheelPxPerZoomLevel={90}>
                   <JcTiles style={mapStyle} />
                   <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled />
+                  <MapRef mapRef={mapRef} />
+                  <FitAll venues={shownVenues} enabled={!refPoint} />
+                  <ClickCloser onClose={() => setActiveVenue(null)} />
                   {searchedCenter && (
                     <Marker position={[searchedCenter.latitude, searchedCenter.longitude]} icon={L.divIcon({ className: '', html: '<div style="width:18px;height:18px;border-radius:50%;background:#d946ef;border:3px solid white;box-shadow:0 0 12px rgba(217,70,239,.8)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })}>
                       <Popup><p className="font-semibold">{searchedCenter.name}</p></Popup>
@@ -1120,7 +1126,7 @@ export default function MelomaneDashboard() {
                       >
                         <Popup>
                           <div className="text-center">
-                            <p className="font-semibold">Vous êtes ici</p>
+                            <p className="font-semibold">📍 Ma position</p>
                             <p className="text-xs text-gray-500">Précision: ±{Math.round(geoPosition.accuracy)}m</p>
                           </div>
                         </Popup>
@@ -1150,6 +1156,7 @@ export default function MelomaneDashboard() {
                           key={venue.id} 
                           position={venue._pos} 
                           icon={venueIcon}
+                          eventHandlers={{ click: () => { setActiveVenue(venue); zoomToVenue(mapRef, venue._pos); } }}
                         >
                           <AloneTooltip pos={venue._pos} all={spread}>
                             <div className="text-xs font-semibold">
@@ -1157,14 +1164,15 @@ export default function MelomaneDashboard() {
                             </div>
                           </AloneTooltip>
                           <Popup className="venue-popup">
-                            <VenuePopupCard venue={venue} distanceKm={venue.distance_km} />
+                            <VenuePopupCard venue={venue} distanceKm={refPoint ? venue.distance_km : null} />
                           </Popup>
                         </Marker>
                       );
                     })}
                 </MapContainer>
                 <MapStyleToggle style={mapStyle} onChange={setMapStyle} />
-                <PlacesCountBadge count={venues.filter((v) => v.latitude != null && v.longitude != null).length} />
+                <PlacesCountBadge count={spread.length} />
+                {activeVenue && <VenueBottomCard venue={activeVenue} onClose={() => setActiveVenue(null)} />}
 
                 {/* Map controls overlay */}
                 <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">
@@ -1182,12 +1190,9 @@ export default function MelomaneDashboard() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-heading font-semibold text-xl">
-                    {refPoint && nearbyVenues.length > 0 
-                      ? `${nearbyVenues.length} établissement${nearbyVenues.length > 1 ? 's' : ''} à proximité`
-                      : `${venues.length} établissement${venues.length > 1 ? 's' : ''} répertorié${venues.length > 1 ? 's' : ''}`
-                    }
+                    {`${shownVenues.length} établissement${shownVenues.length > 1 ? 's' : ''} ${refPoint ? 'à proximité' : `répertorié${shownVenues.length > 1 ? 's' : ''}`}`}
                   </h2>
-                  {nearbyVenues.length > 0 && refPoint && (
+                  {refPoint && (
                     <span className="text-xs text-secondary">
                       Dans un rayon de {searchRadius}km
                     </span>
@@ -1199,17 +1204,17 @@ export default function MelomaneDashboard() {
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-[420px] overflow-y-auto pr-2">
-                    {(nearbyVenues.length > 0 ? nearbyVenues : venues).map((venue) => (
-                      <Link key={venue.id} to={`/venue/${venue.id}`}>
-                        <div className="card-venue p-4 hover:border-primary/50 transition-all cursor-pointer">
-                          <h3 className="font-heading font-semibold">{venue.name}</h3>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                            <MapPin className="w-3 h-3" />
-                            {venue.city}
-                          </p>
-                          {venue.distance_km && (
-                            <p className="text-xs text-primary mt-1">📍 {venue.distance_km} km</p>
-                          )}
+                    {shownVenues.map((venue) => (
+                      <Link key={venue.id} to={`/venue/${venue.id}`} data-testid={`melomane-venue-item-${venue.id}`}>
+                        <div className="card-venue p-4 hover:border-primary/50 transition-all cursor-pointer flex items-center gap-3">
+                          {venue.profile_image ? <img src={venue.profile_image} alt={venue.name} className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+                            : <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center flex-shrink-0"><Music className="w-5 h-5 text-primary" /></div>}
+                          <div className="min-w-0">
+                            <h3 className="font-heading font-semibold">{venue.name}</h3>
+                            <p className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />{venue.city}</p>
+                            {venue.music_styles?.length > 0 && <p className="text-xs text-muted-foreground truncate">{venue.music_styles.slice(0, 3).join(" · ")}</p>}
+                            {venue.distance_km != null && <p className="text-xs text-primary">📍 {fmtKm(venue.distance_km)}</p>}
+                          </div>
                         </div>
                       </Link>
                     ))}
@@ -1217,6 +1222,7 @@ export default function MelomaneDashboard() {
                 )}
               </div>
             </div>
+            </>)}
           </TabsContent>
 
           {/* Participations Tab */}

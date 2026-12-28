@@ -18,13 +18,13 @@ export const VenuePopupCard = ({ venue, distanceKm }) => (
     </div>
     {venue.music_styles?.length > 0 && (
       <div className="flex flex-wrap gap-1 mb-2">
-        {venue.music_styles.slice(0, 4).map((s) => (
+        {venue.music_styles.slice(0, 3).map((s) => (
           <span key={s} className="text-[11px] px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full">{s}</span>
         ))}
-        {venue.music_styles.length > 4 && <span className="text-[11px] text-gray-500">+{venue.music_styles.length - 4}</span>}
+        {venue.music_styles.length > 3 && <span className="text-[11px] text-gray-500">+{venue.music_styles.length - 3}</span>}
       </div>
     )}
-    {distanceKm != null && <p className="text-xs text-purple-600 font-medium mb-1">À {Number(distanceKm).toFixed(1)} km</p>}
+    {distanceKm != null && <p className="text-xs text-purple-600 font-medium mb-1">📍 {Number(distanceKm).toFixed(1).replace(".", ",")} km</p>}
     <Link to={`/venue/${venue.id}`} className="text-sm font-semibold text-cyan-600 hover:underline" data-testid={`venue-popup-link-${venue.id}`}>
       Voir le profil →
     </Link>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, T
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
 import { AloneTooltip } from '../../../components/map/AloneTooltip';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
@@ -52,10 +53,10 @@ const userPulseIcon = L.divIcon({
   className: 'user-pulse-marker',
   html: `
     <div class="relative">
-      <div class="w-6 h-6 bg-blue-500 rounded-full border-3 border-white shadow-lg flex items-center justify-center">
+      <div class="w-6 h-6 bg-green-500 rounded-full border-3 border-white shadow-lg flex items-center justify-center">
         <div class="w-2 h-2 bg-white rounded-full"></div>
       </div>
-      <div class="absolute inset-0 w-6 h-6 bg-blue-500 rounded-full animate-ping opacity-75"></div>
+      <div class="absolute inset-0 w-6 h-6 bg-green-500 rounded-full animate-ping opacity-75"></div>
     </div>
   `,
   iconSize: [24, 24],
@@ -94,6 +95,7 @@ export default function MapTab({
   handleSearchCity,
   mapCenter,
   searchedCenter = null,
+  cityNotFound = false,
   userHasMovedMap,
   setUserHasMovedMap,
   nearbyVenues,
@@ -109,6 +111,9 @@ export default function MapTab({
   aside = null
 }) {
   const [mapStyle, setMapStyle] = useMapStyle();
+  const [venueQuery, setVenueQuery] = useState('');
+  const [activeVenue, setActiveVenue] = useState(null);
+  const mapRef = useRef(null);
   const [selectedStyles, setSelectedStyles] = useState([]);
   const refPoint = searchedCenter || geoPosition;
   
@@ -293,7 +298,8 @@ export default function MapTab({
     
     return filtered;
   }, [venues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds, showOrganizers]);
-  const spread = useMemo(() => spreadOverlapping(styleFilteredVenues || []), [styleFilteredVenues]);
+  const shownVenues = useMemo(() => filterVenues(styleFilteredVenues, { query: venueQuery, refPoint, radiusKm: searchRadius }), [styleFilteredVenues, venueQuery, refPoint, searchRadius]);
+  const spread = useMemo(() => spreadOverlapping(shownVenues), [shownVenues]);
 
   const styleFilteredNearby = useMemo(() => {
     let filtered = nearbyVenues || [];
@@ -350,7 +356,7 @@ export default function MapTab({
             <div>
               <h2 className="font-heading font-semibold text-lg">{showOrganizers ? "Carte des festivals & organisateurs" : "Carte des établissements"}</h2>
               <p className="text-xs text-muted-foreground">
-                {showOrganizers ? `${organizerEvents.length} événement${organizerEvents.length > 1 ? 's' : ''} à venir · les établissements réapparaissent en désactivant le mode` : <>{styleFilteredVenues.length} établissement{styleFilteredVenues.length > 1 ? 's' : ''} disponible{styleFilteredVenues.length > 1 ? 's' : ''}</>}
+                {showOrganizers ? `${organizerEvents.length} événement${organizerEvents.length > 1 ? 's' : ''} à venir · les établissements réapparaissent en désactivant le mode` : <span data-testid="map-header-count">{shownVenues.length} lieu{shownVenues.length > 1 ? 'x' : ''}</span>}
               </p>
             </div>
           </div>
@@ -373,6 +379,23 @@ export default function MapTab({
       {/* Collapsible content */}
       {isMapExpanded && (
         <>
+          {/* a) établissement par texte  b) ville */}
+          <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3">
+            <VenueTextSearch value={venueQuery} onChange={setVenueQuery} />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input placeholder="Rechercher une ville..." value={searchCity} onChange={(e) => setSearchCity(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleSearchCity(); }}
+                  className="pl-9 h-10 bg-black/20 border-white/10" data-testid="search-city" disabled={searchingCity} />
+              </div>
+              <Button onClick={handleSearchCity} disabled={!searchCity.trim() || searchingCity} variant="outline" className="h-10 px-4 border-white/20" data-testid="search-city-btn" aria-label="Rechercher la ville">
+                {searchingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              </Button>
+            </div>
+            <CityNotFound show={cityNotFound} />
+          </div>
+
           {/* Geolocation Controls - Boutons GPS */}
           <div className="glassmorphism rounded-xl p-4 mb-6">
             <div className="flex flex-wrap gap-3">
@@ -391,20 +414,15 @@ export default function MapTab({
                 ) : (
                   <>
                     <MapPinOff className="w-5 h-5" />
-                    <span className="font-semibold">Activer le GPS</span>
+                    <span className="font-semibold">GPS Inactif</span>
                   </>
                 )}
               </Button>
 
-              {geoEnabled && geoPosition && (
-                <Button 
-                  onClick={centerOnUser} 
-                  variant="outline" 
-                  size="lg"
-                  className="rounded-full gap-2 border-white/20"
-                >
+              {((geoEnabled && geoPosition) || searchedCenter) && (
+                <Button onClick={centerOnUser} variant="outline" size="lg" className="rounded-full gap-2 border-white/20" data-testid="map-center-btn">
                   <Locate className="w-5 h-5" />
-                  Centrer sur ma position
+                  Centrer
                 </Button>
               )}
 
@@ -440,37 +458,6 @@ export default function MapTab({
             />
           </div>
 
-          {/* Search by city */}
-          <div className="flex gap-2 flex-1">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Rechercher une ville..." 
-                value={searchCity} 
-                onChange={(e) => setSearchCity(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleSearchCity();
-                  }
-                }}
-                className="pl-9 h-10 bg-black/20 border-white/10" 
-                data-testid="search-city"
-                disabled={searchingCity}
-              />
-            </div>
-            <Button
-              onClick={handleSearchCity}
-              disabled={!searchCity.trim() || searchingCity}
-              variant="outline"
-              className="h-10 px-4 border-white/20"
-            >
-              {searchingCity ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Search className="w-4 h-4" />
-              )}
-            </Button>
-          </div>
         </div>
 
         {/* Error message */}
@@ -480,21 +467,10 @@ export default function MapTab({
           </div>
         )}
 
-        {/* Position info */}
-        {refPoint && (
-          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground" data-testid="map-position-info">
-            {searchedCenter ? (
-              <span data-testid="map-searched-city">Autour de : <strong className="text-white">{searchedCenter.name}</strong></span>
-            ) : (
-              <>
-                <span>Position: {geoPosition.latitude.toFixed(4)}, {geoPosition.longitude.toFixed(4)}</span>
-                <span>Précision: ±{Math.round(geoPosition.accuracy)}m</span>
-              </>
-            )}
-            {lastSearchTime && <span>Dernière recherche: {lastSearchTime.toLocaleTimeString()}</span>}
-            {nearbyVenues.length > 0 && (
-              <span className="text-secondary font-medium">{nearbyVenues.length} établissement(s) à proximité</span>
-            )}
+        {/* d) Autour de : ville */}
+        {searchedCenter && (
+          <div className="mt-3 text-xs text-muted-foreground" data-testid="map-position-info">
+            <span data-testid="map-searched-city">Autour de : <strong className="text-white">{searchedCenter.name}</strong> · <span className="text-secondary font-medium">{shownVenues.length} établissement{shownVenues.length > 1 ? 's' : ''} à proximité</span></span>
           </div>
         )}
       </div>
@@ -757,6 +733,9 @@ export default function MapTab({
             
             {/* Detect manual map movement */}
             <MapEventHandler onMapMove={() => setUserHasMovedMap(true)} />
+            <MapRef mapRef={mapRef} />
+            <FitAll venues={shownVenues} enabled={!refPoint} />
+            <ClickCloser onClose={() => setActiveVenue(null)} />
             
             <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled={!userHasMovedMap || !!searchedCenter} />
             <FollowUser position={geoPosition} enabled={followUser && isTracking && !userHasMovedMap && !searchedCenter} />
@@ -770,7 +749,7 @@ export default function MapTab({
                 >
                   <Popup>
                     <div className="text-center">
-                      <p className="font-semibold">Vous êtes ici</p>
+                      <p className="font-semibold">📍 Ma position</p>
                       <p className="text-xs text-gray-500">Précision: ±{Math.round(geoPosition.accuracy)}m</p>
                     </div>
                   </Popup>
@@ -822,6 +801,7 @@ export default function MapTab({
                     key={venue.id} 
                     position={venue._pos} 
                     icon={venueIcon}
+                    eventHandlers={{ click: () => { setActiveVenue(venue); zoomToVenue(mapRef, venue._pos); } }}
                   >
                     <AloneTooltip pos={venue._pos} all={spread}>
                       <div className="text-xs font-semibold">
@@ -832,14 +812,15 @@ export default function MapTab({
                       </div>
                     </AloneTooltip>
                     <Popup className="venue-popup">
-                      <VenuePopupCard venue={venue} distanceKm={isNearby ? venue.distance_km : null} />
+                      <VenuePopupCard venue={venue} distanceKm={refPoint ? venue.distance_km : null} />
                     </Popup>
                   </Marker>
                 );
               })}
           </MapContainer>
           <MapStyleToggle style={mapStyle} onChange={setMapStyle} />
-          <PlacesCountBadge count={(styleFilteredVenues || []).filter((v) => v.latitude != null && v.longitude != null).length} />
+          <PlacesCountBadge count={spread.length} />
+          {activeVenue && <VenueBottomCard venue={activeVenue} onClose={() => setActiveVenue(null)} />}
 
           {/* Map controls overlay */}
           <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">

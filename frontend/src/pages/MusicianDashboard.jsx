@@ -125,6 +125,7 @@ export default function MusicianDashboard() {
   const [loadingError, setLoadingError] = useState(false);
   const [searchCity, setSearchCity] = useState("");
   const [searchingCity, setSearchingCity] = useState(false);
+  const [cityNotFound, setCityNotFound] = useState(false);
 
   // Search city and center map
   const handleSearchCity = async () => {
@@ -152,9 +153,9 @@ export default function MusicianDashboard() {
         setUserHasMovedMap(false);
         fetchNearbyVenues(lat, lon);
         
-        toast.success(`Carte centrée sur ${result.display_name.split(',')[0]}`);
+        setCityNotFound(false);
       } else {
-        toast.error(`Ville "${searchCity}" non trouvée`);
+        setCityNotFound(true);
       }
     } catch (error) {
       console.error("Error searching city:", error);
@@ -300,7 +301,7 @@ export default function MusicianDashboard() {
   const [bandSearchMode, setBandSearchMode] = useState("filters");
   const [bandSearchRadius, setBandSearchRadius] = useState(50);
   const [messageForm, setMessageForm] = useState({ subject: "", content: "" });
-  const [searchRadius, setSearchRadius] = useState(25); // km
+  const [searchRadius, setSearchRadius] = useState(50); // km
   const [showRadiusCircle, setShowRadiusCircle] = useState(true);
   const [nearbyVenues, setNearbyVenues] = useState([]);
   const [lastSearchTime, setLastSearchTime] = useState(null);
@@ -327,7 +328,8 @@ export default function MusicianDashboard() {
     isTracking, 
     isLoading: geoLoading,
     startTracking,
-    stopTracking 
+    stopTracking,
+    getCurrentPosition: rereadPosition
   } = useAutoGeolocation(geoEnabled, handlePositionChange);
 
   // Handle position change - fetch nearby venues
@@ -874,17 +876,18 @@ export default function MusicianDashboard() {
   };
 
   // Center map on user position
-  const centerOnUser = () => {
-    if (geoPosition) {
-      searchedCenterRef.current = null;
-      setSearchedCenter(null);
-      fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude);
-      setMapCenter([geoPosition.latitude, geoPosition.longitude]);
-      setFollowUser(true);
-      setUserHasMovedMap(false); // Reset the flag when user explicitly centers
-    } else {
-      toast.error("Position non disponible");
-    }
+  // « Centrer » : on oublie la ville, la position GPS est relue et redevient le point de référence
+  const centerOnUser = async () => {
+    searchedCenterRef.current = null;
+    setSearchedCenter(null);
+    setUserHasMovedMap(false);
+    if (!geoEnabled) { setGeoEnabled(true); return; }
+    let pos = geoPosition;
+    try { pos = (await rereadPosition()) || geoPosition; } catch { /* garde la dernière position */ }
+    if (!pos) { toast.error("Position non disponible"); return; }
+    fetchNearbyVenues(pos.latitude, pos.longitude);
+    setMapCenter([pos.latitude, pos.longitude]);
+    setFollowUser(true);
   };
 
   // Band management functions
@@ -2710,7 +2713,8 @@ export default function MusicianDashboard() {
               searchRadius={searchRadius}
               setSearchRadius={setSearchRadius}
               searchCity={searchCity}
-              setSearchCity={setSearchCity}
+              setSearchCity={(v) => { setSearchCity(v); setCityNotFound(false); }}
+              cityNotFound={cityNotFound}
               searchingCity={searchingCity}
               handleSearchCity={handleSearchCity}
               mapCenter={mapCenter}

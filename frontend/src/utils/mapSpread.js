@@ -20,7 +20,7 @@ export const spreadOverlapping = (venues, radius = 0.00035) => {
 };
 
 export const PlacesCountBadge = ({ count }) => (
-  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] px-4 py-1.5 rounded-full bg-black/80 text-white text-sm font-semibold pointer-events-none" data-testid="map-places-count">
+  <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] px-4 py-1.5 rounded-full bg-black/80 text-white text-sm font-semibold pointer-events-none" data-testid="map-places-count">
     {count} lieu{count > 1 ? "x" : ""}
   </div>
 );

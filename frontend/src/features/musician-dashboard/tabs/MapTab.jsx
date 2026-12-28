@@ -6,6 +6,7 @@ import { isOrganizerType } from "../../../data/organizers";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Tooltip } from "react-leaflet";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
+import { AloneTooltip } from '../../../components/map/AloneTooltip';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
@@ -292,6 +293,7 @@ export default function MapTab({
     
     return filtered;
   }, [venues, selectedStyles, filterGusoOnly, showApplicationFilter, filteredApplicationVenueIds, showOffersFilter, filteredOfferVenueIds, showOrganizers]);
+  const spread = useMemo(() => spreadOverlapping(styleFilteredVenues || []), [styleFilteredVenues]);
 
   const styleFilteredNearby = useMemo(() => {
     let filtered = nearbyVenues || [];
@@ -813,7 +815,7 @@ export default function MapTab({
                 </Popup>
               </Marker>
             ))}
-              {spreadOverlapping(styleFilteredVenues || []).map((venue) => {
+              {spread.map((venue) => {
                 const isNearby = nearbyVenues.some(nv => nv.id === venue.id);
                 return (
                   <Marker 
@@ -821,18 +823,14 @@ export default function MapTab({
                     position={venue._pos} 
                     icon={venueIcon}
                   >
-                    <Tooltip 
-                      direction="top" 
-                      offset={[0, -10]}
-                      className="venue-name-tooltip"
-                    >
+                    <AloneTooltip pos={venue._pos} all={spread}>
                       <div className="text-xs font-semibold">
                         {venue.name}
                         {isNearby && venue.distance_km && (
                           <span className="text-primary ml-1">({venue.distance_km}km)</span>
                         )}
                       </div>
-                    </Tooltip>
+                    </AloneTooltip>
                     <Popup className="venue-popup">
                       <VenuePopupCard venue={venue} distanceKm={isNearby ? venue.distance_km : null} />
                     </Popup>

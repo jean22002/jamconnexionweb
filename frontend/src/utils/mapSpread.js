@@ -1,4 +1,6 @@
 import L from "leaflet";
+import { useMemo, useState } from "react";
+import { useMap, useMapEvents } from "react-leaflet";
 // Comme sur l'app : pas de regroupement, les lieux aux mêmes coordonnées sont légèrement écartés en cercle.
 export const spreadOverlapping = (venues, radius = 0.00035) => {
   const groups = {};
@@ -36,3 +38,14 @@ export const totemIcon = L.divIcon({
   popupAnchor: [0, -28],
   tooltipAnchor: [0, -24],
 });
+
+// Nom au survol seulement si le lieu est seul dans sa zone à ce niveau de zoom (sinon les noms se chevauchent)
+export const useIsAlone = (pos, all, px = 40) => {
+  const map = useMap();
+  const [zoom, setZoom] = useState(map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  return useMemo(() => {
+    const p = map.project(pos, zoom);
+    return !all.some((o) => o._pos !== pos && map.project(o._pos, zoom).distanceTo(p) < px);
+  }, [map, pos, all, zoom, px]);
+};

@@ -8,6 +8,7 @@ import { useFirstVisitGuide } from "../hooks/useFirstVisitGuide";
 import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
+import { AloneTooltip } from '../components/map/AloneTooltip';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -72,6 +73,7 @@ export default function MelomaneDashboard() {
   useNotifications(token, user);
   
   const [venues, setVenues] = useState([]);
+  const spread = useMemo(() => spreadOverlapping(venues), [venues]);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -1141,22 +1143,18 @@ export default function MelomaneDashboard() {
                   )}
                   
                   {/* Venue markers with clustering */}
-                    {spreadOverlapping(venues).map((venue) => {
+                    {spread.map((venue) => {
                       return (
                         <Marker 
                           key={venue.id} 
                           position={venue._pos} 
                           icon={venueIcon}
                         >
-                          <Tooltip 
-                            direction="top" 
-                            offset={[0, -10]}
-                            className="venue-name-tooltip"
-                          >
+                          <AloneTooltip pos={venue._pos} all={spread}>
                             <div className="text-xs font-semibold">
                               {venue.name}
                             </div>
-                          </Tooltip>
+                          </AloneTooltip>
                           <Popup className="venue-popup">
                             <VenuePopupCard venue={venue} distanceKm={venue.distance_km} />
                           </Popup>

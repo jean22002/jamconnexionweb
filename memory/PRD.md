@@ -1126,3 +1126,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 28/12 : fond « Plan » supprimé (trop chargé) : seul le fond minimaliste reste, sélecteur masqué, ancien choix « plan » ignoré.
 - 28/12 : ralentissement en zoom proche (ex. Narbonne) : cercle de rayon pointillé (dashArray) supprimé → trait plein non interactif (le pointillé sur un très grand cercle SVG coûte très cher au zoom) ; animation box-shadow du point utilisateur mélomane retirée.
 - 28/12 : zoom max limité à 17 (tuiles minimal natives jusqu’à 16, au-delà agrandissement flou et coûteux).
+- 28/12 : nom au survol (AloneTooltip, components/map/AloneTooltip.jsx + useIsAlone) seulement si le lieu est seul à < 40 px à ce zoom ; sinon pas de nom (cartes musicien et mélomane).

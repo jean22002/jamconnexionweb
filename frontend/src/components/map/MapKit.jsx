@@ -98,10 +98,12 @@ export const VenueTextSearch = ({ value, onChange, resultCount, results = [], te
 };
 
 // Recherche de ville avec bouton × pour annuler (retour au GPS ou à la vue France)
-export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active, loading, testId = "search-city" }) => {
+export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active, activeName, loading, testId = "search-city" }) => {
   const [focus, setFocus] = useState(false);
   const [sugg, setSugg] = useCitySuggestions(value, focus && !!onPick);
+  const pick = (c) => { rememberCity(c); onPick(c); };
   return (
+  <div>
   <div className="flex gap-2">
     <div className="relative flex-1" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -109,13 +111,15 @@ export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active,
         placeholder="Rechercher une ville…" disabled={loading} data-testid={testId}
         className="w-full h-10 pl-9 pr-9 rounded-md bg-black/20 border border-white/10 text-sm" />
       {(value || active) && <ClearBtn onClick={() => { setSugg([]); onClear(); }} testId={`${testId}-clear`} label="Annuler la ville" />}
-      {focus && <SuggestList items={sugg} testId={`${testId}-suggestions`} onPick={(c) => { setSugg([]); setFocus(false); onPick(c); }}
+      {focus && <SuggestList items={sugg} testId={`${testId}-suggestions`} onPick={(c) => { setSugg([]); setFocus(false); pick(c); }}
         render={(c) => <><MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" /><span className="font-medium">{c.name}</span><span className="text-xs text-muted-foreground">{c.postal}{c.dept ? ` · ${c.dept}` : ""}</span></>} />}
     </div>
     <button type="button" onClick={onSearch} disabled={!value.trim() || loading} data-testid={`${testId}-btn`} aria-label="Rechercher la ville"
       className="h-10 px-4 rounded-md border border-white/20 disabled:opacity-40 hover:bg-white/10">
       {loading ? <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search className="w-4 h-4" />}
     </button>
+  </div>
+  {onPick && <RecentCities current={active ? activeName : null} onPick={pick} testId={`${testId}-recent`} />}
   </div>
   );
 };
@@ -207,3 +211,45 @@ export const SuggestList = ({ items, testId, render, onPick }) => items.length ?
     ))}
   </ul>
 ) : null;
+
+// Styles cochés mémorisés sur l'appareil
+export const useSavedStyles = (key) => {
+  const [val, setVal] = useState(() => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } });
+  useEffect(() => { localStorage.setItem(key, JSON.stringify(val)); }, [key, val]);
+  return [val, setVal];
+};
+
+// 3 dernières villes recherchées
+const RECENT_KEY = "jc-recent-cities";
+const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
+export const rememberCity = (c) => {
+  if (!c?.name || c.latitude == null) return;
+  const item = { name: c.name, postal: c.postal || "", latitude: c.latitude, longitude: c.longitude };
+  const list = [item, ...readRecent().filter((x) => x.name.toLowerCase() !== item.name.toLowerCase())].slice(0, 3);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  window.dispatchEvent(new Event("jc-recent-cities"));
+};
+const useRecentCities = () => {
+  const [list, setList] = useState(readRecent);
+  useEffect(() => {
+    const on = () => setList(readRecent());
+    window.addEventListener("jc-recent-cities", on);
+    return () => window.removeEventListener("jc-recent-cities", on);
+  }, []);
+  return list;
+};
+
+export const RecentCities = ({ current, onPick, testId = "recent-cities" }) => {
+  const list = useRecentCities().filter((c) => c.name !== current);
+  return list.length ? (
+    <div className="flex flex-wrap items-center gap-2 mt-2" data-testid={testId}>
+      <span className="text-xs text-muted-foreground">Récentes :</span>
+      {list.map((c, i) => (
+        <button key={c.name} type="button" onClick={() => onPick(c)} data-testid={`${testId}-${i}`}
+          className="px-3 py-1 rounded-full text-xs border border-white/15 hover:border-primary hover:text-white text-muted-foreground transition-colors">
+          🕘 {c.name}
+        </button>
+      ))}
+    </div>
+  ) : null;
+};

@@ -53,6 +53,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useBadgeAutoCheck } from "../hooks/useBadgeAutoCheck";
+import { rememberCity } from "../components/map/MapKit";
 import { useAutoGeolocation } from "../hooks/useGeolocation";
 import { useNotifications } from "../hooks/useNotifications";
 import { toast } from "sonner";
@@ -155,7 +156,9 @@ export default function MusicianDashboard() {
         const lon = parseFloat(result.lon);
         
         // Build 323k — la ville recherchée devient le centre du rayon et des établissements à proximité
-        applyCity({ latitude: lat, longitude: lon, name: result.display_name.split(',')[0] });
+        const found = { latitude: lat, longitude: lon, name: result.display_name.split(',')[0] };
+        applyCity(found);
+        rememberCity(found);
       } else {
         setCityNotFound(true);
       }

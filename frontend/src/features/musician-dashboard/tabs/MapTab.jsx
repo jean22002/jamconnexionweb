@@ -7,7 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, T
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
 import { AloneTooltip } from '../../../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MoreStylesBtn } from '../../../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MoreStylesBtn, useSavedStyles } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
@@ -116,7 +116,7 @@ export default function MapTab({
   const [venueQuery, setVenueQuery] = useState('');
   const [activeVenue, setActiveVenue] = useState(null);
   const mapRef = useRef(null);
-  const [selectedStyles, setSelectedStyles] = useState([]);
+  const [selectedStyles, setSelectedStyles] = useSavedStyles('jc-map-styles-musician');
   const refPoint = searchedCenter || geoPosition;
   
   // State for collapsible map - persist in localStorage
@@ -376,7 +376,7 @@ export default function MapTab({
           {/* a) établissement par texte  b) ville */}
           <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3 relative z-30">
             <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} results={shownVenues} />
-            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} onPick={onPickCity} active={!!searchedCenter} loading={searchingCity} />
+            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} onPick={onPickCity} active={!!searchedCenter} activeName={searchedCenter?.name} loading={searchingCity} />
             <CityNotFound show={cityNotFound} />
           </div>
 

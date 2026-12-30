@@ -9,7 +9,7 @@ import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
 import { AloneTooltip } from '../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, useSavedStyles, rememberCity, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import '../features/musician-dashboard/tabs/MapTab.css';
@@ -167,7 +167,7 @@ export default function MelomaneDashboard() {
   }, [venues, refPoint, searchRadius]);
 
   const [venueQuery, setVenueQuery] = useState('');
-  const [mapStyles, setMapStyles] = useState([]);
+  const [mapStyles, setMapStyles] = useSavedStyles('jc-map-styles-melomane');
   const [activeVenue, setActiveVenue] = useState(null);
   const [cityNotFound, setCityNotFound] = useState(false);
   const [mapOpen, setMapOpen] = useState(() => localStorage.getItem('melomane-map-open') !== '0');
@@ -196,6 +196,7 @@ export default function MelomaneDashboard() {
       const data = res.ok ? await res.json() : [];
       if (data.length) {
         const found = { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon), name: data[0].display_name.split(',')[0] };
+        rememberCity(found);
         setSearchedCenter(found);
         setMapCenter([found.latitude, found.longitude]);
         setCityNotFound(false);
@@ -949,7 +950,7 @@ export default function MelomaneDashboard() {
             {mapOpen && (<>
             <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3 relative z-30">
               <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} results={shownVenues} testId="melomane-venue-search" />
-              <CitySearch value={searchCity} onChange={(v) => { setSearchCity(v); setCityNotFound(false); }} onSearch={handleSearchCity} active={!!searchedCenter}
+              <CitySearch value={searchCity} onChange={(v) => { setSearchCity(v); setCityNotFound(false); }} onSearch={handleSearchCity} active={!!searchedCenter} activeName={searchedCenter?.name}
                 loading={searchingCity} testId="melomane-search-city"
                 onPick={(c) => { setSearchCity(c.name); setCityNotFound(false); setSearchedCenter(c); setMapCenter([c.latitude, c.longitude]); }}
                 onClear={() => { setSearchCity(''); setCityNotFound(false); setSearchedCenter(null); if (geoPosition) setMapCenter([geoPosition.latitude, geoPosition.longitude]); }} />

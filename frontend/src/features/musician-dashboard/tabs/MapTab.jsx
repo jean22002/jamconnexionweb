@@ -7,7 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, T
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
 import { AloneTooltip } from '../../../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound } from '../../../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
@@ -96,6 +96,7 @@ export default function MapTab({
   mapCenter,
   searchedCenter = null,
   cityNotFound = false,
+  onClearCity,
   userHasMovedMap,
   setUserHasMovedMap,
   nearbyVenues,
@@ -248,17 +249,7 @@ export default function MapTab({
   }, [availableSlots, showOffersFilter, filterGusoOnly, selectedOfferDate, selectedOfferStyle]);
 
   // Extract all unique styles from venues (normalize case to avoid duplicates)
-  const allStyles = useMemo(() => {
-    const styles = new Set();
-    (venues || []).forEach(v => {
-      (v.music_styles || []).forEach(s => {
-        // Normalize: capitalize first letter, lowercase rest
-        const normalized = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-        styles.add(normalized);
-      });
-    });
-    return [...styles].sort((a, b) => a.localeCompare(b, 'fr'));
-  }, [venues]);
+  const allStyles = useStableStyles(venues);
 
   const toggleStyle = (style) => {
     setSelectedStyles(prev => 
@@ -381,18 +372,8 @@ export default function MapTab({
         <>
           {/* a) établissement par texte  b) ville */}
           <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3">
-            <VenueTextSearch value={venueQuery} onChange={setVenueQuery} />
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input placeholder="Rechercher une ville..." value={searchCity} onChange={(e) => setSearchCity(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSearchCity(); }}
-                  className="pl-9 h-10 bg-black/20 border-white/10" data-testid="search-city" disabled={searchingCity} />
-              </div>
-              <Button onClick={handleSearchCity} disabled={!searchCity.trim() || searchingCity} variant="outline" className="h-10 px-4 border-white/20" data-testid="search-city-btn" aria-label="Rechercher la ville">
-                {searchingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              </Button>
-            </div>
+            <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} />
+            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} active={!!searchedCenter} loading={searchingCity} />
             <CityNotFound show={cityNotFound} />
           </div>
 
@@ -508,7 +489,7 @@ export default function MapTab({
             ))}
             {selectedStyles.length > 0 && (
               <span className="text-xs text-primary ml-1">
-                {styleFilteredVenues.length} résultat{styleFilteredVenues.length > 1 ? 's' : ''}
+                {shownVenues.length} résultat{shownVenues.length > 1 ? "s" : ""}
               </span>
             )}
           </div>
@@ -734,10 +715,10 @@ export default function MapTab({
             {/* Detect manual map movement */}
             <MapEventHandler onMapMove={() => setUserHasMovedMap(true)} />
             <MapRef mapRef={mapRef} />
-            <FitAll venues={shownVenues} enabled={!refPoint} />
+            <FitAll venues={shownVenues} enabled={!refPoint || !!venueQuery.trim()} />
             <ClickCloser onClose={() => setActiveVenue(null)} />
             
-            <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled={!userHasMovedMap || !!searchedCenter} />
+            <MapController center={refPoint ? [refPoint.latitude, refPoint.longitude] : null} radiusKm={searchRadius} enabled={(!userHasMovedMap || !!searchedCenter) && !venueQuery.trim()} />
             <FollowUser position={geoPosition} enabled={followUser && isTracking && !userHasMovedMap && !searchedCenter} />
             
             {/* User position marker */}

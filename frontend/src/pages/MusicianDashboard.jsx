@@ -2715,6 +2715,7 @@ export default function MusicianDashboard() {
               searchCity={searchCity}
               setSearchCity={(v) => { setSearchCity(v); setCityNotFound(false); }}
               cityNotFound={cityNotFound}
+              onClearCity={() => { setSearchCity(""); setCityNotFound(false); searchedCenterRef.current = null; setSearchedCenter(null); setUserHasMovedMap(false); if (geoPosition) { fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude); setMapCenter([geoPosition.latitude, geoPosition.longitude]); } }}
               searchingCity={searchingCity}
               handleSearchCity={handleSearchCity}
               mapCenter={mapCenter}

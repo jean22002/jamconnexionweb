@@ -23,9 +23,10 @@ export const filterVenues = (venues, { query = "", refPoint = null, radiusKm = 5
   let list = (venues || []).filter(hasCoords);
   if (q) list = list.filter((v) => [v.name, v.city, ...(v.music_styles || [])].some((x) => (x || "").toLowerCase().includes(q)));
   if (!refPoint) return list;
+  // Recherche par nom : on trouve l'établissement même hors du rayon
   return list
     .map((v) => ({ ...v, distance_km: haversineKm(refPoint, { latitude: Number(v.latitude), longitude: Number(v.longitude) }) }))
-    .filter((v) => v.distance_km <= radiusKm)
+    .filter((v) => q || v.distance_km <= radiusKm)
     .sort((a, b) => a.distance_km - b.distance_km);
 };
 
@@ -66,11 +67,41 @@ export const VenueBottomCard = ({ venue, onClose }) => (
   </div>
 );
 
-export const VenueTextSearch = ({ value, onChange, testId = "map-venue-search" }) => (
-  <div className="relative">
-    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-    <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Rechercher un établissement (nom, ville, style)…" data-testid={testId}
-      className="w-full h-10 pl-9 pr-3 rounded-md bg-black/20 border border-white/10 text-sm" />
+const ClearBtn = ({ onClick, testId, label }) => (
+  <button type="button" onClick={onClick} aria-label={label} data-testid={testId}
+    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-white hover:bg-white/10"><X className="w-4 h-4" /></button>
+);
+
+export const VenueTextSearch = ({ value, onChange, resultCount, testId = "map-venue-search" }) => (
+  <div>
+    <div className="relative">
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Rechercher un établissement (nom, ville, style)…" data-testid={testId}
+        className="w-full h-10 pl-9 pr-9 rounded-md bg-black/20 border border-white/10 text-sm" />
+      {value && <ClearBtn onClick={() => onChange("")} testId={`${testId}-clear`} label="Effacer la recherche" />}
+    </div>
+    {value.trim() && (
+      <p className={`mt-1.5 text-xs ${resultCount ? "text-secondary" : "text-destructive"}`} data-testid={`${testId}-result`}>
+        {resultCount ? `${resultCount} établissement${resultCount > 1 ? "s" : ""} trouvé${resultCount > 1 ? "s" : ""} — affiché${resultCount > 1 ? "s" : ""} sur la carte` : "Aucun établissement trouvé"}
+      </p>
+    )}
+  </div>
+);
+
+// Recherche de ville avec bouton × pour annuler (retour au GPS ou à la vue France)
+export const CitySearch = ({ value, onChange, onSearch, onClear, active, loading, testId = "search-city" }) => (
+  <div className="flex gap-2">
+    <div className="relative flex-1">
+      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onSearch(); }}
+        placeholder="Rechercher une ville…" disabled={loading} data-testid={testId}
+        className="w-full h-10 pl-9 pr-9 rounded-md bg-black/20 border border-white/10 text-sm" />
+      {(value || active) && <ClearBtn onClick={onClear} testId={`${testId}-clear`} label="Annuler la ville" />}
+    </div>
+    <button type="button" onClick={onSearch} disabled={!value.trim() || loading} data-testid={`${testId}-btn`} aria-label="Rechercher la ville"
+      className="h-10 px-4 rounded-md border border-white/20 disabled:opacity-40 hover:bg-white/10">
+      {loading ? <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search className="w-4 h-4" />}
+    </button>
   </div>
 );
 
@@ -93,7 +124,17 @@ export const StyleFilterChips = ({ styles, selected, onChange }) => styles.lengt
     <button type="button" onClick={() => onChange([])} className={`px-3 py-1 rounded-full text-xs border ${selected.length ? "border-white/15" : "bg-primary text-white border-primary"}`} data-testid="map-style-all">Tous</button>
     {styles.map((s) => (
       <button key={s} type="button" onClick={() => onChange(selected.includes(s) ? selected.filter((x) => x !== s) : [...selected, s])} data-testid={`map-style-${s}`}
-        className={`px-3 py-1 rounded-full text-xs border ${selected.includes(s) ? "bg-primary/25 border-primary text-white" : "border-white/15 text-muted-foreground"}`}>{s}</button>
+        className={`px-3 py-1 rounded-full text-xs border transition-colors ${selected.includes(s) ? "bg-primary border-primary text-white" : "border-white/15 text-muted-foreground"}`}>{s}</button>
     ))}
   </div>
 ) : null;
+
+// Liste de styles stable : ne rétrécit jamais et reste triée, pour que les boutons ne bougent pas
+export const useStableStyles = (venues) => {
+  const seen = useRef(new Set());
+  (venues || []).forEach((v) => (v.music_styles || []).forEach((st) => {
+    const n = st.trim().charAt(0).toUpperCase() + st.trim().slice(1).toLowerCase();
+    if (n) seen.current.add(n);
+  }));
+  return [...seen.current].sort((a, b) => a.localeCompare(b, "fr"));
+};

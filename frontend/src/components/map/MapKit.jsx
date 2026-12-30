@@ -227,8 +227,13 @@ export const rememberCity = (c) => {
   const item = { name: c.name, postal: c.postal || "", latitude: c.latitude, longitude: c.longitude };
   const list = [item, ...readRecent().filter((x) => x.name.toLowerCase() !== item.name.toLowerCase())].slice(0, 3);
   localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  localStorage.setItem(LAST_KEY, JSON.stringify(item));
   window.dispatchEvent(new Event("jc-recent-cities"));
 };
+// Dernière ville consultée : la carte rouvre dessus ; oubliée quand on annule la ville ou qu'on recentre sur soi
+const LAST_KEY = "jc-last-city";
+export const getLastCity = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY)); } catch { return null; } };
+export const forgetLastCity = () => localStorage.removeItem(LAST_KEY);
 const useRecentCities = () => {
   const [list, setList] = useState(readRecent);
   useEffect(() => {

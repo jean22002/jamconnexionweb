@@ -9,7 +9,7 @@ import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
 import { AloneTooltip } from '../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, useSavedStyles, rememberCity, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, useSavedStyles, rememberCity, getLastCity, forgetLastCity, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import '../features/musician-dashboard/tabs/MapTab.css';
@@ -178,7 +178,14 @@ export default function MelomaneDashboard() {
     { query: venueQuery, refPoint, radiusKm: searchRadius }), [venues, mapStyles, venueQuery, refPoint, searchRadius]);
   const spread = useMemo(() => spreadOverlapping(shownVenues), [shownVenues]);
   // « Centrer » : on oublie la ville, la position GPS est relue
+  useEffect(() => {
+    const last = getLastCity();
+    if (last) { setSearchCity(last.name); setSearchedCenter(last); setMapCenter([last.latitude, last.longitude]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const centerOnMe = () => {
+    forgetLastCity();
     setSearchedCenter(null);
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((p) => {
@@ -953,7 +960,7 @@ export default function MelomaneDashboard() {
               <CitySearch value={searchCity} onChange={(v) => { setSearchCity(v); setCityNotFound(false); }} onSearch={handleSearchCity} active={!!searchedCenter} activeName={searchedCenter?.name} homeCity={profile?.city} homePostal={profile?.postal_code}
                 loading={searchingCity} testId="melomane-search-city"
                 onPick={(c) => { setSearchCity(c.name); setCityNotFound(false); setSearchedCenter(c); setMapCenter([c.latitude, c.longitude]); }}
-                onClear={() => { setSearchCity(''); setCityNotFound(false); setSearchedCenter(null); if (geoPosition) setMapCenter([geoPosition.latitude, geoPosition.longitude]); }} />
+                onClear={() => { forgetLastCity(); setSearchCity(''); setCityNotFound(false); setSearchedCenter(null); if (geoPosition) setMapCenter([geoPosition.latitude, geoPosition.longitude]); }} />
               <CityNotFound show={cityNotFound} />
             </div>
             {/* Geolocation Controls */}

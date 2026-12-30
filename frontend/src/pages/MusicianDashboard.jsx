@@ -53,7 +53,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useBadgeAutoCheck } from "../hooks/useBadgeAutoCheck";
-import { rememberCity } from "../components/map/MapKit";
+import { rememberCity, getLastCity, forgetLastCity } from "../components/map/MapKit";
 import { useAutoGeolocation } from "../hooks/useGeolocation";
 import { useNotifications } from "../hooks/useNotifications";
 import { toast } from "sonner";
@@ -882,7 +882,15 @@ export default function MusicianDashboard() {
 
   // Center map on user position
   // « Centrer » : on oublie la ville, la position GPS est relue et redevient le point de référence
+  // Rouvre la carte sur la dernière ville consultée
+  useEffect(() => {
+    const last = getLastCity();
+    if (last && !searchedCenterRef.current) { setSearchCity(last.name); applyCity(last); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const centerOnUser = async () => {
+    forgetLastCity();
     searchedCenterRef.current = null;
     setSearchedCenter(null);
     setUserHasMovedMap(false);
@@ -2723,7 +2731,7 @@ export default function MusicianDashboard() {
               onPickCity={(c) => { setSearchCity(c.name); applyCity(c); }}
               homeCity={profile?.city}
               homePostal={profile?.postal_code}
-              onClearCity={() => { setSearchCity(""); setCityNotFound(false); searchedCenterRef.current = null; setSearchedCenter(null); setUserHasMovedMap(false); if (geoPosition) { fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude); setMapCenter([geoPosition.latitude, geoPosition.longitude]); } }}
+              onClearCity={() => { forgetLastCity(); setSearchCity(""); setCityNotFound(false); searchedCenterRef.current = null; setSearchedCenter(null); setUserHasMovedMap(false); if (geoPosition) { fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude); setMapCenter([geoPosition.latitude, geoPosition.longitude]); } }}
               searchingCity={searchingCity}
               handleSearchCity={handleSearchCity}
               mapCenter={mapCenter}

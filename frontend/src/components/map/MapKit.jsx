@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MUSIC_STYLES_LIST } from "../../data/music-styles";
 import { useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { Music, X, Search, ChevronDown, ChevronUp, MapPin } from "lucide-react";
@@ -72,13 +73,20 @@ const ClearBtn = ({ onClick, testId, label }) => (
     className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-white hover:bg-white/10"><X className="w-4 h-4" /></button>
 );
 
-export const VenueTextSearch = ({ value, onChange, resultCount, testId = "map-venue-search" }) => (
+export const VenueTextSearch = ({ value, onChange, resultCount, results = [], testId = "map-venue-search" }) => {
+  const [focus, setFocus] = useState(false);
+  return (
   <div>
-    <div className="relative">
+    <div className="relative" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Rechercher un établissement (nom, ville, style)…" data-testid={testId}
         className="w-full h-10 pl-9 pr-9 rounded-md bg-black/20 border border-white/10 text-sm" />
       {value && <ClearBtn onClick={() => onChange("")} testId={`${testId}-clear`} label="Effacer la recherche" />}
+      {focus && value.trim().length >= 2 && <SuggestList items={results.slice(0, 6)} testId={`${testId}-suggestions`}
+        onPick={(v) => window.location.assign(`/venue/${v.id}`)}
+        render={(v) => <>{v.profile_image ? <img src={v.profile_image} alt="" className="w-7 h-7 rounded-md object-cover flex-shrink-0" /> : <Music className="w-4 h-4 text-primary flex-shrink-0" />}
+          <span className="min-w-0 flex-1"><span className="block font-medium truncate">{v.name}</span><span className="block text-xs text-muted-foreground truncate">{[v.city, v.postal_code].filter(Boolean).join(" ")}{v.distance_km != null ? ` · ${fmtKm(v.distance_km)}` : ""}</span></span>
+          <span className="text-xs text-secondary">Voir →</span></>} />}
     </div>
     {value.trim() && (
       <p className={`mt-1.5 text-xs ${resultCount ? "text-secondary" : "text-destructive"}`} data-testid={`${testId}-result`}>
@@ -86,24 +94,31 @@ export const VenueTextSearch = ({ value, onChange, resultCount, testId = "map-ve
       </p>
     )}
   </div>
-);
+  );
+};
 
 // Recherche de ville avec bouton × pour annuler (retour au GPS ou à la vue France)
-export const CitySearch = ({ value, onChange, onSearch, onClear, active, loading, testId = "search-city" }) => (
+export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active, loading, testId = "search-city" }) => {
+  const [focus, setFocus] = useState(false);
+  const [sugg, setSugg] = useCitySuggestions(value, focus && !!onPick);
+  return (
   <div className="flex gap-2">
-    <div className="relative flex-1">
+    <div className="relative flex-1" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
       <input value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onSearch(); }}
         placeholder="Rechercher une ville…" disabled={loading} data-testid={testId}
         className="w-full h-10 pl-9 pr-9 rounded-md bg-black/20 border border-white/10 text-sm" />
-      {(value || active) && <ClearBtn onClick={onClear} testId={`${testId}-clear`} label="Annuler la ville" />}
+      {(value || active) && <ClearBtn onClick={() => { setSugg([]); onClear(); }} testId={`${testId}-clear`} label="Annuler la ville" />}
+      {focus && <SuggestList items={sugg} testId={`${testId}-suggestions`} onPick={(c) => { setSugg([]); setFocus(false); onPick(c); }}
+        render={(c) => <><MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" /><span className="font-medium">{c.name}</span><span className="text-xs text-muted-foreground">{c.postal}{c.dept ? ` · ${c.dept}` : ""}</span></>} />}
     </div>
     <button type="button" onClick={onSearch} disabled={!value.trim() || loading} data-testid={`${testId}-btn`} aria-label="Rechercher la ville"
       className="h-10 px-4 rounded-md border border-white/20 disabled:opacity-40 hover:bg-white/10">
       {loading ? <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search className="w-4 h-4" />}
     </button>
   </div>
-);
+  );
+};
 
 export const CityNotFound = ({ show }) => show ? <p className="mt-2 text-sm text-destructive" data-testid="map-city-not-found">Ville non trouvée. Essayez un autre nom.</p> : null;
 
@@ -118,23 +133,77 @@ export const MapCollapseHeader = ({ title, count, open, onToggle }) => (
   </button>
 );
 
-export const StyleFilterChips = ({ styles, selected, onChange }) => styles.length ? (
+export const StyleFilterChips = ({ styles, selected, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const list = open ? [...styles.main, ...styles.rest] : [...styles.main, ...styles.rest.filter((x) => selected.includes(x))];
+  return (
   <div className="flex flex-wrap items-center gap-2" data-testid="map-style-filters">
     <span className="text-sm text-muted-foreground">🎵 Styles :</span>
     <button type="button" onClick={() => onChange([])} className={`px-3 py-1 rounded-full text-xs border ${selected.length ? "border-white/15" : "bg-primary text-white border-primary"}`} data-testid="map-style-all">Tous</button>
-    {styles.map((s) => (
+    {list.map((s) => (
       <button key={s} type="button" onClick={() => onChange(selected.includes(s) ? selected.filter((x) => x !== s) : [...selected, s])} data-testid={`map-style-${s}`}
         className={`px-3 py-1 rounded-full text-xs border transition-colors ${selected.includes(s) ? "bg-primary border-primary text-white" : "border-white/15 text-muted-foreground"}`}>{s}</button>
     ))}
+    <MoreStylesBtn open={open} count={styles.rest.length} onToggle={() => setOpen(!open)} />
   </div>
-) : null;
+  );
+};
 
-// Liste de styles stable : ne rétrécit jamais et reste triée, pour que les boutons ne bougent pas
+const norm = (st) => { const t = (st || "").trim(); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
+export const normStyle = norm;
+const POPULAR = ["Rock", "Pop rock", "Chanson française", "Blues", "Jazz", "Funk", "Reggae", "Métal", "Rap", "DJ set", "Salsa", "Country"];
+
+// Tous les styles du site (liste du profil) ; ceux des lieux + les plus courants d'abord, le reste derrière « Voir tous les styles »
 export const useStableStyles = (venues) => {
   const seen = useRef(new Set());
-  (venues || []).forEach((v) => (v.music_styles || []).forEach((st) => {
-    const n = st.trim().charAt(0).toUpperCase() + st.trim().slice(1).toLowerCase();
-    if (n) seen.current.add(n);
-  }));
-  return [...seen.current].sort((a, b) => a.localeCompare(b, "fr"));
+  (venues || []).forEach((v) => (v.music_styles || []).forEach((st) => norm(st) && seen.current.add(norm(st))));
+  const main = new Set([...seen.current, ...POPULAR.map(norm)]);
+  const sort = (arr) => [...arr].sort((a, b) => a.localeCompare(b, "fr"));
+  const rest = MUSIC_STYLES_LIST.map(norm).filter((st) => !main.has(st));
+  return { main: sort(main), rest: sort(new Set(rest)) };
 };
+
+export const useStyleExpand = () => useState(false);
+
+export const MoreStylesBtn = ({ open, count, onToggle, testId = "map-styles-more" }) => count ? (
+  <button type="button" onClick={onToggle} data-testid={testId} className="px-3 py-1 rounded-full text-xs text-secondary hover:underline">
+    {open ? "Moins de styles" : `Voir tous les styles (+${count})`}
+  </button>
+) : null;
+
+const fold = (x) => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Suggestions de villes au fil de la frappe (API officielle geo.api.gouv.fr, sans clé)
+export const useCitySuggestions = (q, enabled) => {
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    const term = (q || "").trim();
+    if (!enabled || term.length < 2) { setList([]); return; }
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(term)}&fields=nom,centre,codesPostaux,departement,population&boost=population&limit=20`, { signal: ctl.signal, credentials: "omit" })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((d) => setList((d || []).filter((c) => c.centre)
+          // les villes qui commencent par le texte tapé d'abord, puis les plus peuplées
+          .sort((a, b) => (fold(b.nom).startsWith(fold(term)) - fold(a.nom).startsWith(fold(term))) || ((b.population || 0) - (a.population || 0)))
+          .slice(0, 6).map((c) => ({
+          name: c.nom, postal: c.codesPostaux?.[0] || "", dept: c.departement?.nom || "",
+          latitude: c.centre.coordinates[1], longitude: c.centre.coordinates[0],
+        }))))
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [q, enabled]);
+  return [list, setList];
+};
+
+export const SuggestList = ({ items, testId, render, onPick }) => items.length ? (
+  <ul className="absolute left-0 right-0 top-full mt-1 z-[1100] rounded-xl border border-white/10 bg-[#14121c] shadow-2xl overflow-hidden" data-testid={testId}>
+    {items.map((it, i) => (
+      <li key={it.id || `${it.name}-${it.postal}-${i}`}>
+        <button type="button" onMouseDown={(e) => { e.preventDefault(); onPick(it); }} data-testid={`${testId}-item-${i}`}
+          className="w-full text-left px-3 py-2 text-sm hover:bg-white/10 flex items-center gap-2">{render(it)}</button>
+      </li>
+    ))}
+  </ul>
+) : null;

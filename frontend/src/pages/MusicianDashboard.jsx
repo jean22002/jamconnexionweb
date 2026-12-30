@@ -127,6 +127,16 @@ export default function MusicianDashboard() {
   const [searchingCity, setSearchingCity] = useState(false);
   const [cityNotFound, setCityNotFound] = useState(false);
 
+  const applyCity = (found) => {
+    searchedCenterRef.current = found;
+    setSearchedCenter(found);
+    setFollowUser(false);
+    setMapCenter([found.latitude, found.longitude]);
+    setUserHasMovedMap(false);
+    fetchNearbyVenues(found.latitude, found.longitude);
+    setCityNotFound(false);
+  };
+
   // Search city and center map
   const handleSearchCity = async () => {
     if (!searchCity.trim()) return;
@@ -145,15 +155,7 @@ export default function MusicianDashboard() {
         const lon = parseFloat(result.lon);
         
         // Build 323k — la ville recherchée devient le centre du rayon et des établissements à proximité
-        const found = { latitude: lat, longitude: lon, name: result.display_name.split(',')[0] };
-        searchedCenterRef.current = found;
-        setSearchedCenter(found);
-        setFollowUser(false);
-        setMapCenter([lat, lon]);
-        setUserHasMovedMap(false);
-        fetchNearbyVenues(lat, lon);
-        
-        setCityNotFound(false);
+        applyCity({ latitude: lat, longitude: lon, name: result.display_name.split(',')[0] });
       } else {
         setCityNotFound(true);
       }
@@ -2715,6 +2717,7 @@ export default function MusicianDashboard() {
               searchCity={searchCity}
               setSearchCity={(v) => { setSearchCity(v); setCityNotFound(false); }}
               cityNotFound={cityNotFound}
+              onPickCity={(c) => { setSearchCity(c.name); applyCity(c); }}
               onClearCity={() => { setSearchCity(""); setCityNotFound(false); searchedCenterRef.current = null; setSearchedCenter(null); setUserHasMovedMap(false); if (geoPosition) { fetchNearbyVenues(geoPosition.latitude, geoPosition.longitude); setMapCenter([geoPosition.latitude, geoPosition.longitude]); } }}
               searchingCity={searchingCity}
               handleSearchCity={handleSearchCity}

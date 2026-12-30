@@ -7,7 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, T
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
 import { AloneTooltip } from '../../../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles } from '../../../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MoreStylesBtn } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Button } from "../../../components/ui/button";
@@ -97,6 +97,7 @@ export default function MapTab({
   searchedCenter = null,
   cityNotFound = false,
   onClearCity,
+  onPickCity,
   userHasMovedMap,
   setUserHasMovedMap,
   nearbyVenues,
@@ -249,7 +250,9 @@ export default function MapTab({
   }, [availableSlots, showOffersFilter, filterGusoOnly, selectedOfferDate, selectedOfferStyle]);
 
   // Extract all unique styles from venues (normalize case to avoid duplicates)
-  const allStyles = useStableStyles(venues);
+  const stylesOpt = useStableStyles(venues);
+  const [showAllStyles, setShowAllStyles] = useState(false);
+  const allStyles = showAllStyles ? [...stylesOpt.main, ...stylesOpt.rest] : [...stylesOpt.main, ...stylesOpt.rest.filter((x) => selectedStyles.includes(x))];
 
   const toggleStyle = (style) => {
     setSelectedStyles(prev => 
@@ -371,9 +374,9 @@ export default function MapTab({
       {isMapExpanded && (
         <>
           {/* a) établissement par texte  b) ville */}
-          <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3">
-            <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} />
-            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} active={!!searchedCenter} loading={searchingCity} />
+          <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3 relative z-30">
+            <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} results={shownVenues} />
+            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} onPick={onPickCity} active={!!searchedCenter} loading={searchingCity} />
             <CityNotFound show={cityNotFound} />
           </div>
 
@@ -487,6 +490,7 @@ export default function MapTab({
                 {style}
               </button>
             ))}
+            <MoreStylesBtn open={showAllStyles} count={stylesOpt.rest.length} onToggle={() => setShowAllStyles(!showAllStyles)} />
             {selectedStyles.length > 0 && (
               <span className="text-xs text-primary ml-1">
                 {shownVenues.length} résultat{shownVenues.length > 1 ? "s" : ""}

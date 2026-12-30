@@ -98,6 +98,8 @@ export default function MapTab({
   cityNotFound = false,
   onClearCity,
   onPickCity,
+  homeCity,
+  homePostal,
   userHasMovedMap,
   setUserHasMovedMap,
   nearbyVenues,
@@ -376,7 +378,7 @@ export default function MapTab({
           {/* a) établissement par texte  b) ville */}
           <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3 relative z-30">
             <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} results={shownVenues} />
-            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} onPick={onPickCity} active={!!searchedCenter} activeName={searchedCenter?.name} loading={searchingCity} />
+            <CitySearch value={searchCity} onChange={setSearchCity} onSearch={handleSearchCity} onClear={onClearCity} onPick={onPickCity} active={!!searchedCenter} activeName={searchedCenter?.name} homeCity={homeCity} homePostal={homePostal} loading={searchingCity} />
             <CityNotFound show={cityNotFound} />
           </div>
 

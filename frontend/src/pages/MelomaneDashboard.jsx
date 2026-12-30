@@ -950,7 +950,7 @@ export default function MelomaneDashboard() {
             {mapOpen && (<>
             <div className="glassmorphism rounded-xl p-4 mb-6 space-y-3 relative z-30">
               <VenueTextSearch value={venueQuery} onChange={setVenueQuery} resultCount={shownVenues.length} results={shownVenues} testId="melomane-venue-search" />
-              <CitySearch value={searchCity} onChange={(v) => { setSearchCity(v); setCityNotFound(false); }} onSearch={handleSearchCity} active={!!searchedCenter} activeName={searchedCenter?.name}
+              <CitySearch value={searchCity} onChange={(v) => { setSearchCity(v); setCityNotFound(false); }} onSearch={handleSearchCity} active={!!searchedCenter} activeName={searchedCenter?.name} homeCity={profile?.city} homePostal={profile?.postal_code}
                 loading={searchingCity} testId="melomane-search-city"
                 onPick={(c) => { setSearchCity(c.name); setCityNotFound(false); setSearchedCenter(c); setMapCenter([c.latitude, c.longitude]); }}
                 onClear={() => { setSearchCity(''); setCityNotFound(false); setSearchedCenter(null); if (geoPosition) setMapCenter([geoPosition.latitude, geoPosition.longitude]); }} />

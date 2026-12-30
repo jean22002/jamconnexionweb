@@ -98,7 +98,7 @@ export const VenueTextSearch = ({ value, onChange, resultCount, results = [], te
 };
 
 // Recherche de ville avec bouton × pour annuler (retour au GPS ou à la vue France)
-export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active, activeName, loading, testId = "search-city" }) => {
+export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active, activeName, homeCity, homePostal, loading, testId = "search-city" }) => {
   const [focus, setFocus] = useState(false);
   const [sugg, setSugg] = useCitySuggestions(value, focus && !!onPick);
   const pick = (c) => { rememberCity(c); onPick(c); };
@@ -119,7 +119,7 @@ export const CitySearch = ({ value, onChange, onSearch, onClear, onPick, active,
       {loading ? <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search className="w-4 h-4" />}
     </button>
   </div>
-  {onPick && <RecentCities current={active ? activeName : null} onPick={pick} testId={`${testId}-recent`} />}
+  {onPick && <RecentCities current={active ? activeName : null} onPick={pick} homeCity={homeCity} homePostal={homePostal} testId={`${testId}-recent`} />}
   </div>
   );
 };
@@ -239,11 +239,34 @@ const useRecentCities = () => {
   return list;
 };
 
-export const RecentCities = ({ current, onPick, testId = "recent-cities" }) => {
-  const list = useRecentCities().filter((c) => c.name !== current);
-  return list.length ? (
+// Ville du profil : coordonnées via geo.api.gouv.fr (code postal si connu)
+const geocodeHome = async (city, postal) => {
+  const qs = new URLSearchParams({ nom: city, fields: "nom,centre,codesPostaux,population", boost: "population", limit: "10" });
+  if (postal) qs.set("codePostal", postal);
+  const r = await fetch(`https://geo.api.gouv.fr/communes?${qs}`, { credentials: "omit" });
+  const d = (r.ok ? await r.json() : []).filter((c) => c.centre);
+  const c = d.find((x) => fold(x.nom) === fold(city)) || d[0];
+  return c ? { name: c.nom, postal: postal || c.codesPostaux?.[0] || "", latitude: c.centre.coordinates[1], longitude: c.centre.coordinates[0] } : null;
+};
+
+export const RecentCities = ({ current, onPick, homeCity, homePostal, testId = "recent-cities" }) => {
+  const [busy, setBusy] = useState(false);
+  const isHome = (n) => homeCity && fold(n) === fold(homeCity);
+  const list = useRecentCities().filter((c) => c.name !== current && !isHome(c.name));
+  const showHome = homeCity && !(current && isHome(current));
+  const goHome = async () => {
+    setBusy(true);
+    try { const c = await geocodeHome(homeCity.trim(), homePostal); if (c) onPick(c); } finally { setBusy(false); }
+  };
+  return list.length || showHome ? (
     <div className="flex flex-wrap items-center gap-2 mt-2" data-testid={testId}>
       <span className="text-xs text-muted-foreground">Récentes :</span>
+      {showHome && (
+        <button type="button" onClick={goHome} disabled={busy} data-testid={`${testId}-home`}
+          className="px-3 py-1 rounded-full text-xs border border-primary/50 text-white hover:border-primary transition-colors disabled:opacity-50">
+          🏠 Ma ville · {homeCity}
+        </button>
+      )}
       {list.map((c, i) => (
         <button key={c.name} type="button" onClick={() => onPick(c)} data-testid={`${testId}-${i}`}
           className="px-3 py-1 rounded-full text-xs border border-white/15 hover:border-primary hover:text-white text-muted-foreground transition-colors">

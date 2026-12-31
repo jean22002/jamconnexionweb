@@ -1137,3 +1137,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 30/12 : la carte rouvre sur la dernière ville consultée (localStorage jc-last-city via rememberCity/getLastCity) ; oubliée par × ou « Centrer » (forgetLastCity). Musicien et mélomane.
 - 31/12 : Admin › Inscriptions : « Voir les emails » par type (GET /api/admin/waitlist/{role} : email, date, prévenu le, compte créé), copier les emails à prévenir, export CSV (components/WaitlistEmails.jsx). La liste d’attente ne collecte que l’email (pas de nom).
 - 31/12 : liste d’attente affichée directement (plus de bouton « Voir les emails »).
+- 31/12 : carte musicien — bloc Festivals & organisateurs : bouton Afficher/Actif remplacé par interrupteur « Activé / Désactivé » (map-organizers-toggle, map-organizers-state).

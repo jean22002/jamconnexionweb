@@ -10,6 +10,7 @@ import { AloneTooltip } from '../../../components/map/AloneTooltip';
 import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MoreStylesBtn, useSavedStyles } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
+import { Switch } from '../../../components/ui/switch';
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -509,9 +510,10 @@ export default function MapTab({
             <h3 className="font-semibold text-sm flex items-center gap-2">🎪 Festivals & organisateurs {!isPro && <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300">PRO</span>}</h3>
             <p className="text-xs text-muted-foreground">Afficher sur la carte les festivals, associations et organisateurs d'événements, au lieu réel de leurs événements</p>
           </div>
-          <Button onClick={toggleOrganizers} variant={showOrganizers ? "default" : "outline"} size="sm" className="rounded-full" data-testid="map-organizers-toggle">
-            {showOrganizers ? "Actif" : "Afficher"}
-          </Button>
+          <label className="flex items-center gap-2 flex-shrink-0 cursor-pointer">
+            <span className={`text-sm font-medium ${showOrganizers ? "text-white" : "text-muted-foreground"}`} data-testid="map-organizers-state">{showOrganizers ? "Activé" : "Désactivé"}</span>
+            <Switch checked={showOrganizers} onCheckedChange={toggleOrganizers} data-testid="map-organizers-toggle" />
+          </label>
         </div>
         {showOrganizers && <p className="text-xs text-muted-foreground pt-2" data-testid="map-organizers-count">{organizerEvents.length} événement{organizerEvents.length > 1 ? "s" : ""} à venir · {styleFilteredVenues.length} organisateur{styleFilteredVenues.length > 1 ? "s" : ""} avec adresse publique</p>}
       </div>

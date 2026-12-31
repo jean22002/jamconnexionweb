@@ -1,5 +1,6 @@
 import { PaymentQuickButton } from "../components/PaymentQuickButton";
 import { RegisteredSuggestion } from "../components/RegisteredSuggestion";
+import { DrinksSelect } from "../components/DrinksSelect";
 import { StyleChips } from "../components/StyleChips";
 import { InstrumentChips } from "../components/InstrumentChips";
 import { GusoAssistant } from '../../../components/guso/GusoAssistant';
@@ -447,17 +448,7 @@ export default function ConcertsTab({
 
                 {concertForm.has_catering && (
                   <div className="pl-8 space-y-3">
-                    <div className="space-y-2">
-                      <Label>Nombre de boissons offertes</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={concertForm.catering_drinks}
-                        onChange={(e) => setConcertForm({ ...concertForm, catering_drinks: parseInt(e.target.value) || 0 })}
-                        className="bg-black/20 border-white/10"
-                        placeholder="0"
-                      />
-                    </div>
+                    <DrinksSelect form={concertForm} setForm={setConcertForm} testId="concert-drinks-select" />
                     <div className="flex items-center gap-2">
                       <Switch
                         checked={concertForm.catering_respect}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { DrinksSelect } from "../features/venue-dashboard/components/DrinksSelect";
 import { JamOrganizerField, RepeatWeeklyField, weeklyDates } from "../features/venue-dashboard/tabs/JamOrganizerField";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -3531,17 +3532,7 @@ export default function VenueDashboard() {
 
                         {spectacleForm.has_catering && (
                           <div className="space-y-3 pl-8">
-                            <div className="space-y-2">
-                              <Label>Nombre de boissons offertes</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                value={spectacleForm.catering_drinks}
-                                onChange={(e) => setSpectacleForm({ ...spectacleForm, catering_drinks: parseInt(e.target.value) || 0 })}
-                                className="bg-black/20 border-white/10"
-                                placeholder="0"
-                              />
-                            </div>
+                            <DrinksSelect form={spectacleForm} setForm={setSpectacleForm} withTbd={false} testId="spectacle-drinks-select" />
                             <div className="flex items-center gap-2">
                               <Switch
                                 checked={spectacleForm.catering_respect}

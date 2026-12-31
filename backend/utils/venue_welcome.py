@@ -3,7 +3,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-WELCOME_VIDEO_URL = "https://drive.google.com/file/d/1GuVxe8f0581eWzzJb3b-cqNtsU8Y3JaO/view?usp=sharing"
+WELCOME_VIDEO_URL = "https://drive.google.com/file/d/1GuVxe8f0581eWzzJb3b-cqNtsU8Y3JaO/view?usp=share_link"
 SUBJECT = "Bienvenue sur Jamconnexion – Ensemble, faisons vibrer votre établissement !"
 DRIVE_URL = "https://drive.google.com/drive/folders/19_NwxSFrgd6eUBrmm2Gz9fv7wTxU7RQl"
 CONTACT_EMAIL = "contactjamconnexion@gmail.com"
@@ -91,9 +91,9 @@ def build_html(assets_base: str) -> str:
         _p("Bonjour et bienvenue sur Jamconnexion ! 🎶"),
         _p("Votre inscription est désormais validée et nous sommes heureux de vous accueillir dans notre communauté dédiée à la musique live."),
         _p("Jamconnexion a été conçu pour vous aider à découvrir de nouveaux talents, simplifier votre programmation musicale, gagner du temps et développer votre communauté."),
-        _h2("🎬 Découvrez Jamconnexion en 1 minute"),
-        _p("Pour bien démarrer, regardez notre courte vidéo de bienvenue : elle vous présente l’essentiel de votre espace établissement."),
-        _button("▶️ REGARDER LA VIDÉO DE BIENVENUE (1 MIN)", WELCOME_VIDEO_URL),
+        _h2("🎬 Vos premiers pas en vidéo"),
+        _p("Avant tout, regardez notre courte vidéo de bienvenue : elle vous montre ce qu’il faut faire dans un premier temps pour bien démarrer avec votre établissement."),
+        _button("▶️ REGARDER LA VIDÉO DE BIENVENUE", WELCOME_VIDEO_URL),
         _h2("🚀 Simplifiez progressivement la gestion de vos candidatures musicales"),
         _p("Vous recevez de nombreuses candidatures par email, Messenger, Instagram ou d’autres canaux de communication ?"),
         _p("Jamconnexion vous permet de centraliser progressivement toutes ces demandes depuis un seul espace, pour faciliter vos échanges avec les artistes et organiser votre programmation musicale."),
@@ -166,8 +166,9 @@ Votre inscription est désormais validée et nous sommes heureux de vous accueil
 
 Jamconnexion a été conçu pour vous aider à découvrir de nouveaux talents, simplifier votre programmation musicale, gagner du temps et développer votre communauté.
 
-🎬 DÉCOUVREZ JAMCONNEXION EN 1 MINUTE
-Regardez notre courte vidéo de bienvenue : {WELCOME_VIDEO_URL}
+🎬 VOS PREMIERS PAS EN VIDÉO
+Avant tout, regardez notre courte vidéo de bienvenue : elle vous montre ce qu’il faut faire dans un premier temps pour bien démarrer avec votre établissement.
+{WELCOME_VIDEO_URL}
 
 🚀 SIMPLIFIEZ PROGRESSIVEMENT LA GESTION DE VOS CANDIDATURES MUSICALES
 Vous recevez de nombreuses candidatures par email, Messenger, Instagram ou d’autres canaux de communication ?

@@ -1159,3 +1159,6 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Code : backend/utils/purge_real.py, routes admin_test_accounts.py (GET /admin/test-accounts/purge-real/preview, POST /admin/test-accounts/purge-real). Front : PurgeRealProfilesBlock.jsx.
 - Testé en preview avec 2 faux comptes réels : supprimés avec leurs données, comptes de test intacts (79).
 - Action en production à faire par l'utilisateur après republication.
+
+## 2026-12-31 — Email de bienvenue établissement : vidéo « premiers pas »
+- utils/venue_welcome.py : lien vidéo Drive mis à jour (share_link), section renommée « 🎬 Vos premiers pas en vidéo » (HTML + texte), bouton en haut du mail. Envoi de test preview OK.

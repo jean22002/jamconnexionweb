@@ -1138,3 +1138,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 31/12 : Admin › Inscriptions : « Voir les emails » par type (GET /api/admin/waitlist/{role} : email, date, prévenu le, compte créé), copier les emails à prévenir, export CSV (components/WaitlistEmails.jsx). La liste d’attente ne collecte que l’email (pas de nom).
 - 31/12 : liste d’attente affichée directement (plus de bouton « Voir les emails »).
 - 31/12 : carte musicien — bloc Festivals & organisateurs : bouton Afficher/Actif remplacé par interrupteur « Activé / Désactivé » (map-organizers-toggle, map-organizers-state).
+- 31/12 : bloc « Offres en mode GUSO » : même interrupteur Activé / Désactivé (map-guso-toggle, map-guso-state).

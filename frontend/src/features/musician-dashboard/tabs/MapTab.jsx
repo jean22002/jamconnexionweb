@@ -531,14 +531,10 @@ export default function MapTab({
                 <p className="text-xs text-muted-foreground">N’afficher que les établissements qui déclarent au GUSO · PRO</p>
               </div>
             </div>
-            <Button
-              onClick={() => setFilterGusoOnly(!filterGusoOnly)}
-              variant={filterGusoOnly ? "default" : "outline"}
-              size="sm"
-              className="rounded-full"
-            >
-              {filterGusoOnly ? 'Actif' : 'Désactivé'}
-            </Button>
+            <label className="flex items-center gap-2 flex-shrink-0 cursor-pointer">
+              <span className={`text-sm font-medium ${filterGusoOnly ? "text-white" : "text-muted-foreground"}`} data-testid="map-guso-state">{filterGusoOnly ? "Activé" : "Désactivé"}</span>
+              <Switch checked={filterGusoOnly} onCheckedChange={setFilterGusoOnly} data-testid="map-guso-toggle" />
+            </label>
           </div>
           
           {filterGusoOnly && (

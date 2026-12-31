@@ -1136,3 +1136,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 30/12 : raccourci « 🏠 Ma ville · {ville du profil} » en premier dans les récentes (géocodage geo.api.gouv.fr nom + code postal), masqué si c’est la ville active ; testid *-recent-home. Musicien et mélomane.
 - 30/12 : la carte rouvre sur la dernière ville consultée (localStorage jc-last-city via rememberCity/getLastCity) ; oubliée par × ou « Centrer » (forgetLastCity). Musicien et mélomane.
 - 31/12 : Admin › Inscriptions : « Voir les emails » par type (GET /api/admin/waitlist/{role} : email, date, prévenu le, compte créé), copier les emails à prévenir, export CSV (components/WaitlistEmails.jsx). La liste d’attente ne collecte que l’email (pas de nom).
+- 31/12 : liste d’attente affichée directement (plus de bouton « Voir les emails »).

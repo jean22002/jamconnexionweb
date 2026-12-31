@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 
@@ -7,11 +7,11 @@ const API = process.env.REACT_APP_BACKEND_URL;
 // Liste d'attente d'un type de compte : emails (aucun nom n'est demandé à l'inscription), copie et export CSV
 export const WaitlistEmails = ({ role, headers, count }) => {
   const [rows, setRows] = useState(null);
-  const toggle = async () => {
-    if (rows) return setRows(null);
-    try { setRows((await axios.get(`${API}/api/admin/waitlist/${role}`, { headers })).data); }
-    catch { toast.error('Chargement impossible'); }
-  };
+  useEffect(() => {
+    if (!count) return;
+    axios.get(`${API}/api/admin/waitlist/${role}`, { headers }).then((r) => setRows(r.data)).catch(() => toast.error('Chargement impossible'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, count]);
   const pending = (rows || []).filter((r) => !r.notified_at && !r.registered);
   const copy = async () => {
     await navigator.clipboard.writeText(pending.map((r) => r.email).join(', '));
@@ -27,9 +27,6 @@ export const WaitlistEmails = ({ role, headers, count }) => {
   if (!count) return null;
   return (
     <div className="mt-2">
-      <button type="button" onClick={toggle} className="text-xs text-secondary hover:underline" data-testid={`waitlist-toggle-${role}`}>
-        {rows ? 'Masquer la liste' : 'Voir les emails'}
-      </button>
       {rows && (
         <div className="mt-2 space-y-2" data-testid={`waitlist-list-${role}`}>
           <div className="flex gap-2">

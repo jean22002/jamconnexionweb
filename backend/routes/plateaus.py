@@ -466,7 +466,7 @@ async def create_plateau(payload: PlateauCreateInput, current_user: dict = Depen
         "id": str(uuid.uuid4()),
         "admin_user_id": current_user["id"],
         "admin_musician_id": admin_musician["id"],
-        "admin_name": admin_musician.get("pseudo") or "Admin",
+        "admin_name": (resolved_admin.get("project_name") if ap and ap.project_kind == "band" else None) or admin_musician.get("pseudo") or "Admin",
         "title": payload.title,
         "description": payload.description or "",
         "max_members": payload.max_members,

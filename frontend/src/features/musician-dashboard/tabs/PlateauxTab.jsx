@@ -30,7 +30,7 @@ function authHeader() {
 
 function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false, isAdmin = false }) {
   const vacant = plateau.vacant_slots ?? 0;
-  const accepted = (plateau.members || []).filter((m) => m.status === "accepted");
+  const shown = (plateau.members || []).filter((m) => m.status !== "rejected");
   return (
     <Card
       data-testid={`plateau-card-${plateau.id}`}
@@ -40,7 +40,7 @@ function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false, isAdm
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex-1 min-w-0">
           <h3 className="font-heading font-bold text-lg truncate">{plateau.title}</h3>
-          <p className="text-xs text-muted-foreground">Admin : {plateau.admin_name}</p>
+          <p className="text-xs text-muted-foreground">Admin : {plateau.members?.[0]?.project_name || plateau.admin_name}</p>
           {isAdmin && (
             <p className="text-xs text-primary flex items-center gap-1 mt-1" data-testid={`plateau-card-edit-hint-${plateau.id}`}>
               <Pencil className="w-3 h-3" /> Cliquez pour modifier
@@ -64,8 +64,8 @@ function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false, isAdm
       )}
 
       <div className="space-y-1.5 mb-3">
-        {accepted.map((m) => (
-          <div key={`${m.musician_id}-${m.band_id || "solo"}`} className="flex items-center gap-2 text-sm">
+        {shown.map((m, idx) => (
+          <div key={`${m.musician_id}-${m.band_id || "solo"}`} className="flex items-center gap-2 text-sm" data-testid={`plateau-card-member-${plateau.id}-${idx}`}>
             <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs">
               🎸
             </div>
@@ -75,6 +75,9 @@ function PlateauCard({ plateau, onOpenDetail, onOpenJoin, canJoin = false, isAdm
                 · {m.music_styles.slice(0, 2).join(", ")}
               </span>
             )}
+            {idx === 0 && plateau.members?.[0] === m
+              ? <span className="ml-auto text-[11px] text-primary flex-shrink-0">👑 Admin</span>
+              : m.status === "pending" && <span className="ml-auto text-[11px] text-amber-400 flex-shrink-0">⏳ En attente</span>}
           </div>
         ))}
       </div>
@@ -432,7 +435,7 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
         <DialogHeader>
           <DialogTitle>🎸 {plateau.title}</DialogTitle>
           <DialogDescription>
-            Admin : <b>{plateau.admin_name}</b> · {plateau.members?.filter((m) => m.status === "accepted").length}/{plateau.max_members} membres
+            Admin : <b>{plateau.members?.[0]?.project_name || plateau.admin_name}</b> · {plateau.members?.filter((m) => m.status === "accepted").length}/{plateau.max_members} membres
           </DialogDescription>
         </DialogHeader>
 
@@ -448,7 +451,7 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
 
         <div className="space-y-2 mt-2">
           <h4 className="font-semibold text-sm">Membres du plateau</h4>
-          {(plateau.members || []).map((m) => (
+          {(plateau.members || []).map((m, idx) => (
             <div
               key={`${m.musician_id}-${m.band_id || "solo"}`}
               className="flex items-center justify-between gap-3 p-3 border rounded-lg"
@@ -456,6 +459,9 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-medium truncate">{m.project_name}</span>
+                  {idx === 0 ? (
+                    <Badge variant="outline" className="border-primary/50 text-primary" data-testid={`plateau-member-admin-${plateau.id}`}>👑 Admin</Badge>
+                  ) : (
                   <Badge
                     variant="outline"
                     className={
@@ -468,6 +474,7 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
                   >
                     {m.status === "accepted" ? "✓ Accepté" : m.status === "rejected" ? "✗ Refusé" : "⏳ En attente"}
                   </Badge>
+                  )}
                 </div>
                 {m.music_styles?.length > 0 && (
                   <p className="text-xs text-muted-foreground truncate">
@@ -545,12 +552,13 @@ function CreatePlateauForm({ profile, onCreated }) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState([]); // [{ musician_id, band_id?, project_kind, label }]
   const [saving, setSaving] = useState(false);
-  const [adminProject, setAdminProject] = useState("solo"); // Build 229 — "solo" ou band_id
-
   const myBands = useMemo(
-    () => (profile?.bands || []).filter((b) => (b.id || b.band_id) && b.is_admin !== false).map((b) => ({ id: b.id || b.band_id, name: b.name || "Groupe" })),
+    () => (profile?.bands || []).filter((b) => (b.id || b.band_id) && b.is_admin !== false).map((b) => ({ id: b.id || b.band_id, name: b.name || "Groupe", solo: b.band_type === "Solo" })),
     [profile]
   );
+  // Uniquement les vrais projets (groupes / projets Solo) ; « solo » seulement si aucun projet
+  const [adminProject, setAdminProject] = useState("solo");
+  useEffect(() => { if (myBands.length && adminProject === "solo") setAdminProject(myBands[0].id); }, [myBands, adminProject]);
 
   const { loading, availableProjects } = useProjectDirectory(profile?.user_id, search);
 
@@ -588,7 +596,7 @@ function CreatePlateauForm({ profile, onCreated }) {
       };
       await axios.post(`${API}/plateaus`, payload, { headers: authHeader() });
       toast.success("Plateau créé ! Invitations envoyées 🎸");
-      setTitle(""); setDescription(""); setSelected([]); setSearch(""); setAdminProject("solo");
+      setTitle(""); setDescription(""); setSelected([]); setSearch(""); setAdminProject(myBands[0]?.id || "solo");
       onCreated && onCreated();
     } catch (e) {
       const d = e.response?.data?.detail;
@@ -625,9 +633,9 @@ function CreatePlateauForm({ profile, onCreated }) {
         <Select value={adminProject} onValueChange={setAdminProject}>
           <SelectTrigger data-testid="plateau-admin-project-select"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="solo" data-testid="plateau-admin-project-solo">{profile?.pseudo || "Moi"} (solo)</SelectItem>
+            {!myBands.length && <SelectItem value="solo" data-testid="plateau-admin-project-solo">{profile?.pseudo || "Moi"} (en mon nom)</SelectItem>}
             {myBands.map((b) => (
-              <SelectItem key={b.id} value={b.id} data-testid={`plateau-admin-project-${b.id}`}>🎸 {b.name}</SelectItem>
+              <SelectItem key={b.id} value={b.id} data-testid={`plateau-admin-project-${b.id}`}>{b.solo ? "🎤" : "🎸"} {b.name}{b.solo ? " (Solo)" : ""}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -859,7 +867,7 @@ function JoinPlateauBrowser({ profile }) {
           <DialogHeader>
             <DialogTitle>Proposer mon projet</DialogTitle>
             <DialogDescription>
-              Plateau "{joinTarget?.title}" · Admin : {joinTarget?.admin_name}
+              Plateau "{joinTarget?.title}" · Admin : {joinTarget?.members?.[0]?.project_name || joinTarget?.admin_name}
             </DialogDescription>
           </DialogHeader>
           <div>

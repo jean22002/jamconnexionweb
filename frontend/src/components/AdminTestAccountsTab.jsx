@@ -5,6 +5,7 @@ import { Copy, FlaskConical, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { VideoDemoBlock } from './VideoDemoBlock';
+import { PurgeRealProfilesBlock } from './PurgeRealProfilesBlock';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -67,6 +68,7 @@ export const AdminTestAccountsTab = ({ token }) => {
           </div>
         )}
         <VideoDemoBlock token={token} />
+        <PurgeRealProfilesBlock token={token} />
         {created && (
           <div className="border border-amber-400/40 bg-amber-400/10 rounded-xl p-4 space-y-2" data-testid="test-accounts-passwords">
             <p className="font-semibold text-amber-200">Mots de passe affichés une seule fois : copiez-les maintenant.</p>

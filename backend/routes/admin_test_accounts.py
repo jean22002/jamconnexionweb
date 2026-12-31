@@ -51,6 +51,27 @@ async def video_demo_delete(body: VideoDemoIn, admin: dict = Depends(get_admin_u
     return res
 
 
+class PurgeIn(BaseModel):
+    confirm: str
+
+
+@router.get("/purge-real/preview")
+async def purge_real_preview(_: dict = Depends(get_admin_user)):
+    from utils.purge_real import preview
+    return await preview(db)
+
+
+@router.post("/purge-real")
+async def purge_real(body: PurgeIn, admin: dict = Depends(get_admin_user)):
+    if body.confirm != "SUPPRIMER":
+        raise HTTPException(status_code=400, detail="Tapez SUPPRIMER pour confirmer")
+    from utils.purge_real import purge
+    res = await purge(db)
+    await log_action(user_id=admin["id"], user_role="admin", action="delete", resource_type="users",
+                     resource_id="purge_real_profiles", details=res["deleted"], request=None, status="success")
+    return res
+
+
 @router.post("/pro-demo")
 async def pro_demo(admin: dict = Depends(get_admin_user)):
     res = await seed_pro_demo(db)

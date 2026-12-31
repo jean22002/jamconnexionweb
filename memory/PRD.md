@@ -1152,3 +1152,10 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - Backend `utils/jam_host.resolve_jam_host` : external → nom conservé (trim, 80 car., 400 si vide), host_name synchronisé pour karaoké ; PATCH accepte jam_host_name.
 - Affichage « 🎤 Animé par X » : cartes Bœufs/Karaoké, fiche événement, page publique établissement.
 - Test `backend/tests/test_unregistered_artist_events.py` (concert, plateau, spectacle, bœuf, karaoké) : passe. Séries hebdo karaoké externes vérifiées.
+
+## 2026-12-31 — Purge des profils réels avant lancement
+- Admin › Comptes de test › « Effacer les profils réels avant le lancement » : aperçu (nombre par rôle, liste emails, groupes, profils orphelins, alerte abonnements actifs) puis suppression après saisie « SUPPRIMER ».
+- Garde : rôle admin, is_test_account, emails @jamconnexion-test.fr. Ne touche pas : waitlist, contact_messages, payment_transactions, stripe_events, trial_history, audit_logs, email_outbox. Aucune action Stripe.
+- Code : backend/utils/purge_real.py, routes admin_test_accounts.py (GET /admin/test-accounts/purge-real/preview, POST /admin/test-accounts/purge-real). Front : PurgeRealProfilesBlock.jsx.
+- Testé en preview avec 2 faux comptes réels : supprimés avec leurs données, comptes de test intacts (79).
+- Action en production à faire par l'utilisateur après republication.

@@ -77,6 +77,12 @@ function FollowUser({ position, enabled }) {
   return null;
 }
 
+const useSavedFlag = (key) => {
+  const [on, setOn] = useState(() => localStorage.getItem(key) === '1');
+  useEffect(() => { localStorage.setItem(key, on ? '1' : '0'); }, [key, on]);
+  return [on, setOn];
+};
+
 export default function MapTab({
   venues,
   loading,
@@ -146,12 +152,13 @@ export default function MapTab({
   const [showOffersFilter, setShowOffersFilter] = useState(false);
   const [selectedOfferDate, setSelectedOfferDate] = useState('all');
   const [selectedOfferStyle, setSelectedOfferStyle] = useState('all');
-  const [filterGusoOnly, setFilterGusoOnly] = useState(false); // Nouveau filtre GUSO
+  const [filterGusoOnly, setFilterGusoOnly] = useSavedFlag('jc-map-guso'); // mémorisé d'une visite à l'autre
   // Build 327 — festivals / associations / organisateurs masqués par défaut ; bouton réservé PRO
-  const [showOrganizers, setShowOrganizers] = useState(false);
+  const [orgPref, setShowOrganizers] = useSavedFlag('jc-map-organizers');
   const [organizerEvents, setOrganizerEvents] = useState([]);
   
   const isPro = musicianProfile?.is_pro === true; // Build 271 — avant : champ « tier » inexistant, jamais PRO
+  const showOrganizers = orgPref && isPro;
 
   // Extract unique dates and styles from applications (for PRO filter)
   const applicationDates = useMemo(() => {

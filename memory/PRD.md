@@ -1139,3 +1139,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 31/12 : liste d’attente affichée directement (plus de bouton « Voir les emails »).
 - 31/12 : carte musicien — bloc Festivals & organisateurs : bouton Afficher/Actif remplacé par interrupteur « Activé / Désactivé » (map-organizers-toggle, map-organizers-state).
 - 31/12 : bloc « Offres en mode GUSO » : même interrupteur Activé / Désactivé (map-guso-toggle, map-guso-state).
+- 31/12 : interrupteurs GUSO et Festivals mémorisés (useSavedFlag, localStorage jc-map-guso / jc-map-organizers) ; Festivals appliqué seulement si PRO.

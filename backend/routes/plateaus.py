@@ -707,8 +707,10 @@ async def remove_member(plateau_id: str, musician_id: str, band_id: Optional[str
         await _notify(
             user_id=target["user_id"],
             notif_type="plateau_member_removed",
-            title="🎸 Retiré d'un plateau",
-            message=f'{target.get("project_name", "Votre projet")} a été retiré du plateau "{plateau["title"]}"',
+            title="🎸 Invitation annulée" if target.get("status") == "pending" else "🎸 Retiré d'un plateau",
+            message=(f'L\'invitation de {target.get("project_name", "votre projet")} au plateau "{plateau["title"]}" a été annulée'
+                     if target.get("status") == "pending"
+                     else f'{target.get("project_name", "Votre projet")} a été retiré du plateau "{plateau["title"]}"'),
             data={"plateau_id": plateau_id},
         )
     return await db.plateaus.find_one({"id": plateau_id}, {"_id": 0})

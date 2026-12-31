@@ -404,10 +404,13 @@ function PlateauDetailModal({ plateau: initialPlateau, open, onClose, currentUse
   };
   const isAdmin = plateau.admin_user_id === currentUserId;
   const removeMember = async (m) => {
-    if (!window.confirm(`Retirer ${m.project_name} du plateau ? Il sera prévenu par notification.`)) return;
+    const pending = m.status === "pending";
+    if (!window.confirm(pending
+      ? `Annuler l'invitation de ${m.project_name} ? La place sera libérée pour inviter un autre projet.`
+      : `Retirer ${m.project_name} du plateau ? Il sera prévenu par notification.`)) return;
     try {
       const r = await axios.delete(`${API}/plateaus/${plateau.id}/members/${m.musician_id}`, { headers: authHeader(), params: m.band_id ? { band_id: m.band_id } : {} });
-      toast.success(`${m.project_name} a été retiré du plateau`);
+      toast.success(pending ? `Invitation de ${m.project_name} annulée — place libérée` : `${m.project_name} a été retiré du plateau`);
       setFresh(r.data);
       onDeleted && onDeleted();
     } catch (e) {

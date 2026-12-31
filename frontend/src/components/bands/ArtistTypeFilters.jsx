@@ -75,7 +75,7 @@ export const matchesBandFilters = (band, f) => {
   if (f.spectacleGenre && !(band.spectacle_genres || []).includes(f.spectacleGenre)) return false;
   if (f.lookingForMembers && !band.looking_for_members) return false;
   if (f.lookingForMembers && f.lookingForProfile && !(band.looking_for_profiles || []).includes(f.lookingForProfile)) return false;
-  if (f.musicStyle && !(band.music_styles || []).includes(f.musicStyle)) return false;
+  if (f.musicStyle && !(band.music_styles || []).some((st) => String(st).trim().toLowerCase() === f.musicStyle.toLowerCase())) return false;
   if (f.bandType) {
     const filter = String(f.bandType).toLowerCase().trim();
     const ok = (bt) => bt === filter || bt.startsWith(filter + " ") || bt.startsWith(filter + "-") || bt.includes(" " + filter);
@@ -111,7 +111,10 @@ export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, repe
   const set = (patch) => onFiltersChange({ ...f, ...patch });
   // Changer de type repart de filtres vides (seule la ville est conservée)
   const pickKind = (k) => onFiltersChange({ ...EMPTY_BAND_FILTERS, city: f.city, sharedOnly: f.sharedOnly, kind: f.kind === k ? "" : k });
-  const count = (k) => bands.filter((b) => bandKinds(b).has(k)).length;
+  // Les compteurs suivent l'autre filtre actif : types parmi les dispos partagées, dispos parmi le type choisi
+  const pool = f.sharedOnly ? bands.filter((b) => b.availability_shared) : bands;
+  const count = (k) => pool.filter((b) => bandKinds(b).has(k)).length;
+  const sharedCount = bands.filter((b) => b.availability_shared && (!f.kind || bandKinds(b).has(f.kind))).length;
   const v = visibleFilters(f);
   const styles = f.kind === "dj" ? DJ_STYLES : MUSIC_STYLES_LIST;
   return (
@@ -125,7 +128,7 @@ export const ArtistTypeFilters = ({ bands, bandFilters: f, onFiltersChange, repe
         ))}
         <Chip tone="amber" active={!!f.sharedOnly} onClick={() => set({ sharedOnly: !f.sharedOnly })} testId="filter-shared-availability">
           <span className="text-base leading-none">📅</span>Disponibilités partagées
-          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10" data-testid="filter-shared-availability-count">{bands.filter((b) => b.availability_shared).length}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10" data-testid="filter-shared-availability-count">{sharedCount}</span>
         </Chip>
       </div>
       {SUBS[f.kind] && (

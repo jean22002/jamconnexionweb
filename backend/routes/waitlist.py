@@ -45,6 +45,16 @@ async def waitlist_stats(_: dict = Depends(get_admin_user)):
     return out
 
 
+@router.get("/admin/waitlist/{role}")
+async def waitlist_list(role: Literal["venue", "musician", "melomane"], _: dict = Depends(get_admin_user)):
+    rows = await db.waitlist.find({"role": role}, {"_id": 0, "email": 1, "created_at": 1, "notified_at": 1}).sort("created_at", -1).to_list(5000)
+    emails = [r["email"] for r in rows]
+    registered = {u["email"] for u in await db.users.find({"email": {"$in": emails}}, {"_id": 0, "email": 1}).to_list(5000)}
+    for r in rows:
+        r["registered"] = r["email"] in registered
+    return rows
+
+
 def _html(role: str, url: str) -> str:
     """Build 324r — gabarit commun (logo, signature)."""
     from utils.venue_welcome import _p, _button, _wrap, ASSETS_BASE

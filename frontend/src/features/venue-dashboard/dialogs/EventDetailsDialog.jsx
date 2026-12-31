@@ -462,7 +462,7 @@ export function EventDetailsDialog({
             )}
             {['karaoke', 'spectacle'].includes(selectedEventType) && (isEditing ? (
               <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} kind={selectedEventType} />
-            ) : selectedEvent.organizer_type === "host" && selectedEvent.jam_host_name ? (
+            ) : ["host", "external"].includes(selectedEvent.organizer_type) && selectedEvent.jam_host_name ? (
               <p className="text-sm text-amber-300" data-testid="event-host-organizer">{selectedEventType === 'spectacle' ? '🎭 Joué par' : '🎤 Animé par'} <strong>{selectedEvent.jam_host_name}</strong></p>
             ) : null)}
             {selectedEventType === 'jam' && (
@@ -471,7 +471,7 @@ export function EventDetailsDialog({
                   <JamOrganizerField form={selectedEvent} setForm={setSelectedEvent} />
                 ) : (
                   <p className="text-sm" data-testid="event-jam-organizer">
-                    {selectedEvent.organizer_type === "host" && selectedEvent.jam_host_name
+                    {["host", "external"].includes(selectedEvent.organizer_type) && selectedEvent.jam_host_name
                       ? <span className="text-amber-300">🎤 Animé par <strong>{selectedEvent.jam_host_name}</strong></span>
                       : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
                   </p>

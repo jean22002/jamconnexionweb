@@ -963,7 +963,7 @@ export default function VenueDetail() {
                       )}
                     </div>
                     <p className="text-sm mt-2" data-testid={`jam-organizer-${jam.id}`}>
-                      {jam.organizer_type === "host" && jam.jam_host_name && jam.jam_host_status === "accepted" ? (
+                      {jam.jam_host_name && ((jam.organizer_type === "host" && jam.jam_host_status === "accepted") || jam.organizer_type === "external") ? (
                         <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong></span>
                       ) : (
                         <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>

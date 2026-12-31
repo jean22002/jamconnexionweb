@@ -1146,3 +1146,9 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 31/12 : création concert (ConcertsTab) et spectacle (VenueDashboard) : menu déroulant « Boissons offertes par personne » (components/DrinksSelect.jsx : À définir [concert], Aucune, 1–6) au lieu du champ nombre.
 - 31/12 : Répertoire groupes (établissement) : compteurs cohérents — types comptés parmi les dispos partagées quand le filtre est actif, compteur « Disponibilités partagées » limité au type choisi ; style musical comparé sans casse.
 - 31/12 : test backend tests/test_unregistered_artist_events.py (concert groupe non inscrit + plateau 2 groupes + modif, spectacle artiste libre + modif, bœuf sans animateur inscrit → organisé par l’établissement) : PASS. UI création concert avec groupe non inscrit vérifiée.
+
+## 2026-12-31 — Bœufs/karaokés animés par une personne non inscrite
+- Option « ✍️ Non inscrit » (organizer_type="external") dans JamOrganizerField (bœuf + karaoké) : nom libre, sans invitation ni notification.
+- Backend `utils/jam_host.resolve_jam_host` : external → nom conservé (trim, 80 car., 400 si vide), host_name synchronisé pour karaoké ; PATCH accepte jam_host_name.
+- Affichage « 🎤 Animé par X » : cartes Bœufs/Karaoké, fiche événement, page publique établissement.
+- Test `backend/tests/test_unregistered_artist_events.py` (concert, plateau, spectacle, bœuf, karaoké) : passe. Séries hebdo karaoké externes vérifiées.

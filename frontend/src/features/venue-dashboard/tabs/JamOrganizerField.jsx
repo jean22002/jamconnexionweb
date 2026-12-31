@@ -43,13 +43,16 @@ export const JamOrganizerField = ({ form, setForm, kind = "jams" }) => {
     return () => clearTimeout(t);
   }, [q, isHost, form.jam_host_musician_id, kind]);
 
-  const setType = (type) => setForm({ ...form, organizer_type: type, ...(type === "venue" ? { jam_host_musician_id: null, jam_host_name: null } : {}) });
+  const isExternal = form.organizer_type === "external";
+  const allowExternal = kind !== "spectacle";
+  const setType = (type) => setForm({ ...form, organizer_type: type, ...(type !== "host" ? { jam_host_musician_id: null, jam_host_status: null } : {}), ...(type === "venue" || (type === "external" && !isExternal) || (type === "host" && isExternal) ? { jam_host_name: null } : {}) });
+  const options = [["venue", "🏠 L'établissement"], ["host", L.host], ...(allowExternal ? [["external", "✍️ Non inscrit"]] : [])];
 
   return (
     <div className="space-y-3" data-testid="jam-organizer-field">
       <Label>Organisé par</Label>
-      <div className="grid grid-cols-2 gap-2">
-        {[["venue", "🏠 L'établissement"], ["host", L.host]].map(([value, label]) => (
+      <div className={`grid gap-2 ${options.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {options.map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -63,6 +66,20 @@ export const JamOrganizerField = ({ form, setForm, kind = "jams" }) => {
           </button>
         ))}
       </div>
+
+      {isExternal && (
+        <div className="space-y-1" data-testid="jam-host-external">
+          <Input
+            value={form.jam_host_name || ""}
+            onChange={(e) => setForm({ ...form, jam_host_name: e.target.value, ...(nameField ? { [nameField]: e.target.value } : {}) })}
+            placeholder="Nom de l'animateur (pas inscrit sur Jam Connexion)"
+            maxLength={80}
+            className="bg-black/20 border-white/10"
+            data-testid="jam-host-external-name-input"
+          />
+          <p className="text-xs text-muted-foreground">Le nom s'affichera sur l'événement, sans invitation envoyée.</p>
+        </div>
+      )}
 
       {isHost && form.jam_host_musician_id && (
         <div className="flex items-center justify-between p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="jam-host-selected">

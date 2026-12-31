@@ -3171,6 +3171,7 @@ export default function VenueDashboard() {
             <TabsTrigger value="profile" className="rounded-full whitespace-nowrap flex-shrink-0 px-4" data-testid="venue-tab-profile">{isOrganizerType(profile?.venue_type) ? organizerLabels(profile?.venue_type).mine : "Profil"}</TabsTrigger>
             <TabsTrigger 
               value="jams" 
+              data-testid="venue-tab-jams"
               disabled={isSubscriptionExpired}
               className={`rounded-full whitespace-nowrap flex-shrink-0 px-4 ${isSubscriptionExpired ? 'opacity-50 cursor-not-allowed' : ''}`}
             >

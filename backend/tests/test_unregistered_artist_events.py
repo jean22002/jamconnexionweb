@@ -52,11 +52,23 @@ def test_unregistered_artists_kept():
         created.append(("concerts", p.json()["id"]))
         assert [x["name"] for x in _find(h, "concerts", p.json()["id"])["bands"]] == ["Groupe A", "Groupe B"]
 
-        # Bœuf / karaoké : par conception, seul un animateur INSCRIT peut être choisi ; sinon « organisé par l'établissement »
-        j = requests.post(f"{API}/jams", headers=h, json={"date": DATE, "start_time": "20:00", "jam_host_name": "Paulo Guitare"})
-        assert j.status_code == 200, j.text
-        created.append(("jams", j.json()["id"]))
-        assert _find(h, "jams", j.json()["id"])["organizer_type"] == "venue"
+        # Bœuf / karaoké animés par une personne non inscrite (nom libre, aucune invitation)
+        for kind, extra in (("jams", {}), ("karaoke", {"title": "TEST Karaoké libre"})):
+            j = requests.post(f"{API}/{kind}", headers=h, json={"date": DATE, "start_time": "20:00", "end_time": "23:00",
+                                                                 "organizer_type": "external", "jam_host_name": "  Paulo Guitare ", **extra})
+            assert j.status_code == 200, j.text
+            jid = j.json()["id"]; created.append((kind, jid))
+            ev = _find(h, kind, jid)
+            assert (ev["organizer_type"], ev["jam_host_name"], ev.get("jam_host_musician_id"), ev.get("jam_host_status")) == ("external", "Paulo Guitare", None, None)
+            if kind == "karaoke":
+                assert ev["host_name"] == "Paulo Guitare"
+            pt = requests.patch(f"{API}/{kind}/{jid}", headers=h, json={"jam_host_name": "Paula Micro"})
+            assert pt.status_code == 200, pt.text
+            assert _find(h, kind, jid)["jam_host_name"] == "Paula Micro"
+            bad = requests.post(f"{API}/{kind}", headers=h, json={"date": DATE, "start_time": "20:00", "organizer_type": "external", "jam_host_name": " "})
+            assert bad.status_code == 400, bad.text
+            back = requests.patch(f"{API}/{kind}/{jid}", headers=h, json={"organizer_type": "venue"})
+            assert back.status_code == 200 and _find(h, kind, jid)["jam_host_name"] is None
 
         # Spectacle avec artiste non inscrit
         s = requests.post(f"{API}/spectacle", headers=h, json={"date": DATE, "start_time": "20:30", "end_time": "22:00", "title": "TEST Spectacle non inscrit",

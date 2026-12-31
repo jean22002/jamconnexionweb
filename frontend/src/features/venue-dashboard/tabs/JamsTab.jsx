@@ -30,7 +30,7 @@ export default function JamsTab({
         <h2 className="font-heading font-semibold text-xl">Bœufs Musicaux</h2>
         <Dialog open={showJamDialog} onOpenChange={setShowJamDialog}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 rounded-full gap-2">
+            <Button className="bg-primary hover:bg-primary/90 rounded-full gap-2" data-testid="new-jam-btn">
               <Plus className="w-4 h-4" /> Nouveau bœuf
             </Button>
           </DialogTrigger>
@@ -126,6 +126,8 @@ export default function JamsTab({
                 {jam.organizer_type === "host" && jam.jam_host_name
                   ? <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong>
                       <span className={`block text-xs mt-0.5 ${HOST_STATUS[jam.jam_host_status || "pending"].cls}`}>{HOST_STATUS[jam.jam_host_status || "pending"].label}</span></span>
+                  : jam.organizer_type === "external" && jam.jam_host_name
+                  ? <span className="text-amber-300">🎤 Animé par <strong>{jam.jam_host_name}</strong></span>
                   : <span className="text-muted-foreground">🏠 Organisé par l'établissement</span>}
               </p>
               {jam.organizer_type === "host" && jam.jam_host_status === "accepted" && jam.jam_host_musician_id && (

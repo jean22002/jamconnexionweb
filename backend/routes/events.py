@@ -1098,7 +1098,7 @@ _JAM_PATCH_WHITELIST = {
     # Comptabilité
     "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
-    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
+    "organizer_type", "jam_host_musician_id", "jam_host_name",  # Build 323d — soirée confiée à un musicien (ou animateur non inscrit)
 }
 _KARAOKE_PATCH_WHITELIST = {
     "title", "description", "date", "start_time", "end_time",
@@ -1106,7 +1106,7 @@ _KARAOKE_PATCH_WHITELIST = {
     "has_catering", "catering_drinks", "catering_meals",
     "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
-    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
+    "organizer_type", "jam_host_musician_id", "jam_host_name",  # Build 323d — soirée confiée à un musicien (ou animateur non inscrit)
 }
 _SPECTACLE_PATCH_WHITELIST = {
     "title", "description", "date", "start_time", "end_time",
@@ -1116,7 +1116,7 @@ _SPECTACLE_PATCH_WHITELIST = {
     "has_catering", "has_accommodation",
     "payment_method", "payment_mode", "amount", "payment", "is_guso",
     "payment_status", "invoice_file",
-    "organizer_type", "jam_host_musician_id",  # Build 323d — soirée confiée à un musicien
+    "organizer_type", "jam_host_musician_id", "jam_host_name",  # Build 323d — soirée confiée à un musicien (ou animateur non inscrit)
 }
 
 
@@ -1151,7 +1151,7 @@ async def _patch_event(collection_name: str, event_type: str, event_id: str, pay
         raise HTTPException(status_code=422, detail="payment_mode est obligatoire quand payment_method est 'facture' ou 'guso'")
     if "payment_method" in updates:
         updates["is_guso"] = updates["payment_method"] == "guso"
-    host_changed = "organizer_type" in updates or "jam_host_musician_id" in updates
+    host_changed = "organizer_type" in updates or "jam_host_musician_id" in updates or "jam_host_name" in updates
     if host_changed:
         from utils.jam_host import resolve_jam_host
         updates.update(await resolve_jam_host(db, {**event, **updates}, event, collection_name))

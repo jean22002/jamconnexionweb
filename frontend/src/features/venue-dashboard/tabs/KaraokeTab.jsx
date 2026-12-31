@@ -149,6 +149,9 @@ export default function KaraokeTab({
                 </div>
               )}
               <h3 className="font-semibold text-lg mb-2">{karaoke.title || 'Soirée Karaoké'}</h3>
+              {karaoke.organizer_type === "external" && karaoke.jam_host_name && (
+                <p className="text-sm mb-2 text-amber-300" data-testid={`venue-karaoke-host-external-${karaoke.id}`}>🎤 Animé par <strong>{karaoke.jam_host_name}</strong></p>
+              )}
               {karaoke.organizer_type === "host" && karaoke.jam_host_name && (
                 <p className="text-sm mb-2 text-amber-300" data-testid={`venue-karaoke-host-${karaoke.id}`}>🎤 Animé par <strong>{karaoke.jam_host_name}</strong>
                   <span className={`block text-xs ${HOST_STATUS[karaoke.jam_host_status || "pending"].cls}`}>{HOST_STATUS[karaoke.jam_host_status || "pending"].label}</span></p>

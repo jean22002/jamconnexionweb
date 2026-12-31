@@ -59,6 +59,15 @@ def conditions_text(ev: dict) -> str:
 async def resolve_jam_host(db, data: dict, previous: dict = None, kind: str = "jams") -> dict:
     """Valide le projet Solo choisi (coché pour ce type d'événement) et complète son nom."""
     k = _k(kind)
+    # Animateur non inscrit : nom libre, aucune proposition ni notification
+    if data.get("organizer_type") == "external":
+        name = (data.get("jam_host_name") or "").strip()[:80]
+        if not name:
+            raise HTTPException(status_code=400, detail="Indiquez le nom de l'animateur")
+        out = {"organizer_type": "external", "jam_host_musician_id": None, "jam_host_name": name, "jam_host_status": None}
+        if k.get("name_field"):
+            out[k["name_field"]] = name
+        return out
     if data.get("organizer_type") != "host":
         return {"organizer_type": "venue", "jam_host_musician_id": None, "jam_host_name": None, "jam_host_status": None}
     mid = data.get("jam_host_musician_id")

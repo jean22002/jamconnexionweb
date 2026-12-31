@@ -1140,3 +1140,4 @@ Application de mise en relation entre cafés-concerts et musiciens.
 - 31/12 : carte musicien — bloc Festivals & organisateurs : bouton Afficher/Actif remplacé par interrupteur « Activé / Désactivé » (map-organizers-toggle, map-organizers-state).
 - 31/12 : bloc « Offres en mode GUSO » : même interrupteur Activé / Désactivé (map-guso-toggle, map-guso-state).
 - 31/12 : interrupteurs GUSO et Festivals mémorisés (useSavedFlag, localStorage jc-map-guso / jc-map-organizers) ; Festivals appliqué seulement si PRO.
+- 31/12 : bouton « Réinitialiser les filtres » carte musicien (map-reset-filters) et mélomane (melomane-reset-filters) : styles, ville, rayon 50, interrupteurs, recherche. Trouver une scène : filtre dates appliqué sur la date normalisée côté serveur (planning.py list_planning_slots), recherche relancée automatiquement au changement de date, réponses obsolètes ignorées (reqId), date de fin ≥ date de début.

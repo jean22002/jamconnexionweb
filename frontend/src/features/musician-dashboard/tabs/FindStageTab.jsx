@@ -1,6 +1,6 @@
 import { SPECTACLE_GENRES, DJ_STYLES } from "../../venue-dashboard/tabs/SpecialKindFields";
 import { attendanceLabel, paymentLabel } from "../../../utils/catering";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Bell, BellOff, Calendar, Lock, MapPin, Music, Search, X } from "lucide-react";
@@ -162,6 +162,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [locked, setLocked] = useState(false);
+  const reqId = useRef(0);
 
   useEffect(() => {
     axios.get(`${API}/meta/artist-categories`).then((r) => setCategories(r.data?.categories || [])).catch(() => {});
@@ -184,11 +185,18 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
     });
     setLoading(true);
     setSearched(true);
+    const req = ++reqId.current; // seule la dernière recherche compte (évite qu'une réponse lente écrase la bonne)
     axios.get(`${API}/planning/find-stage`, { headers: authHeader(), params })
-      .then((r) => { setSlots(r.data || []); setLocked(false); })
-      .catch((e) => { if (e.response?.status === 403) setLocked(true); setSlots([]); })
-      .finally(() => setLoading(false));
+      .then((r) => { if (req === reqId.current) { setSlots(r.data || []); setLocked(false); } })
+      .catch((e) => { if (req !== reqId.current) return; if (e.response?.status === 403) setLocked(true); setSlots([]); })
+      .finally(() => { if (req === reqId.current) setLoading(false); });
   };
+
+  // Les dates relancent la recherche aussitôt (plus besoin de recliquer sur « Rechercher »)
+  useEffect(() => {
+    if (searched && !locked) search();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.date_from, filters.date_to]);
 
   useEffect(() => {
     axios.get(`${API}/planning/find-stage`, { headers: authHeader(), params: { country: "__none__" } })
@@ -238,7 +246,7 @@ export default function FindStageTab({ onApply, appliedSlotIds = [] }) {
           <div className="space-y-2">
             <Label>Dates de prestation</Label>
             <div className="flex flex-col sm:flex-row gap-2">
-              <Input type="date" value={filters.date_from} onChange={(e) => set("date_from")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-from" aria-label="À partir du" />
+              <Input type="date" value={filters.date_from} onChange={(e) => { const v = e.target.value; set("date_from")(v); if (v && filters.date_to && filters.date_to < v) set("date_to")(v); }} className="bg-black/20 border-white/10" data-testid="find-stage-date-from" aria-label="À partir du" />
               <Input type="date" value={filters.date_to} min={filters.date_from || undefined} onChange={(e) => set("date_to")(e.target.value)} className="bg-black/20 border-white/10" data-testid="find-stage-date-to" aria-label="Jusqu'au" />
             </div>
           </div>

@@ -9,7 +9,7 @@ import { MapController } from "../features/musician-dashboard/tabs/MapTab";
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../utils/mapSpread';
 import { VenuePopupCard } from '../components/VenuePopupCard';
 import { AloneTooltip } from '../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, useSavedStyles, rememberCity, getLastCity, forgetLastCity, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, ResetFiltersBtn, useSavedStyles, rememberCity, getLastCity, forgetLastCity, MapCollapseHeader, StyleFilterChips, fmtKm } from '../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../components/map/JcTiles';
 import L from "leaflet";
 import '../features/musician-dashboard/tabs/MapTab.css';
@@ -1088,6 +1088,9 @@ export default function MelomaneDashboard() {
               )}
             </div>
             <div className="glassmorphism rounded-xl p-3 mb-6"><StyleFilterChips styles={allMapStyles} selected={mapStyles} onChange={setMapStyles} /></div>
+            <ResetFiltersBtn testId="melomane-reset-filters"
+              active={mapStyles.length > 0 || searchRadius !== 50 || !!searchedCenter || !!searchCity || !!venueQuery}
+              onReset={() => { setMapStyles([]); setSearchRadius(50); setVenueQuery(''); forgetLastCity(); setSearchCity(''); setCityNotFound(false); setSearchedCenter(null); if (geoPosition) setMapCenter([geoPosition.latitude, geoPosition.longitude]); toast.success('Filtres réinitialisés'); }} />
 
             <div className="grid grid-cols-1 gap-8">
               <div className="h-[500px] rounded-2xl overflow-hidden neon-border relative z-0">

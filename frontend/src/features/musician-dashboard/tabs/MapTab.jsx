@@ -7,7 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, T
 import { spreadOverlapping, PlacesCountBadge, totemIcon } from '../../../utils/mapSpread';
 import { VenuePopupCard } from '../../../components/VenuePopupCard';
 import { AloneTooltip } from '../../../components/map/AloneTooltip';
-import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, MoreStylesBtn, useSavedStyles } from '../../../components/map/MapKit';
+import { filterVenues, FitAll, ClickCloser, MapRef, zoomToVenue, VenueBottomCard, VenueTextSearch, CityNotFound, CitySearch, useStableStyles, ResetFiltersBtn, MoreStylesBtn, useSavedStyles } from '../../../components/map/MapKit';
 import { JcTiles, MapStyleToggle, useMapStyle } from '../../../components/map/JcTiles';
 import L from "leaflet";
 import { Switch } from '../../../components/ui/switch';
@@ -510,6 +510,9 @@ export default function MapTab({
         </div>
       )}
 
+      <ResetFiltersBtn
+        active={selectedStyles.length > 0 || searchRadius !== 50 || !!searchedCenter || !!searchCity || filterGusoOnly || orgPref || !!venueQuery}
+        onReset={() => { setSelectedStyles([]); setSearchRadius(50); setFilterGusoOnly(false); setShowOrganizers(false); setVenueQuery(''); onClearCity?.(); toast.success('Filtres réinitialisés'); }} />
       {/* Build 327 — Festivals & organisateurs (PRO, visible par tous) */}
       <div className="glassmorphism rounded-xl p-4 mb-6 border-2 border-fuchsia-500/30" data-testid="map-organizers-block">
         <div className="flex items-center justify-between gap-3">

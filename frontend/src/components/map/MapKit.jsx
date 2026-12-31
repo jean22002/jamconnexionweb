@@ -281,3 +281,13 @@ export const RecentCities = ({ current, onPick, homeCity, homePostal, testId = "
     </div>
   ) : null;
 };
+
+// Remet d'un coup les filtres de la carte par défaut (affiché seulement si un filtre est actif)
+export const ResetFiltersBtn = ({ active, onReset, testId = "map-reset-filters" }) => active ? (
+  <div className="flex justify-end -mt-3 mb-6">
+    <button type="button" onClick={onReset} data-testid={testId}
+      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs border border-white/20 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
+      <X className="w-3.5 h-3.5" /> Réinitialiser les filtres
+    </button>
+  </div>
+) : null;

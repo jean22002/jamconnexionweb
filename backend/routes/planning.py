@@ -388,9 +388,8 @@ async def list_planning_slots(
         # Build 327 — date limite de candidature dépassée : l'appel n'est plus proposé
         query["$and"] = [{"$or": [{"application_deadline": {"$in": [None, ""]}}, {"application_deadline": {"$exists": False}},
                                   {"application_deadline": {"$gte": today}}]}]
-    if date_from or date_to:
-        query["date"] = {**query.get("date", {}), **({"$gte": max(date_from, query.get("date", {}).get("$gte", ""))} if date_from else {}),
-                         **({"$lte": date_to} if date_to else {})}
+    if date_from:
+        query["date"] = {**query.get("date", {}), "$gte": max(date_from, query.get("date", {}).get("$gte", ""))}
     
     has_filters = any(x is not None for x in (country, region, department, style, is_guso, artist_category, organizer_category))
     from utils.visibility import hide_test_venues
@@ -399,6 +398,10 @@ async def list_planning_slots(
 
     # 🛡️ Build 95 — normalisation défensive YYYY-MM-DD
     normalize_event_dates(slots, fields=['date'])
+    # Filtre de dates sur la date normalisée (gère les dates stockées avec heure ou dans un autre format)
+    if date_from or date_to:
+        slots = [x for x in slots if str(x.get("date") or "")[:10] and (not date_from or str(x["date"])[:10] >= date_from)
+                 and (not date_to or str(x["date"])[:10] <= date_to)]
 
     # Build 227 — venue_name / venue_city / region / department (1 seule requête)
     venue_ids = list({s.get("venue_id") for s in slots if s.get("venue_id")})

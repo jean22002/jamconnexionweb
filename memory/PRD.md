@@ -1162,3 +1162,7 @@ Application de mise en relation entre cafés-concerts et musiciens.
 
 ## 2026-12-31 — Email de bienvenue établissement : vidéo « premiers pas »
 - utils/venue_welcome.py : lien vidéo Drive mis à jour (share_link), section renommée « 🎬 Vos premiers pas en vidéo » (HTML + texte), bouton en haut du mail. Envoi de test preview OK.
+
+## 2027-01-01 — Visites admin : remise à zéro du Nouvel An
+- Cause : cartes Aujourd'hui / Ce mois-ci / Cette année repartent à 0 le 1er janvier (aucune donnée perdue, site_visits intact).
+- Ajout cartes « Hier » et « Depuis le début » ; graphique mensuel = 12 derniers mois glissants ; note explicative. routes/visits.py + AdminVisits.jsx.

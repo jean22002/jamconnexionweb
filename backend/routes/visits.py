@@ -57,15 +57,22 @@ async def visit_stats(_: dict = Depends(get_admin_user)):
     days = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(29, -1, -1)]
     hourly = await _series({"d": today}, "h")
     daily = await _series({"d": {"$in": days}}, "d")
-    monthly = await _series({"y": year}, "m")
+    yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    months = []
+    y, m = now.year, now.month
+    for _ in range(12):
+        months.insert(0, f"{y}-{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    monthly = await _series({"m": {"$in": months}}, "m")
     empty = {"visits": 0, "visitors": 0}
     return {
         "last_hour": await _count({"ts": {"$gte": last_hour}}),
         "today": await _count({"d": today}),
+        "yesterday": await _count({"d": yesterday}),
         "month": await _count({"m": month}),
         "year": await _count({"y": year}),
         "total": await _count({}),
         "hourly": [{"label": f"{h}h", **hourly.get(h, empty)} for h in range(24)],
         "daily": [{"label": d[8:10] + "/" + d[5:7], **daily.get(d, empty)} for d in days],
-        "monthly": [{"label": f"{m:02d}/{year}", **monthly.get(f"{year}-{m:02d}", empty)} for m in range(1, 13)],
+        "monthly": [{"label": f"{k[5:7]}/{k[:4]}", **monthly.get(k, empty)} for k in months],
     }

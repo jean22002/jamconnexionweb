@@ -8,13 +8,15 @@ const API = process.env.REACT_APP_BACKEND_URL;
 const CARDS = [
   { key: 'last_hour', label: 'Dernière heure' },
   { key: 'today', label: "Aujourd'hui" },
+  { key: 'yesterday', label: 'Hier' },
   { key: 'month', label: 'Ce mois-ci' },
   { key: 'year', label: 'Cette année' },
+  { key: 'total', label: 'Depuis le début' },
 ];
 const VIEWS = [
   { key: 'hourly', label: "Par heure (aujourd'hui)" },
   { key: 'daily', label: 'Par jour (30 jours)' },
-  { key: 'monthly', label: 'Par mois (année)' },
+  { key: 'monthly', label: 'Par mois (12 mois)' },
 ];
 
 const StatCard = ({ label, data, k }) => (
@@ -41,7 +43,7 @@ export const AdminVisits = ({ token }) => {
         <h3 className="font-heading font-semibold text-lg flex-1">Fréquentation du site</h3>
         <Button size="sm" variant="ghost" onClick={load} data-testid="visits-refresh-btn"><RefreshCw className="w-4 h-4 mr-1" /> Actualiser</Button>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         {CARDS.map((c) => <StatCard key={c.key} k={c.key} label={c.label} data={stats[c.key]} />)}
       </div>
       <div className="glassmorphism rounded-xl p-4 space-y-4">
@@ -64,7 +66,7 @@ export const AdminVisits = ({ token }) => {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Visiteur = un navigateur différent (compté une fois par période). Visite = une session de navigation. Comptage anonyme, sans adresse IP ; vos propres visites admin et les robots sont exclus. Total depuis le début : {stats.total.visitors} visiteur(s).
+        Visiteur = un navigateur différent (compté une fois par période). Visite = une session de navigation. Comptage anonyme, sans adresse IP ; vos propres visites admin et les robots sont exclus. Les compteurs du jour, du mois et de l'année repartent à zéro au changement de période (minuit, 1er du mois, 1er janvier).
       </p>
     </div>
   );
